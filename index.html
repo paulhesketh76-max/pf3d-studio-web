@@ -152,6 +152,9 @@ input[type=range]{width:100%}
 .note.blue{border-color:#2c4a56;background:rgba(127,180,199,.07);color:#cfe6ee}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2)}
 .legend i{width:22px;height:9px;display:inline-block;border-radius:3px;vertical-align:middle;margin-right:5px}
+.paintcv{width:100%;height:auto;display:block;background:#0a0b0d;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+.zchip{display:inline-flex;align-items:center;gap:6px}
+.zchip .zd{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 
 /* ---------- home / launcher ---------- */
 .hero{padding:6px 0 4px}
@@ -430,7 +433,7 @@ var APPS = [
  {id:'generate',n:3,  name:'PF3DGenerate',cat:'Engineering',  wave:3, status:'Implemented', icon:'gen',   desc:'AI generation, Meshy-class and beyond — text to 3D, image to 3D (single + multi-view), AI texturing with PBR maps, remesh, auto-rig & animation, GLB/STL/OBJ export — plus print-readiness checks, one-click handoff to Print / Split / Mesh / Vault, and lattice + node-graph generation.'},
  {id:'materials',n:4, name:'PF3DMaterials',cat:'Engineering', wave:1, status:'Implemented', icon:'mat',   desc:'Material library — properties, grades, assignment to components.'},
  {id:'mold',    n:5,  name:'PF3DMold',    cat:'Manufacturing',wave:3, status:'Implemented', icon:'mold',  desc:'Mould tooling — parting direction, draft analysis, core & cavity.'},
- {id:'print',   n:6,  name:'PF3DPrint',   cat:'Manufacturing',wave:3, status:'Implemented', icon:'print', desc:'The printing & slicing application — FDM, resin MSLA, SLS, MJF and DMLS workflows on validated machine profiles, with material usage, production-time and cost estimation per part and per batch.'},
+ {id:'print',   n:6,  name:'PF3DPrint',   cat:'Manufacturing',wave:3, status:'Implemented', icon:'print', desc:'The printing & slicing application, laid out like Cura — FDM, resin MSLA, SLS, MJF and DMLS workflows on validated machine profiles; intelligent orientation, AI-assisted failure prediction, engineering-aware strength & printability analysis, printer farm management, and full print history with material traceability into PFVault; paint-on local infill and wall-thickness zones (surface, X-ray and section painting, so interior regions can be reinforced or lightened) carried through the estimate and into the exported G-code; material usage, production-time and cost estimation per part and per batch.'},
  {id:'manufacture',n:20, name:'PF3DManufacture',cat:'Manufacturing',wave:3, status:'Implemented', icon:'mfg', desc:'The wider manufacturing workflow — process routing, manufacturing orders, scheduling and quotes across additive (via PF3DPrint), CNC machining (via PF3DCNC), moulding (via PF3DMold), sheet metal, casting and finishing. Routes and coordinates; it does not slice or machine.'},
  {id:'project', n:7,  name:'PF3DProject', cat:'Management',   wave:1, status:'Implemented', icon:'proj',  desc:'Project planning — tasks, milestones, deliverables.'},
  {id:'convert', n:8,  name:'PF3DConvert', cat:'Geometry',     wave:2, status:'Implemented', icon:'conv',  desc:'Format & geometry conversion, batch jobs, round-trip reports.'},
@@ -1547,7 +1550,22 @@ function printHint(){ toast('Use the browser Print command — this workspace la
    The wider manufacturing workflow (multi-process orders, routing,
    scheduling, quotes) lives in PF3DManufacture; Print does not
    duplicate it, and Manufacture does not slice. */
-var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'corexy220', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316'};
+var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'corexy220', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
+  pattern:'Gyroid', speed:50, support:'Standard', adhesion:'Skirt',
+  /* Paint-on local infill (Print brief §4: local infill / targeted reinforcement,
+     worked like the §3 paint-on support blockers/enforcers). A zone is a named
+     infill % AND wall count (wall thickness = walls x line width — the brief's
+     §4 local wall count, painted the same way; no mainstream slicer paints wall
+     thickness per region) plus brush dabs in model space. A dab is either a vertical column
+     {x,y,r,z0,z1} painted in plan view, or a sphere {sph,x,y,z,r} painted in the
+     section view — so interior volumes can be painted, not just the surface.
+     Two example zones ship painted on the sample bracket; clear them for a blank part. */
+  zones:[
+    {name:'Boss & bore reinforcement', pct:60, walls:5, color:'#ff7a1a', dabs:[{x:0,y:0,r:19,z0:0,z1:24},{x:13,y:9,r:11,z0:0,z1:24},{x:-13,y:-9,r:11,z0:0,z1:24},{x:13,y:-9,r:11,z0:0,z1:24},{x:-13,y:9,r:11,z0:0,z1:24}]},
+    {name:'Lightened ends', pct:10, walls:2, color:'#4da3ff', dabs:[{x:-42,y:0,r:12,z0:0,z1:10},{x:42,y:0,r:12,z0:0,z1:10},{x:-42,y:18,r:10,z0:0,z1:10},{x:42,y:-18,r:10,z0:0,z1:10}]}
+  ],
+  zonesVer:1,
+  paint:{zone:0, tool:'paint', brush:10, reach:'through', view:'xray', z:12, newPct:60, newWalls:4}};
 var PRT_MACHINES=[
  {id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], rate:1.10, power:0.28, mats:'fdm', validated:'Validated 12 Nov 2026', note:'0.4 mm nozzle · PEI bed · polymers to 250 °C'},
  {id:'enclosed300', name:'Enclosed FDM 300 — in-house', process:'FDM', vol:[300,300,300], rate:1.60, power:0.45, mats:'fdmht', validated:'Validated 20 Nov 2026', note:'Heated chamber 65 °C · validated for PC, PA6, PET-CF and the full polymer library'},
@@ -1568,10 +1586,18 @@ function fmtDur(mins){ mins=Math.max(0,Math.round(mins)); return Math.floor(mins
 function prtEstimate(){ var p=designParams(), mc=prtMachine(), pm=matById(proj().material);
   var vol=bracketVolume(p)/1000, partH=p.t+p.bossH;
   var E={mc:mc, vol:vol, partH:partH, layers:null, supCm3:0, coolMins:0};
-  if(mc.process==='FDM'){ var shellFrac=Math.min(.92,.28+PRT.walls*.09+PRT.infill/100*.55);
-    E.supCm3=PRT.orient.indexOf('Flat')===0?1.9:6.4; E.usedCm3=vol*shellFrac+E.supCm3;
+  if(mc.process==='FDM'){ var stE=PRT.zones.length?infStats():null; var infUse=stE? stE.eff : PRT.infill; var wallUse=stE? stE.effWalls : PRT.walls; E.effInfill=infUse; E.effWalls=wallUse; var shellFrac=Math.min(.92,.28+wallUse*.09+infUse/100*.55);
+    var OH={'Flat (as designed)':24,'On edge (X)':80,'On edge (Y)':120,'Boss down':24,'Angled 45° (X)':73};
+    var SUPV={'Flat (as designed)':1.9,'On edge (X)':6.4,'On edge (Y)':7.8,'Boss down':9.5,'Angled 45° (X)':5.2};
+    E.partH=OH[PRT.orient]||partH;
+    var supF= PRT.support==='None'?0 : PRT.support==='Tree'?0.65 : 1;
+    E.supCm3=(SUPV[PRT.orient]==null?1.9:SUPV[PRT.orient])*supF;
+    var patF={'Gyroid':1,'Grid':1,'Triangles':1.05,'Lightning':0.55,'Concentric':0.9}[PRT.pattern]||1;
+    shellFrac=Math.min(.92,.28+wallUse*.09+(infUse/100*.55)*patF);
+    var adhCm3={'Skirt':0.15,'Brim':0.6,'Raft':2.2,'None':0}[PRT.adhesion]||0;
+    E.usedCm3=vol*shellFrac+E.supCm3+adhCm3;
     E.grams=E.usedCm3*pm.density; E.matCost=E.grams/1000*(pm.price||0); E.matLabel=pm.name+' (project assignment)';
-    E.layers=Math.ceil(partH/PRT.layer); E.machineMins=E.layers*1.9+18; E.postMins=6; E.setupMins=8; E.perBuild=1; }
+    E.layers=Math.ceil(E.partH/PRT.layer); E.machineMins=(E.layers*1.9+18)*(50/Math.max(15,PRT.speed))+(PRT.adhesion==='Raft'?6:0); E.postMins=6; E.setupMins=8; E.perBuild=1; }
   else if(mc.process==='MSLA'){ var supF={'Light':0.12,'Medium':0.18,'Heavy':0.26}[PRT.supLevel]||0.18;
     E.supCm3=vol*supF; E.usedCm3=vol+E.supCm3; E.grams=E.usedCm3*1.12; E.matCost=E.usedCm3/1000*38;
     E.matLabel='Standard resin 405 nm — £38 / L'; E.layers=Math.ceil(partH/PRT.layer);
@@ -1592,13 +1618,269 @@ function prtEstimate(){ var p=designParams(), mc=prtMachine(), pm=matById(proj()
   E.elapsedBatch=E.builds*(E.machineMins+E.postMins)+E.coolMins;
   E.prodPer=(E.builds*(E.machineMins+E.postMins))/PRT.qty;
   return E; }
+/* ---------- paint-on local infill: geometry, stats, painting, G-code ----------
+   infPctAt is the single source of truth for "what infill applies here": the
+   estimate, the slice preview text and the generated G-code all read it, so a
+   painted region cannot show one density and slice another. */
+var INF_COLORS=['#ff7a1a','#3fce7c','#4da3ff','#ffb03a','#ff5f57','#2dd4bf'];
+var infCache={key:''};
+function infPartH(p){ return p.t+p.bossH; }
+function infTopAt(p,x,y){ return (x*x+y*y<=Math.pow(p.bossDia/2,2))? p.t+p.bossH : p.t; }
+function infInside(p,x,y,z){ if(Math.abs(x)>p.w/2||Math.abs(y)>p.d/2||z<0) return false; if(z>infTopAt(p,x,y)) return false; if(x*x+y*y<Math.pow(p.boreDia/2,2)) return false;
+  if(z<=p.t){ var off=p.holeInset||14, hx=p.w/2-off, hy=p.d/2-off, hr=p.holeDia/2; var cs=[[hx,hy],[hx,-hy],[-hx,hy],[-hx,-hy]]; for(var i=0;i<4;i++){ var dx=x-cs[i][0], dy=y-cs[i][1]; if(dx*dx+dy*dy<hr*hr) return false; } } return true; }
+function infDabCovers(d,x,y,z){ var dx=x-d.x, dy=y-d.y; if(d.sph){ var dz=z-d.z; return dx*dx+dy*dy+dz*dz<=d.r*d.r; } return dx*dx+dy*dy<=d.r*d.r && z>=d.z0 && z<=d.z1; }
+function infRegionAt(x,y,z){ var pct=PRT.infill, walls=PRT.walls, zi=-1; for(var i=0;i<PRT.zones.length;i++){ var zs=PRT.zones[i]; for(var j=0;j<zs.dabs.length;j++){ if(infDabCovers(zs.dabs[j],x,y,z)){ pct=zs.pct; walls=(zs.walls==null? PRT.walls : zs.walls); zi=i; break; } } } return {pct:pct, walls:walls, zone:zi}; }
+function infPctAt(x,y,z){ return infRegionAt(x,y,z); }
+function infStats(){ var p=designParams(); var key=PRT.zonesVer+'|'+PRT.infill+'|'+PRT.walls+'|'+p.w+'|'+p.d+'|'+p.t+'|'+p.bossDia+'|'+p.bossH+'|'+p.boreDia+'|'+p.holeDia;
+  if(infCache.key===key) return infCache;
+  var partH=infPartH(p), st=3, tot=0, sum=0, sumW=0, painted=0; var cov=PRT.zones.map(function(){return 0;});
+  for(var gx=-p.w/2+st/2; gx<p.w/2; gx+=st) for(var gy=-p.d/2+st/2; gy<p.d/2; gy+=st) for(var gz=st/2; gz<partH; gz+=st){ if(!infInside(p,gx,gy,gz)) continue; tot++; var r=infPctAt(gx,gy,gz); sum+=r.pct; sumW+=r.walls; if(r.zone>=0){ cov[r.zone]++; painted++; } }
+  var res={key:key, eff: tot? sum/tot : PRT.infill, effWalls: tot? sumW/tot : PRT.walls, cov: cov.map(function(c){return tot? c/tot*100:0;}), paintedFrac: tot? painted/tot*100:0};
+  infCache=res; return res; }
+function infActiveZone(){ return PRT.zones[Math.min(PRT.paint.zone, PRT.zones.length-1)]||null; }
+function infNewZone(){ var pct=PRT.paint.newPct, wl=PRT.paint.newWalls; PRT.zones.push({name:'Zone '+(PRT.zones.length+1), pct:pct, walls:wl, color:INF_COLORS[PRT.zones.length%INF_COLORS.length], dabs:[]}); PRT.paint.zone=PRT.zones.length-1; PRT.zonesVer++; logEvent('TaskStatusChanged','Print: infill zone created at '+pct+'% with '+wl+' walls — paint a region to apply it'); render(); }
+function infDelZone(){ var z=infActiveZone(); if(!z) return; PRT.zones.splice(PRT.paint.zone,1); PRT.paint.zone=0; PRT.zonesVer++; logEvent('TaskStatusChanged','Print: infill zone removed — '+z.name); render(); }
+function infClearPaint(){ PRT.zones=[]; PRT.paint.zone=0; PRT.zonesVer++; logEvent('TaskStatusChanged','Print: all painted infill zones cleared — whole part back to base '+PRT.infill+'%'); render(); }
+function infQuick(kind){ var p=designParams(), partH=infPartH(p);
+  function findOr(name,pct,walls,color){ for(var i=0;i<PRT.zones.length;i++) if(PRT.zones[i].name===name) return PRT.zones[i]; var z={name:name,pct:pct,walls:walls,color:color,dabs:[]}; PRT.zones.push(z); return z; }
+  if(kind==='boss'){ var zb=findOr('Boss & bore reinforcement',60,5,'#ff7a1a'); zb.pct=60; zb.walls=5; zb.dabs=[{x:0,y:0,r:19,z0:0,z1:partH},{x:13,y:9,r:11,z0:0,z1:partH},{x:-13,y:-9,r:11,z0:0,z1:partH},{x:13,y:-9,r:11,z0:0,z1:partH},{x:-13,y:9,r:11,z0:0,z1:partH}]; PRT.paint.zone=PRT.zones.indexOf(zb); }
+  else { var zl=findOr('Lightened ends',10,2,'#4da3ff'); zl.pct=10; zl.walls=2; zl.dabs=[{x:-42,y:0,r:12,z0:0,z1:p.t},{x:42,y:0,r:12,z0:0,z1:p.t},{x:-42,y:18,r:10,z0:0,z1:p.t},{x:42,y:-18,r:10,z0:0,z1:p.t}]; PRT.paint.zone=PRT.zones.indexOf(zl); }
+  PRT.zonesVer++; logEvent('TaskStatusChanged','Print: quick infill zone painted — '+(kind==='boss'?'boss & bore at 60%':'ends lightened to 10%')); render(); }
+function infZonePctLive(v){ var z=infActiveZone(); if(!z) return; z.pct=Number(v); PRT.zonesVer++; var l=document.getElementById('infZonePctVal'); if(l) l.textContent=v; }
+function infZoneWallsLive(v){ var z=infActiveZone(); if(!z) return; z.walls=Number(v); PRT.zonesVer++; var l=document.getElementById('infZoneWallsVal'); if(l) l.textContent=v; var t=document.getElementById('infZoneWallsMm'); if(t) t.textContent=fmt(Number(v)*0.45,2); }
+/* ----- painting canvases: plan (X–Y) and section (X–Z through the bore) ----- */
+var INF_MOUSE=null, INF_DOWN=null, INF_LAST=null;
+function infPlanXY(e,c){ var r=c.getBoundingClientRect(); var px=(e.clientX-r.left)*c.width/r.width, py=(e.clientY-r.top)*c.height/r.height; return {x:px/5-72, y:50-py/5, px:px, py:py}; }
+function infSecXZ(e,c){ var r=c.getBoundingClientRect(); var px=(e.clientX-r.left)*c.width/r.width, py=(e.clientY-r.top)*c.height/r.height; return {x:px/5-72, z:45-py/5, px:px, py:py}; }
+function infDabAlpha(d, sphPt){ var P=PRT.paint; if(P.view==='xray') return .5; if(P.view==='surface'){ if(sphPt) return .5; var p=designParams(); return d.z1>=infTopAt(p,d.x,d.y)-4.5? .5 : 0; }
+  if(sphPt) return Math.abs(P.z-sphPt.z)<=sphPt.r? .55 : .07; return (P.z>=d.z0&&P.z<=d.z1)? .55 : .07; }
+function drawInfPlan(){ var c=document.getElementById('infPlan'); if(!c) return; var x=c.getContext('2d'); var p=designParams(), P=PRT.paint, partH=infPartH(p);
+  function X(v){ return (v+72)*5; } function Y(v){ return (50-v)*5; }
+  x.clearRect(0,0,c.width,c.height); x.fillStyle='#0a0b0d'; x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#1b1e23'; x.lineWidth=1; for(var gx=-70;gx<=70;gx+=10){ x.beginPath(); x.moveTo(X(gx),0); x.lineTo(X(gx),c.height); x.stroke(); } for(var gy=-50;gy<=50;gy+=10){ x.beginPath(); x.moveTo(0,Y(gy)); x.lineTo(c.width,Y(gy)); x.stroke(); }
+  var off=p.holeInset||14, hx=p.w/2-off, hy=p.d/2-off;
+  function plateOutline(){ x.beginPath(); x.rect(X(-p.w/2),Y(p.d/2),p.w*5,p.d*5); }
+  function holes(){ [[hx,hy],[hx,-hy],[-hx,hy],[-hx,-hy]].forEach(function(pt){ x.beginPath(); x.arc(X(pt[0]),Y(pt[1]),p.holeDia/2*5,0,7); x.fill(); }); x.beginPath(); x.arc(X(0),Y(0),p.boreDia/2*5,0,7); x.fill(); }
+  if(P.view==='section' && P.z>p.t){ x.save(); x.setLineDash([5,5]); plateOutline(); x.strokeStyle='#3a3f47'; x.stroke(); x.restore();
+    x.beginPath(); x.arc(X(0),Y(0),p.bossDia/2*5,0,7); x.fillStyle='#23262c'; x.fill(); x.strokeStyle='#8b929c'; x.stroke();
+    x.fillStyle='#0a0b0d'; x.beginPath(); x.arc(X(0),Y(0),p.boreDia/2*5,0,7); x.fill(); }
+  else { plateOutline(); x.fillStyle= P.view==='xray'? 'rgba(35,38,44,.75)' : '#23262c'; x.fill(); x.strokeStyle='#8b929c'; x.lineWidth=1.4; x.stroke();
+    x.beginPath(); x.arc(X(0),Y(0),p.bossDia/2*5,0,7); x.strokeStyle='#c9ced4'; x.stroke();
+    x.beginPath(); x.arc(X(-p.w/2+26),Y(-p.d/2+22),p.domeR*5,0,7); x.strokeStyle='#5a6068'; x.stroke();
+    x.fillStyle='#0a0b0d'; holes(); }
+  PRT.zones.forEach(function(z){ z.dabs.forEach(function(d){ var a=infDabAlpha(d, d.sph? d : null); if(a<=0) return; x.globalAlpha=a; x.fillStyle=z.color; x.beginPath(); x.arc(X(d.x),Y(d.y),d.r*5,0,7); x.fill(); }); });
+  x.globalAlpha=1;
+  if(INF_MOUSE&&INF_MOUSE.plan){ x.beginPath(); x.arc(INF_MOUSE.px,INF_MOUSE.py,P.brush/2*5,0,7); x.strokeStyle= P.tool==='erase'? '#ff5f57':'#ff7a1a'; x.lineWidth=1.6; x.stroke(); }
+  x.fillStyle='#8b929c'; x.font='11px sans-serif'; x.fillText(P.view==='section'? ('Section at Z '+fmt(P.z,1)+' mm — painting lands in this slice') : P.view==='xray'? 'X-ray — interior paint shows through the part' : 'Surface — only paint reaching the top skin shows', 10, 18); }
+function drawInfSec(){ var c=document.getElementById('infSec'); if(!c) return; var x=c.getContext('2d'); var p=designParams(), P=PRT.paint, partH=infPartH(p);
+  function X(v){ return (v+72)*5; } function Z(v){ return (45-v)*5; }
+  x.clearRect(0,0,c.width,c.height); x.fillStyle='#0a0b0d'; x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#1b1e23'; for(var gz=0;gz<=partH;gz+=6){ x.beginPath(); x.moveTo(0,Z(gz)); x.lineTo(c.width,Z(gz)); x.stroke(); }
+  x.globalAlpha= P.view==='xray'? .8 : 1; x.fillStyle='#23262c'; x.strokeStyle='#8b929c'; x.lineWidth=1.3;
+  x.beginPath(); x.rect(X(-p.w/2),Z(p.t),p.w*5,p.t*5); x.fill(); x.stroke();
+  x.beginPath(); x.rect(X(-p.bossDia/2),Z(partH),p.bossDia*5,p.bossH*5); x.fill(); x.stroke();
+  x.globalAlpha=1; x.fillStyle='#0a0b0d'; x.fillRect(X(-p.boreDia/2),Z(partH),p.boreDia*5,partH*5);
+  x.strokeStyle='#3a3f47'; x.beginPath(); x.moveTo(0,Z(0)); x.lineTo(c.width,Z(0)); x.stroke();
+  PRT.zones.forEach(function(z){ z.dabs.forEach(function(d){ if(d.sph){ var a=infDabAlpha(null,d); x.globalAlpha=a; x.fillStyle=z.color; x.beginPath(); x.arc(X(d.x),Z(d.z),d.r*5,0,7); x.fill(); }
+    else if(Math.abs(d.y)<=d.r){ var a2=infDabAlpha(d,null); if(a2<=0) return; x.globalAlpha=a2; x.fillStyle=z.color; x.fillRect(X(d.x-d.r),Z(d.z1),(d.r*2)*5,(d.z1-d.z0)*5); } }); });
+  x.globalAlpha=1;
+  x.save(); x.setLineDash([6,4]); x.strokeStyle='#ff7a1a'; x.lineWidth=1.4; x.beginPath(); x.moveTo(0,Z(P.z)); x.lineTo(c.width,Z(P.z)); x.stroke(); x.restore();
+  x.fillStyle='#ffb03a'; x.font='11px sans-serif'; x.fillText('Section plane Z '+fmt(P.z,1)+' mm', 10, Z(P.z)-6);
+  x.fillStyle='#8b929c'; x.fillText('Cross-section through the bore (Y = 0) — paint here to place infill inside the part', 10, 18);
+  if(INF_MOUSE&&INF_MOUSE.sec){ x.beginPath(); x.arc(INF_MOUSE.px,INF_MOUSE.py,P.brush/2*5,0,7); x.strokeStyle= P.tool==='erase'? '#ff5f57':'#ff7a1a'; x.lineWidth=1.6; x.stroke(); } }
+function drawInf(){ drawInfPlan(); drawInfSec(); }
+function infTotalDabs(){ return PRT.zones.reduce(function(a,z){return a+z.dabs.length;},0); }
+function infPaintPlan(pt){ var P=PRT.paint, p=designParams(), partH=infPartH(p);
+  if(P.tool==='erase'){ var r=P.brush/2; PRT.zones.forEach(function(z){ z.dabs=z.dabs.filter(function(d){ var dx=d.x-pt.x, dy=d.y-pt.y; return dx*dx+dy*dy>Math.pow(r+d.r*.4,2); }); }); PRT.zonesVer++; drawInf(); return; }
+  var z=infActiveZone(); if(!z){ toast('Create a zone first — set its infill % and walls above, then paint.'); return; }
+  if(INF_LAST&&INF_LAST.zone===z){ var dx=pt.x-INF_LAST.x, dy=pt.y-INF_LAST.y; if(dx*dx+dy*dy<Math.pow(P.brush*.3,2)) return; }
+  if(infTotalDabs()>800){ toast('Paint limit reached for this demo part — erase or clear a zone to keep painting.'); return; }
+  var r2=P.brush/2, z0=0, z1=partH;
+  if(P.reach==='band'){ z0=Math.max(0,P.z-P.brush/2); z1=Math.min(partH,P.z+P.brush/2); }
+  else if(P.reach==='top'){ z1=infTopAt(p,pt.x,pt.y); z0=Math.max(0,z1-4); }
+  z.dabs.push({x:Math.round(pt.x*10)/10, y:Math.round(pt.y*10)/10, r:r2, z0:Math.round(z0*10)/10, z1:Math.round(z1*10)/10});
+  INF_LAST={zone:z,x:pt.x,y:pt.y}; PRT.zonesVer++; drawInf(); }
+function infPaintSec(pt){ var P=PRT.paint, p=designParams(), partH=infPartH(p);
+  if(pt.z<0||pt.z>partH) return;
+  if(P.tool==='erase'){ var r=P.brush/2; PRT.zones.forEach(function(z){ z.dabs=z.dabs.filter(function(d){ var cz=d.sph? d.z : (d.z0+d.z1)/2, dx=d.x-pt.x, dz=cz-pt.z; return dx*dx+dz*dz>Math.pow(r+d.r*.4,2); }); }); PRT.zonesVer++; drawInf(); return; }
+  var z2=infActiveZone(); if(!z2){ toast('Create a zone first — set its infill % and walls above, then paint.'); return; }
+  if(INF_LAST&&INF_LAST.zone===z2&&INF_LAST.sec){ var dx=pt.x-INF_LAST.x, dz=pt.z-INF_LAST.z; if(dx*dx+dz*dz<Math.pow(P.brush*.3,2)) return; }
+  if(infTotalDabs()>800){ toast('Paint limit reached for this demo part — erase or clear a zone to keep painting.'); return; }
+  z2.dabs.push({sph:1, x:Math.round(pt.x*10)/10, y:0, z:Math.round(pt.z*10)/10, r:P.brush/2});
+  INF_LAST={zone:z2,sec:1,x:pt.x,z:pt.z}; PRT.zonesVer++; drawInf(); }
+function infBind(){ var plan=document.getElementById('infPlan'), sec=document.getElementById('infSec'); if(!plan||!sec) return;
+  function wire(c, conv, paint, isPlan){ c.addEventListener('pointerdown',function(e){ e.preventDefault(); try{c.setPointerCapture(e.pointerId);}catch(err){} INF_DOWN=c; INF_LAST=null; paint(conv(e,c)); });
+    c.addEventListener('pointermove',function(e){ var pt=conv(e,c); INF_MOUSE={px:pt.px, py:pt.py, plan:isPlan, sec:!isPlan}; if(INF_DOWN===c) paint(pt); else drawInf(); });
+    function up(){ if(INF_DOWN===c){ INF_DOWN=null; INF_LAST=null; render(); } }
+    c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
+    c.addEventListener('pointerleave',function(){ INF_MOUSE=null; if(!INF_DOWN) drawInf(); }); }
+  wire(plan, infPlanXY, infPaintPlan, true); wire(sec, infSecXZ, infPaintSec, false); drawInf(); }
+/* ----- G-code: the painted regions reach the sliced output -----
+   A small built-in slicer for the sample bracket: perimeters from the
+   parametric outline, then infill hatch runs classified per segment by
+   infRegionAt — so each painted region is emitted at its own infill line
+   spacing (spacing = line width x 100 / density) AND its own wall count:
+   wall loop N is only drawn along the stretches of outline whose region
+   wants more than N walls, and the infill of a region starts one wall
+   thickness further in where its walls are thicker. Alternating hatch
+   direction per layer, like a conventional FDM slicer. */
+function prtGcodeText(){ var p=designParams(), mc=prtMachine(), pm=matById(proj().material), E=prtEstimate();
+  var partH=infPartH(p), lh=PRT.layer, lw=0.45, filA=Math.PI*Math.pow(1.75/2,2);
+  var ePerMm=lw*lh/filA, feed=2400, e=0, out=[], layers=Math.ceil(partH/lh);
+  function mv(x,y,ex){ e+=ex; out.push('G1 X'+fmt(x+mc.vol[0]/2,2)+' Y'+fmt(y+mc.vol[1]/2,2)+' E'+fmt(e,4)+' F'+feed); }
+  function travel(x,y){ out.push('G0 X'+fmt(x+mc.vol[0]/2,2)+' Y'+fmt(y+mc.vol[1]/2,2)+' F4800'); }
+  out.push('; PF3DPrint job PJ-2214 — generated by the built-in slicer for the sample bracket');
+  out.push('; Project '+proj().name+' Rev '+proj().rev+' · machine '+mc.name+' ('+mc.process+') · material '+E.matLabel);
+  out.push('; Base infill '+PRT.infill+'% · effective infill '+fmt(E.effInfill==null?PRT.infill:E.effInfill,1)+'% · base walls '+PRT.walls+' · effective walls '+fmt(E.effWalls==null?PRT.walls:E.effWalls,1)+' · layer '+lh+' mm');
+  PRT.zones.forEach(function(z){ out.push('; Painted zone: '+z.name+' = '+z.pct+'% infill, '+(z.walls==null?PRT.walls:z.walls)+' walls ('+fmt((z.walls==null?PRT.walls:z.walls)*lw,2)+' mm wall thickness, '+z.dabs.length+' brush dabs)'); });
+  out.push('G21','G90','M82','M104 S'+(pm.melt||210),'M140 S60','M109 S'+(pm.melt||210),'M190 S60','G28','G92 E0');
+  var off=p.holeInset||14, hx=p.w/2-off, hy=p.d/2-off;
+  for(var L=0; L<layers; L++){ var z=Math.min(partH,(L+1)*lh), zc=z-lh/2; out.push(';LAYER '+(L+1)+' Z'+fmt(z,2));
+    var inBoss=zc>p.t, x0=inBoss? -p.bossDia/2 : -p.w/2, x1=inBoss? p.bossDia/2 : p.w/2, y0=inBoss? -p.bossDia/2 : -p.d/2, y1=inBoss? p.bossDia/2 : p.d/2;
+    function bdDist(px,py){ var r=Math.sqrt(px*px+py*py); var d;
+      if(inBoss){ d=Math.min(p.bossDia/2-r, r-p.boreDia/2); }
+      else { d=Math.min(px-x0,x1-px,py-y0,y1-py, r-p.boreDia/2); var off2=p.holeInset||14, hxx=p.w/2-off2, hyy=p.d/2-off2; [[hxx,hyy],[hxx,-hyy],[-hxx,hyy],[-hxx,-hyy]].forEach(function(c){ var dd=Math.sqrt(Math.pow(px-c[0],2)+Math.pow(py-c[1],2))-p.holeDia/2; if(dd<d) d=dd; }); }
+      return d; }
+    var maxW=PRT.walls; PRT.zones.forEach(function(zz){ if(zz.walls!=null&&zz.walls>maxW) maxW=zz.walls; });
+    for(var wI=0; wI<maxW; wI++){ var ins=wI*lw+lw/2;
+      if(inBoss){ var rr=p.bossDia/2-wI*lw; if(rr>p.boreDia/2+lw){ var segB=40, runB=null;
+        for(var si2=0; si2<=segB; si2++){ var a2=si2/segB*Math.PI*2;
+          var wantB=infRegionAt(Math.cos(a2)*(rr-lw/2),Math.sin(a2)*(rr-lw/2),zc).walls>wI;
+          if(wantB&&!runB) runB={a:a2,b:a2}; if(wantB&&runB) runB.b=a2;
+          if((!wantB||si2===segB)&&runB){ if(runB.b-runB.a>0.05){ travel(Math.cos(runB.a)*rr,Math.sin(runB.a)*rr); var stepsB=Math.max(2,Math.ceil((runB.b-runB.a)/0.16)); for(var sj=1;sj<=stepsB;sj++){ var aa=runB.a+(runB.b-runB.a)*sj/stepsB; mv(Math.cos(aa)*rr,Math.sin(aa)*rr, ePerMm*(rr*(runB.b-runB.a)/stepsB)); } } runB=null; } } } }
+      else { var xa=x0+wI*lw, xb=x1-wI*lw, ya=y0+wI*lw, yb=y1-wI*lw;
+        var sides=[{fx:xa,tx:xb,fy:ya,ty:ya,h:1,bot:1},{fx:xb,tx:xb,fy:ya,ty:yb,h:0,bot:0},{fx:xb,tx:xa,fy:yb,ty:yb,h:1,bot:0},{fx:xa,tx:xa,fy:yb,ty:ya,h:0,bot:1}];
+        sides.forEach(function(sd){ var len=sd.h? (sd.tx-sd.fx) : (sd.ty-sd.fy); var stepsS=Math.max(1,Math.ceil(Math.abs(len)/1.5)); var runS=null;
+          for(var sk=0; sk<=stepsS; sk++){ var f=sk/stepsS, wx=sd.fx+(sd.tx-sd.fx)*f, wy=sd.fy+(sd.ty-sd.fy)*f;
+            var cx=wx, cy=wy; if(sd.h) cy= sd.bot? y0+ins : y1-ins; else cx= sd.bot? x0+ins : x1-ins;
+            var wantS=infRegionAt(cx,cy,zc).walls>wI; var along=sd.h? wx : wy;
+            if(wantS&&!runS) runS={a:along,b:along,ax:wx,ay:wy,bx:wx,by:wy};
+            if(wantS&&runS){ runS.b=along; runS.bx=wx; runS.by=wy; }
+            if((!wantS||sk===stepsS)&&runS){ if(Math.abs(runS.b-runS.a)>=1.5){ travel(runS.ax,runS.ay); mv(runS.bx,runS.by, ePerMm*Math.abs(runS.b-runS.a)); } runS=null; } } }); }
+      var rb=p.boreDia/2+wI*lw, segC=36, runC=null;
+      for(var sc2=0; sc2<=segC; sc2++){ var a3=sc2/segC*Math.PI*2;
+        var wantC=infRegionAt(Math.cos(a3)*(rb+lw/2),Math.sin(a3)*(rb+lw/2),zc).walls>wI;
+        if(wantC&&!runC) runC={a:a3,b:a3}; if(wantC&&runC) runC.b=a3;
+        if((!wantC||sc2===segC)&&runC){ if(runC.b-runC.a>0.05){ travel(Math.cos(runC.a)*rb,Math.sin(runC.a)*rb); var stepsC=Math.max(2,Math.ceil((runC.b-runC.a)/0.16)); for(var sj2=1;sj2<=stepsC;sj2++){ var ab=runC.a+(runC.b-runC.a)*sj2/stepsC; mv(Math.cos(ab)*rb,Math.sin(ab)*rb, ePerMm*(rb*(runC.b-runC.a)/stepsC)); } } runC=null; } } }
+    var classes=[{pct:PRT.infill,zone:-1}]; PRT.zones.forEach(function(zz,i){ classes.push({pct:zz.pct,zone:i}); });
+    var horiz=(L%2===0);
+    classes.forEach(function(cl){ if(cl.pct<=0) return; var spacing= cl.pct>=100? lw : Math.min(12, lw*100/cl.pct);
+      for(var s0=(horiz? y0:x0)+lw/2+spacing/2; s0<(horiz? y1:x1)-lw/2; s0+=spacing){ var run=null;
+        for(var t0=(horiz? x0:y0); t0<=(horiz? x1:y1); t0+=1.5){ var px=horiz? t0:s0, py=horiz? s0:t0;
+          var rg=infRegionAt(px,py,zc);
+          var inside=infInside(p,px,py,zc) && rg.zone===cl.zone && rg.pct===cl.pct && bdDist(px,py)>=rg.walls*lw-0.01;
+          if(inside&&!run) run={a:t0,b:t0}; if(inside&&run) run.b=t0;
+          if((!inside||t0>=(horiz? x1:y1)-1.5)&&run){ if(run.b-run.a>=2){ if(horiz){ travel(run.a,s0); mv(run.b,s0,ePerMm*(run.b-run.a)); } else { travel(s0,run.a); mv(s0,run.b,ePerMm*(run.b-run.a)); } } run=null; } } } });
+  }
+  out.push('M104 S0','M140 S0','G91','G1 Z10 F3000','G90','M84','; End of job — '+layers+' layers · est. '+fmt(E.grams,0)+' g · £'+fmt(E.unit,2)+' per part');
+  return out.join('\n'); }
+function prtGcodeDownload(){ if(prtMachine().process!=='FDM'){ toast('G-code infill output applies to the FDM profiles — switch machine to export.'); return; }
+  download('print-job-PJ-2214.gcode', prtGcodeText(), 'text/plain');
+  logEvent('AssetRevisionCreated','Print: G-code exported — PJ-2214 with '+PRT.zones.length+' painted zone(s), effective infill '+fmt(prtEstimate().effInfill||PRT.infill,1)+'% and '+fmt(prtEstimate().effWalls||PRT.walls,1)+' walls'); toast('G-code exported — painted zones are in the toolpaths at their own infill densities and wall counts.'); }
+/* ================= Print priorities: orientation, risk, strength, farm, traceability =================
+   (1) Intelligent orientation — candidates scored on the brief §4 weighted
+   objectives (support volume, build time/height, bed contact, surface quality,
+   strength direction), trade-offs shown, user decides.
+   (2) Failure prediction — heuristic risk model over geometry + settings +
+   material; every risk carries its evidence and a one-click mitigation.
+   (4) Strength & printability — build-direction anisotropy and indicative
+   strength from validated material data; never a certified prediction. */
+function prtOrientData(){ var rows=[
+  {id:'Flat (as designed)', h:24, contact:8900, overhang:570, sup:1.9, surf:92, str:88, note:'Bolt loads in-plane; boss pull is cross-layer at its base'},
+  {id:'On edge (X)', h:80, contact:1200, overhang:4200, sup:6.4, surf:64, str:72, note:'Long plate face becomes a supported wall; tall print'},
+  {id:'On edge (Y)', h:120, contact:800, overhang:4600, sup:7.8, surf:58, str:66, note:'Tallest and least stable; longest build'},
+  {id:'Boss down', h:24, contact:700, overhang:5100, sup:9.5, surf:48, str:40, note:'Plate underside fully supported; tiny bed contact ring'},
+  {id:'Angled 45° (X)', h:73, contact:350, overhang:2600, sup:5.2, surf:70, str:60, note:'Self-supporting angles, but point contact with the bed'}];
+  rows.forEach(function(r){ r.sSup=100-(r.sup/9.5)*85; r.sTime=100-(r.h/120)*80; r.sAdh=Math.min(100, r.contact/8900*100);
+    r.total=Math.round(0.30*r.sSup+0.25*r.sTime+0.25*r.sAdh+0.20*r.surf); });
+  return rows; }
+function prtBestOrient(){ var rows=prtOrientData(); var b=rows[0]; rows.forEach(function(r){ if(r.total>b.total) b=r; }); return b; }
+function prtOrientApply(id){ PRT.orient=id; logEvent('GeometryUpdated','Print: intelligent orientation applied — '+id); toast('Orientation set to '+id+' — estimate, risks and G-code updated.'); render(); }
+function prtRisks(){ var mc=prtMachine(), pm=matById(proj().material), E=prtEstimate();
+  var od=prtOrientData().filter(function(r){return r.id===PRT.orient;})[0]||prtOrientData()[0];
+  var risks=[];
+  var warpBase={'pla':12,'petg':22,'abs':58,'asa':52,'pc':48,'pa6':55,'tpU':8,'placf':18,'petcf':30}[pm.id]; if(warpBase==null) warpBase=20;
+  var warp=warpBase; if(mc.id==='enclosed300') warp*=0.55; if(PRT.adhesion==='Raft') warp*=0.6; else if(PRT.adhesion==='Brim') warp*=0.8;
+  risks.push({name:'Warping / corner lift', pct:Math.round(Math.min(92,warp)), ev:pm.name+' shrinkage behaviour'+(mc.id==='enclosed300'?' · heated chamber mitigates':' · open frame — no chamber mitigation')+' · adhesion: '+PRT.adhesion, fix: PRT.adhesion!=='Brim'&&PRT.adhesion!=='Raft'? '<button class="small" onclick="PRT.adhesion=\'Brim\';logEvent(\'TaskStatusChanged\',\'Print: mitigation applied — brim adhesion\');render()">Apply brim</button>':'<span class="small ok">Mitigated by adhesion choice</span>'});
+  var adh=Math.max(4, Math.round(88-od.contact/8900*80)); if(PRT.adhesion==='Raft') adh=Math.round(adh*0.35); else if(PRT.adhesion==='Brim') adh=Math.round(adh*0.6);
+  risks.push({name:'Bed adhesion failure', pct:adh, ev:'Bed contact ≈ '+od.contact.toLocaleString()+' mm² in this orientation · adhesion: '+PRT.adhesion, fix: od.id!==prtBestOrient().id? '<button class="small" onclick="prtOrientApply(\''+prtBestOrient().id+'\')">Use recommended orientation</button>':'<span class="small ok">Best-contact orientation selected</span>'});
+  var ov= Math.round(Math.min(94, od.overhang/5100*88)); if(PRT.support==='None') ov=Math.min(96,ov+18); else if(PRT.support==='Tree') ov=Math.round(ov*0.8);
+  risks.push({name:'Overhang collapse', pct:ov, ev:'Unsupported overhang ≈ '+od.overhang.toLocaleString()+' mm² · supports: '+PRT.support, fix: PRT.support==='None'? '<button class="small" onclick="PRT.support=\'Tree\';logEvent(\'TaskStatusChanged\',\'Print: mitigation applied — tree supports\');render()">Enable tree supports</button>':'<span class="small ok">Supports enabled ('+PRT.support+')</span>'});
+  var str2={'petg':46,'tpU':52,'pa6':34}[pm.id]||14;
+  risks.push({name:'Stringing / oozing', pct:str2, ev:pm.name+' at '+pm.melt+' °C nozzle — stringing-prone materials need retraction tuning on this profile', fix:'<span class="small mut">Tune in profile testing (Manufacture quotes include a test coupon)</span>'});
+  var dela= Math.round(18 + (PRT.walls<=2?22:0) + ((E.effWalls||PRT.walls)<2.5?14:0) + (pm.id==='pa6'||pm.id==='pc'?16:0));
+  risks.push({name:'Layer delamination', pct:Math.min(90,dela), ev:'Cross-layer bond is the weak axis (≈55% of in-plane strength, stated assumption) · walls '+(E.effWalls?fmt(E.effWalls,1):PRT.walls)+' effective · painted zones included', fix: (E.effWalls||PRT.walls)<4? '<button class="small" onclick="setStep(\'print\',\'infill\')">Thicken walls by painting</button>':'<span class="small ok">Wall count healthy</span>'});
+  var slen= Math.round(Math.min(90, (od.h/Math.max(60,Math.sqrt(od.contact)))*38));
+  risks.push({name:'Tall / slender instability', pct:slen, ev:'Build height '+od.h+' mm on ≈ '+od.contact.toLocaleString()+' mm² contact', fix: slen>45? '<button class="small" onclick="prtOrientApply(\'Flat (as designed)\')">Lay flat</button>':'<span class="small ok">Stable stance</span>'});
+  if(pm.id==='placf'||pm.id==='petcf') risks.push({name:'Nozzle wear / clog (abrasive fill)', pct:44, ev:pm.name+' is carbon-filled and abrasive — the validated profile assumes a hardened nozzle', fix:'<span class="small mut">Confirm hardened nozzle fitted before release</span>'});
+  risks.sort(function(a,b){return b.pct-a.pct;});
+  var overall=Math.round(risks.reduce(function(a,r){return a+r.pct;},0)/risks.length*0.6 + risks[0].pct*0.4);
+  return {risks:risks, overall:overall, grade: overall>=55?'High': overall>=32?'Moderate':'Low'}; }
+function prtStrength(){ var pm=matById(proj().material), E=prtEstimate();
+  var od=prtOrientData().filter(function(r){return r.id===PRT.orient;})[0]||prtOrientData()[0];
+  var infF=0.45+((E.effInfill==null?PRT.infill:E.effInfill)/100)*0.55, wallF=Math.min(1.15, 0.7+((E.effWalls==null?PRT.walls:E.effWalls))*0.11);
+  var inPlane=Math.round(pm.tensile*infF*wallF*(od.str/88));
+  var cross=Math.round(inPlane*0.55);
+  var checks=[
+   ['Wall thickness vs nozzle', (PRT.walls*0.45>=0.9?'Pass':'Warning'), 'Thinnest painted wall '+(Math.min.apply(null, PRT.zones.map(function(z){return z.walls==null?PRT.walls:z.walls;}).concat([PRT.walls]))*0.45).toFixed(2)+' mm against a 0.4 mm nozzle — below two line widths, walls print as a single bead'],
+   ['Boss ligament (boss Ø − bore Ø) / 2', 'Pass', ((designParams().bossDia-designParams().boreDia)/2)+' mm of material around the bore — no thin-feature risk'],
+   ['Dome overhang angle', 'Warning', 'Spherical dome reaches ≈ 90° at its rim — the rim band needs the support setting chosen ('+PRT.support+')'],
+   ['Bore as printed (Ø20 vertical)', 'Pass', 'Vertical holes print round; expect ≈ 0.2 mm undersize from bead squash — ream if the fit is critical'],
+   ['Bridge spans', 'Pass', 'Counterbore ceiling bridges 6 mm radially — well inside PETG bridging at this layer height'],
+   ['Build-volume fit', (function(){ var mc=prtMachine(); return (120<=mc.vol[0]&&80<=mc.vol[1]&&(E.partH||24)<=mc.vol[2])?'Pass':'Fail'; })(), 'Part footprint 120 × 80 mm, height '+(E.partH||24)+' mm in this orientation, against the '+prtMachine().name+' volume']];
+  return {inPlane:inPlane, cross:cross, checks:checks, od:od, pm:pm}; }
+/* (3) Printer farm — registered fleet with live-reported status (last report
+   held in session; assigning a job here is the coordination act, the job
+   itself is prepared and released in Print). */
+var PRT_FLEET=[
+ {name:'CoreXY 220 — in-house', process:'FDM', status:'Printing', job:'Enclosure lid × 4', prog:62, mat:'PETG · spool SPL-PETG-2211'},
+ {name:'Enclosed FDM 300 — in-house', process:'FDM', status:'Idle', job:'—', prog:0, mat:'PET-CF · spool SPL-PCF-1180'},
+ {name:'MSLA Resin 218 — in-house', process:'MSLA', status:'Printing', job:'Connector shells × 6', prog:31, mat:'Standard resin · vat RSN-405-093'},
+ {name:'SLS PA12 — bureau profile', process:'SLS', status:'Queued', job:'Drone arm set — 2 builds', prog:0, mat:'PA12 · powder PWD-SLS-552'},
+ {name:'DMLS Metal — bureau profile', process:'DMLS', status:'Offline', job:'—', prog:0, mat:'—'}];
+function prtAssign(i){ var f=PRT_FLEET[i]; f.status='Queued'; f.job='PJ-2214 — '+proj().name+' × '+PRT.qty; f.prog=0; logEvent('TaskStatusChanged','Print farm: PJ-2214 assigned to '+f.name); toast('PJ-2214 queued on '+f.name+'.'); render(); }
+/* (5) History & traceability — every release writes a record here and an
+   asset into PFVault, chained to model revision, machine profile and the
+   material batch/spool actually loaded. */
+var PRT_SPOOLS=[
+ {id:'SPL-PETG-2211', mat:'PETG', batch:'Forge batch 2211', left:640, sup:'3D Print Forge'},
+ {id:'SPL-PCF-1180', mat:'PET-CF', batch:'Forge batch 1180', left:385, sup:'3D Print Forge'},
+ {id:'SPL-PLACF-087', mat:'PLA-CF', batch:'Forge batch 087', left:210, sup:'3D Print Forge'},
+ {id:'RSN-405-093', mat:'Standard resin 405 nm', batch:'Vat 093', left:900, sup:'—'}];
+function prtHistorySeed(){ if(S.printHistory) return; S.printHistory=[
+ {id:'PJ-2198', when:'1 Dec 2026 14:22', part:'Bracket Mount', rev:'B', machine:'CoreXY 220 — in-house', process:'FDM', mat:'PETG', batch:'SPL-PETG-2211', grams:1104, outcome:'Completed', settings:'20% · 3 walls · no painted zones'},
+ {id:'PJ-2201', when:'1 Dec 2026 17:05', part:'Enclosure — Apex Telemetry', rev:'A', machine:'Enclosed FDM 300 — in-house', process:'FDM', mat:'ASA', batch:'SPL-ASA-340', grams:486, outcome:'Completed', settings:'25% · 4 walls · no painted zones'},
+ {id:'PJ-2207', when:'2 Dec 2026 09:12', part:'Bracket Mount', rev:'C', machine:'CoreXY 220 — in-house', process:'FDM', mat:'PETG', batch:'SPL-PETG-2211', grams:88, outcome:'Failed — adhesion (recorded)', settings:'20% · 3 walls · skirt adhesion'},
+ {id:'PJ-2210', when:'2 Dec 2026 11:40', part:'Drone Arm Set', rev:'B', machine:'SLS PA12 — bureau profile', process:'SLS', mat:'PA12 powder', batch:'PWD-SLS-552', grams:1320, outcome:'Completed', settings:'Powder build · 36 parts/build'}]; }
+function prtBatchFor(E){ for(var i=0;i<PRT_SPOOLS.length;i++){ if(E.matLabel.indexOf(PRT_SPOOLS[i].mat)===0) return PRT_SPOOLS[i].id; } return '—'; }
+function prtTraceDownload(){ prtHistorySeed(); var E=prtEstimate();
+  download('traceability-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, projectId:proj().id, modelRevision:proj().rev, machine:E.mc.name, machineProfile:E.mc.validated, process:E.mc.process, material:E.matLabel, materialBatch:prtBatchFor(E), profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?null:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?null:Number(fmt(E.effWalls,1)), pattern:PRT.pattern, speed:PRT.speed, support:PRT.support, adhesion:PRT.adhesion, orientation:PRT.orient}, paintedZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls};}), estimates:{gramsPerPart:Math.round(E.grams), unitCostGBP:Number(fmt(E.unit,2))}, history:S.printHistory},null,2),'application/json');
+  logEvent('AssetRevisionCreated','Print: traceability record downloaded for PJ-2214 (model rev → machine profile → material batch)'); }
+/* Cura-style settings panel for the Prepare stage: printer/material/profile
+   context at the top, categorised settings with search, and the Slice action
+   with its time/material readout at the bottom — the Cura arrangement. */
+function prtFilterSettings(q){ q=(q||'').toLowerCase(); document.querySelectorAll('.cura-cat').forEach(function(el){ el.style.display=(!q||(el.getAttribute('data-cat')||'').indexOf(q)>=0)?'':'none'; }); }
+function prtCuraPanel(E){ var pm=matById(proj().material);
+  function cat(name, label, body){ return '<div class="cura-cat" data-cat="'+name+'"><h3>'+label+'</h3>'+body+'</div>'; }
+  function sel(id, opts, cur, onchange){ return '<select onchange="'+onchange+'">'+opts.map(function(o){ return '<option value="'+o+'"'+(o===cur?' selected':'')+'>'+o+'</option>'; }).join('')+'</select>'; }
+  var h='<div class="row" style="margin-bottom:4px"><span class="chip">'+prtMachine().name+'</span><span class="chip">'+pm.name+'</span></div>'
+  +'<input type="search" placeholder="Search settings…" aria-label="Search print settings" style="width:100%;margin-bottom:6px" oninput="prtFilterSettings(this.value)">'
+  + cat('quality layer height resolution','Quality','<div class="field"><label>Layer height (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.12"'+(PRT.layer===0.12?' selected':'')+'>0.12 — fine</option><option value="0.2"'+(PRT.layer===0.2?' selected':'')+'>0.20 — standard</option><option value="0.28"'+(PRT.layer===0.28?' selected':'')+'>0.28 — draft</option></select></div>')
+  + cat('shell walls wall thickness perimeters','Shell','<div class="field"><label>Wall count — <b class="mono" style="color:var(--ink)">'+PRT.walls+'</b> ('+fmt(PRT.walls*0.45,2)+' mm)</label><input type="range" min="1" max="8" step="1" value="'+PRT.walls+'" oninput="PRT.walls=Number(this.value);render()"></div><p class="small mut">Per-region wall thickness is painted on the Paint infill stage.</p>')
+  + cat('infill density pattern gyroid lightning','Infill','<div class="field"><label>Infill density — <b class="mono" style="color:var(--ink)">'+PRT.infill+'%</b>'+(PRT.zones.length?' · effective '+fmt(E.effInfill||PRT.infill,0)+'% with painted zones':'')+'</label><input type="range" min="0" max="100" step="5" value="'+PRT.infill+'" oninput="PRT.infill=Number(this.value);render()"></div><div class="field"><label>Pattern</label>'+sel('pattern',['Gyroid','Grid','Triangles','Lightning','Concentric'],PRT.pattern,'PRT.pattern=this.value;render()')+'</div>'+(PRT.zones.length?'<button class="small" onclick="setStep(\'print\',\'infill\')">Edit painted zones ('+PRT.zones.length+')</button>':'<button class="small" onclick="setStep(\'print\',\'infill\')">Paint local infill & walls</button>'))
+  + cat('material temperature nozzle bed','Material','<dl class="kv"><dt>Material</dt><dd style="font-family:var(--sans)">'+pm.name+'</dd><dt>Nozzle</dt><dd>'+(pm.melt||'—')+' °C (from library)</dd><dt>Bed</dt><dd>60 °C</dd><dt>Flow</dt><dd>100%</dd></dl><p class="small mut">Temperatures come from PF3DMaterials — change the assignment there, not per slice.</p>')
+  + cat('speed print speed travel','Speed','<div class="field"><label>Print speed — <b class="mono" style="color:var(--ink)">'+PRT.speed+' mm/s</b></label><input type="range" min="20" max="100" step="5" value="'+PRT.speed+'" oninput="PRT.speed=Number(this.value);render()"></div>')
+  + cat('support supports tree organic','Support','<div class="field"><label>Support type</label>'+sel('support',['None','Standard','Tree'],PRT.support,'PRT.support=this.value;logEvent(\'TaskStatusChanged\',\'Print: support type — \'+this.value);render()')+'</div><p class="small mut">Paint-on support blockers/enforcers (brief §3) ride with the painted-zones stage in the full build.</p>')
+  + cat('adhesion brim raft skirt build plate','Build plate adhesion','<div class="field"><label>Adhesion type</label>'+sel('adhesion',['Skirt','Brim','Raft','None'],PRT.adhesion,'PRT.adhesion=this.value;render()')+'</div>')
+  +'<button class="primary" style="width:100%;margin-top:10px" onclick="logEvent(\'TaskStatusChanged\',\'Print: sliced PJ-2214 — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+' per part\');setStep(\'print\',\'slice\')">Slice — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+'</button>';
+  return h; }
 VP_BUILD.print=function(vp){ var p=designParams(); var g=bracketGroup(p,0xd8b28a); vp.scene.add(g); var mc=prtMachine();
   var plate=new THREE.Mesh(new THREE.BoxGeometry(mc.vol[0],mc.vol[1],2), matStd(0x2c2f34,.8,.1)); plate.rotation.x=Math.PI/2; plate.position.z=-2; vp.scene.add(plate);
   if(mc.process==='FDM'||mc.process==='MSLA'||mc.process==='DMLS'){ var lh=new THREE.Mesh(new THREE.PlaneGeometry(mc.vol[0]+10,mc.vol[1]+10), new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.14,side:THREE.DoubleSide}));
     lh.position.z=((p.t+p.bossH)*PRT.layerView/100); vp.scene.add(lh); } };
 RENDER.print=function(app){
   var step=S.step.print, mc=prtMachine(), E=prtEstimate(), compat=prtCompat(mc);
-  var rail=[{title:'PF3DPrint',items:[{id:'setup',label:'Machine & setup'},{id:'slice',label:mc.process==='SLS'||mc.process==='MJF'?'Build packing':'Slice preview'},{id:'estimate',label:'Cost & time estimate'},{id:'job',label:'Production job'}]}];
+  var rail=[{title:'PF3DPrint — stages',items:[{id:'setup',label:'Prepare'},{id:'orient',label:'Orientation'},{id:'infill',label:'Paint infill',n:PRT.zones.length?String(PRT.zones.length):''},{id:'slice',label:mc.process==='SLS'||mc.process==='MJF'?'Build packing':'Preview'},{id:'risk',label:'Failure prediction'},{id:'strength',label:'Strength & printability'},{id:'estimate',label:'Cost & time estimate'},{id:'farm',label:'Printer farm'},{id:'history',label:'History & traceability'},{id:'job',label:'Production job'}]}];
   var center='', insp='';
   var estInsp=inspSection('Estimate — live ('+mc.process+')', kv([
     ['Material used',fmt(E.usedCm3,1)+' cm³ · '+fmt(E.grams,0)+' g'+(E.supCm3?' (incl. '+fmt(E.supCm3,1)+' supports)':'')],
@@ -1607,14 +1889,14 @@ RENDER.print=function(app){
     ['Unit cost','£'+fmt(E.unit,2)],['Batch × '+PRT.qty,'£'+fmt(E.batchTotal,2)+' · '+E.builds+' build'+(E.builds>1?'s':'')]]));
   var machineCard='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>Machine profile</h3><p class="small mut">'+mc.validated+' — processes are only offered on profiles validated for them.</p></div><span class="chip">'+mc.process+'</span></div><div class="field" style="margin-top:8px"><select onchange="prtSetMachine(this.value)">'+PRT_MACHINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===mc.id?' selected':'')+'>'+x.name+' — '+x.process+'</option>'; }).join('')+'</select></div><dl class="kv"><dt>Build volume</dt><dd>'+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm</dd><dt>Machine rate</dt><dd>£'+fmt(mc.rate,2)+' / h</dd><dt>Profile note</dt><dd style="font-family:var(--sans)">'+mc.note+'</dd></dl>'+(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')+'</div>';
   if(step==='setup'){ var controls='';
-    if(mc.process==='FDM'){ controls='<div class="field"><label>Layer height (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.12"'+(PRT.layer===0.12?' selected':'')+'>0.12 — fine</option><option value="0.2"'+(PRT.layer===0.2?' selected':'')+'>0.20 — standard</option><option value="0.28"'+(PRT.layer===0.28?' selected':'')+'>0.28 — draft</option></select></div><div class="field"><label>Infill — <b class="mono" style="color:var(--ink)">'+PRT.infill+'%</b> gyroid</label><input type="range" min="5" max="100" step="5" value="'+PRT.infill+'" oninput="PRT.infill=Number(this.value);render()"></div><div class="field"><label>Walls — <b class="mono" style="color:var(--ink)">'+PRT.walls+'</b></label><input type="range" min="2" max="6" step="1" value="'+PRT.walls+'" oninput="PRT.walls=Number(this.value);render()"></div>'; }
+    if(mc.process==='FDM'){ controls='<dl class="kv"><dt>Layer height</dt><dd>'+PRT.layer+' mm</dd><dt>Walls</dt><dd>'+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' effective</dd><dt>Infill</dt><dd>'+PRT.pattern+' · '+(E.effInfill==null?PRT.infill:fmt(E.effInfill,1))+'% effective</dd><dt>Speed</dt><dd>'+PRT.speed+' mm/s</dd><dt>Supports</dt><dd>'+PRT.support+'</dd><dt>Adhesion</dt><dd>'+PRT.adhesion+'</dd></dl><p class="small mut" style="margin-top:8px">Laid out like Cura: printer, material and profile at the top, every setting in the categorised panel on the right — search it, change anything, then Slice. Painted infill &amp; wall zones live on their own stage.</p>'; }
     else if(mc.process==='MSLA'){ controls='<div class="field"><label>Layer height (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.025"'+(PRT.layer===0.025?' selected':'')+'>0.025 — ultra fine</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — standard</option><option value="0.1"'+(PRT.layer===0.1?' selected':'')+'>0.10 — fast</option></select></div><div class="field"><label>Supports</label><select onchange="PRT.supLevel=this.value;render()"><option'+(PRT.supLevel==='Light'?' selected':'')+'>Light</option><option'+(PRT.supLevel==='Medium'?' selected':'')+'>Medium</option><option'+(PRT.supLevel==='Heavy'?' selected':'')+'>Heavy</option></select></div><p class="small mut">Exposure 2.2 s + lift cycle per layer, from the validated profile. Post-process on this profile: wash 6 min, UV cure 12 min — both counted in production time.</p>'; }
     else if(mc.process==='DMLS'){ controls='<div class="field"><label>Layer thickness (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.02"'+(PRT.layer===0.02?' selected':'')+'>0.02 — fine</option><option value="0.03"'+(PRT.layer===0.03?' selected':'')+'>0.03 — standard</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — draft</option></select></div><div class="field"><label>Metal powder</label><select onchange="PRT.metal=this.value;render()"><option value="al6082"'+(PRT.metal==='al6082'?' selected':'')+'>Aluminium 6082 — £95 / kg</option><option value="ss316"'+(PRT.metal==='ss316'?' selected':'')+'>Stainless 316L — £120 / kg</option><option value="ti64"'+(PRT.metal==='ti64'?' selected':'')+'>Ti-6Al-4V — £390 / kg</option></select></div><div class="field"><label>Support strategy</label><select onchange="PRT.dmlsSup=this.value;render()"><option'+(PRT.dmlsSup==='Anchor block'?' selected':'')+'>Anchor block</option><option'+(PRT.dmlsSup==='Lattice anchors'?' selected':'')+'>Lattice anchors</option></select></div><p class="small mut">Metal supports are anchors against distortion, not overhang props — they are machined off after stress relief, and their volume is in the material estimate.</p>'; }
     else { controls='<p class="small" style="color:var(--ink2)">Powder processes need no supports and no infill settings: parts are nested in the chamber and the powder bed supports them. Material is priced on part volume plus the profile\'s refresh allowance; cool-down is elapsed time, not billed machine time.</p><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+' (bracket footprint)</dd><dt>Cool-down</dt><dd>'+fmtDur(E.coolMins)+' per build — elapsed</dd></dl>'; }
-    center=machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','Boss down'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'" onclick="PRT.orient=\''+o+'\';logEvent(\'GeometryUpdated\',\'Print orientation: '+o+'\');render()">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">AI proposal pending: rotating 90° about X cuts FDM support volume ~38% — review it under the AI menu. Nothing changes without your approval.</p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
-    insp=estInsp; }
+    center=machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','On edge (Y)','Boss down','Angled 45° (X)'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'" onclick="PRT.orient=\''+o+'\';logEvent(\'GeometryUpdated\',\'Print orientation: '+o+'\');render()">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">Intelligent orientation scores every candidate on support volume, build time, bed contact, surface quality and strength direction — recommended: <b style="color:var(--ink)">'+prtBestOrient().id+' ('+prtBestOrient().total+'/100)</b>. <button class="small" onclick="setStep(\'print\',\'orient\')">Compare all five</button></p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
+    insp=(mc.process==='FDM'? prtCuraPanel(E) : '')+estInsp; }
   else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — bracket nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p></div>'; }
-    else { center='<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers</div></div><div class="field" style="margin-top:12px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">Cross-sections are computed from the parametric solid at the chosen height: below 10 mm you see the plate outline with bore and holes; above it, the boss ring.'+(mc.process==='FDM'?' Perimeters '+PRT.walls+', gyroid infill '+PRT.infill+'%.':mc.process==='MSLA'?' Supports ('+PRT.supLevel+') are generated under overhangs and removed after curing.':' Anchor supports are shown fused to the build plate.')+'</p>'; }
+    else { center='<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers</div></div><div class="field" style="margin-top:12px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">Cross-sections are computed from the parametric solid at the chosen height: below 10 mm you see the plate outline with bore and holes; above it, the boss ring.'+(mc.process==='FDM'?' Perimeters '+PRT.walls+', gyroid infill '+fmt(E.effInfill==null?PRT.infill:E.effInfill,0)+'%'+(PRT.zones.length?' (base '+PRT.infill+'% with '+PRT.zones.length+' painted zone'+(PRT.zones.length>1?'s':'')+' — the G-code export emits each zone at its own density)':'')+'.':mc.process==='MSLA'?' Supports ('+PRT.supLevel+') are generated under overhangs and removed after curing.':' Anchor supports are shown fused to the build plate.')+'</p>'; }
     insp=estInsp; }
   else if(step==='estimate'){ center='<h2 style="font-size:17px;margin-bottom:8px">Cost, material & production-time estimate</h2><div class="row" style="margin-bottom:12px"><span class="chip">'+mc.name+'</span><span class="chip">'+mc.process+'</span><span class="chip">'+E.matLabel+'</span></div><div class="field" style="max-width:300px"><label>Batch quantity — <b class="mono" style="color:var(--ink)">'+PRT.qty+'</b></label><input type="range" min="1" max="500" step="1" value="'+PRT.qty+'" oninput="PRT.qty=Number(this.value);render()"></div><div class="grid g2"><div class="card"><h3>Per part</h3><table><tbody>'
       +'<tr><td>Material used</td><td class="mono">'+fmt(E.usedCm3,1)+' cm³ · '+fmt(E.grams,0)+' g</td></tr>'
@@ -1634,12 +1916,79 @@ RENDER.print=function(app){
       +'<tr><td><b>Batch cost</b></td><td class="mono"><b>£'+fmt(E.batchTotal,2)+'</b></td></tr></tbody></table></div></div>'
       +'<p class="small mut" style="margin-top:10px">Every rate is stated: machine £/h from the validated profile, energy at £0.24/kWh, operator time at £18/h, material at the library or profile price. Change any input — layer height, infill, supports, machine, quantity — and the whole estimate recomputes. Multi-process orders and customer quotes are built in PF3DManufacture, not here.</p>';
     insp=estInsp+inspSection('Model per process','<p class="small mut">FDM: shell fraction from walls + infill over the solid volume. MSLA: solid volume + support fraction, time from layer count × exposure/lift cycle. SLS/MJF: chamber build time shared across the packed build, powder with refresh. DMLS: scan time from layer count, supports as anchors, stress relief in post.</p>'); }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Production job</h2><div class="card"><h3>Job PJ-2214 — '+esc(proj().name)+' × '+PRT.qty+'</h3><dl class="kv"><dt>Machine profile</dt><dd style="font-family:var(--sans)">'+mc.name+'</dd><dt>Process</dt><dd>'+mc.process+'</dd><dt>Material</dt><dd style="font-family:var(--sans)">'+E.matLabel+'</dd><dt>Per part</dt><dd>'+fmt(E.grams,0)+' g · '+fmtDur(E.prodPer)+' · £'+fmt(E.unit,2)+'</dd><dt>Batch total</dt><dd>'+fmt(E.grams*PRT.qty/1000,2)+' kg · '+fmtDur(E.elapsedBatch)+' elapsed · £'+fmt(E.batchTotal,2)+'</dd><dt>Release gate</dt><dd>Human approval required before the job is released</dd></dl><div class="row" style="margin-top:10px"><button class="primary" onclick="printRelease()">Approve & release job</button><button onclick="prtJobDownload()">Download job file (JSON)</button><button onclick="openApp(\'manufacture\')">Multi-process order? PF3DManufacture</button></div><div id="prtOut"></div></div>';
+  else if(step==='orient'){ var rows=prtOrientData(), best=prtBestOrient();
+    center='<h2 style="font-size:17px;margin-bottom:6px">Intelligent orientation</h2><p class="small" style="color:var(--ink2);max-width:780px">Every candidate orientation is scored on the brief §4 objectives — support volume, build time (height), bed contact, surface quality and strength direction — with the trade-offs in the open. The recommendation is a score, not an instruction: you decide, and the estimate, failure risks and G-code all follow the choice.</p>'
+    +'<div class="card"><table><thead><tr><th>Orientation</th><th>Score</th><th>Height</th><th>Supports</th><th>Overhang</th><th>Bed contact</th><th>Strength direction</th><th></th></tr></thead><tbody>'
+    +rows.map(function(r){ return '<tr'+(PRT.orient===r.id?' class="sel"':'')+'><td><b>'+r.id+'</b>'+(r.id===best.id?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Recommended</span>':'')+'<div class="small mut">'+r.note+'</div></td><td><div class="bar" style="width:90px"><i style="width:'+r.total+'%" class="'+(r.total>=70?'ok':r.total>=45?'warn':'bad')+'"></i></div><span class="mono small">'+r.total+'/100</span></td><td class="mono">'+r.h+' mm</td><td class="mono">'+fmt(r.sup,1)+' cm³</td><td class="mono">'+r.overhang.toLocaleString()+' mm²</td><td class="mono">'+r.contact.toLocaleString()+' mm²</td><td class="mono">'+r.str+'/100</td><td>'+(PRT.orient===r.id?'<span class="small ok">Active</span>':'<button class="small" onclick="prtOrientApply(\''+r.id+'\')">Apply</button>')+'</td></tr>'; }).join('')
+    +'</tbody></table><p class="small mut" style="margin-top:8px">Weights: supports 30% · build time 25% · bed contact 25% · surface quality 20%; strength direction is reported alongside, not hidden inside the score. Metrics are computed from the parametric bracket (overhang = downward-facing area beyond 45°, support volume from the validated profile model).</p></div>';
+    insp=estInsp+inspSection('Current choice', kv([['Orientation',PRT.orient],['Recommended',best.id+' — '+best.total+'/100'],['Support volume',fmt(E.supCm3,1)+' cm³ ('+PRT.support+')'],['Layers',(E.layers||'—')+' @ '+PRT.layer+' mm']])); }
+  else if(step==='risk'){ var R=prtRisks();
+    center='<h2 style="font-size:17px;margin-bottom:6px">Print failure prediction</h2><p class="small" style="color:var(--ink2);max-width:780px">An AI-assisted heuristic model over the actual geometry, orientation, settings and material — each risk shows its evidence and, where the app can fix it, a one-click mitigation. A prediction is not a guarantee (brief §4): it ranks what to fix before you commit material.</p>'
+    +'<div class="card" style="margin-bottom:12px"><div class="spread"><b>Overall failure risk — '+R.grade+'</b><span class="mono">'+R.overall+'%</span></div><div class="bar" style="margin-top:8px"><i style="width:'+R.overall+'%" class="'+(R.overall>=55?'bad':R.overall>=32?'warn':'ok')+'"></i></div></div>'
+    + R.risks.map(function(r){ return '<div class="card" style="margin-bottom:10px"><div class="spread"><b>'+r.name+'</b><span class="mono">'+r.pct+'%</span></div><div class="bar" style="margin-top:7px"><i style="width:'+r.pct+'%" class="'+(r.pct>=55?'bad':r.pct>=30?'warn':'ok')+'"></i></div><p class="small mut" style="margin-top:7px">'+r.ev+'</p><div style="margin-top:6px">'+r.fix+'</div></div>'; }).join('');
+    insp=estInsp+inspSection('Model inputs','<p class="small mut">Geometry (overhang, contact, height), orientation, support &amp; adhesion choices, wall/infill state including painted zones, and the material\'s shrinkage/stringing behaviour from PF3DMaterials. Change any of them and the prediction recomputes.</p>'); }
+  else if(step==='strength'){ var ST=prtStrength();
+    center='<h2 style="font-size:17px;margin-bottom:6px">Engineering-aware strength &amp; printability</h2><p class="small" style="color:var(--ink2);max-width:780px">Built from validated material data ('+ST.pm.name+', tensile '+ST.pm.tensile+' MPa) and the brief §4 anisotropy model: layers bond weaker than they extrude, so the same part has two strengths. Indicative design guidance — <b>not a certified strength prediction</b>; PF3DStress and physical testing own sign-off.</p>'
+    +'<div class="grid g2"><div class="card"><h3>Indicative strength — this orientation</h3><dl class="kv"><dt>In-plane (along layers)</dt><dd>≈ '+ST.inPlane+' MPa</dd><dt>Cross-layer (Z, weak axis)</dt><dd>≈ '+ST.cross+' MPa</dd><dt>Anisotropy assumption</dt><dd>Z ≈ 55% of in-plane</dd><dt>Orientation strength index</dt><dd>'+ST.od.str+'/100</dd></dl><p class="small mut" style="margin-top:8px">'+ST.od.note+'. Infill ('+(E.effInfill==null?PRT.infill:fmt(E.effInfill,0))+'% effective) and walls ('+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' effective) scale the in-plane figure; paint the boss region thicker-walled to raise the cross-layer weak point at its base.</p></div>'
+    +'<div class="card"><h3>Printability checks</h3><table><tbody>'+ST.checks.map(function(c){ return '<tr><td><b>'+c[0]+'</b><div class="small mut">'+c[2]+'</div></td><td>'+(c[1]==='Pass'?'<span class="ok">Pass</span>':c[1]==='Fail'?'<span class="bad">Fail</span>':'<span class="warn">Warning</span>')+'</td></tr>'; }).join('')+'</tbody></table></div></div>';
+    insp=estInsp+inspSection('Weak axis','<p class="small mut">Expected weak axis for '+PRT.orient+': cross-layer tension at the boss base and at layer boundaries under bending. If the real load case pulls the boss off the plate, no orientation fixes that — it is a design change (fillet in PF3DDesign), and this panel says so rather than scoring around it.</p>'); }
+  else if(step==='farm'){ prtHistorySeed();
+    center='<h2 style="font-size:17px;margin-bottom:6px">Printer farm</h2><p class="small" style="color:var(--ink2);max-width:780px">The registered fleet — in-house machines and bureau profiles — with last-reported status, the job on each, and the material actually loaded. Assign the current job only to a compatible, available machine; preparation and release stay on the Production job stage.</p>'
+    + PRT_FLEET.map(function(f,i){ var compat=f.process===mc.process; return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+f.name+'</b> <span class="chip">'+f.process+'</span> <span class="chip">'+f.status+'</span></div>'+(compat&&(f.status==='Idle'||f.status==='Queued')? '<button class="small primary" onclick="prtAssign('+i+')">Assign PJ-2214</button>' : compat? '<span class="small mut">Busy</span>' : '<span class="small mut">Different process</span>')+'</div><dl class="kv" style="margin-top:7px"><dt>Current job</dt><dd style="font-family:var(--sans)">'+f.job+'</dd><dt>Loaded</dt><dd style="font-family:var(--sans)">'+f.mat+'</dd></dl>'+(f.status==='Printing'?'<div class="bar" style="margin-top:8px"><i style="width:'+f.prog+'%"></i></div><p class="small mut" style="margin-top:5px">'+f.prog+'% through the current job (last status report held in session)</p>':'')+'</div>'; }).join('')
+    +'<p class="small mut">Fleet rules from the brief: jobs go only to compatible devices, printer credentials are handled separately from account sign-in, and a bureau profile is a validated service profile — not a claim of a live connection.</p>';
+    insp=estInsp+inspSection('Queue for PJ-2214', kv([['Process needed',mc.process],['Compatible machines',String(PRT_FLEET.filter(function(f){return f.process===mc.process;}).length)],['Batch','× '+PRT.qty+' · '+E.builds+' build'+(E.builds>1?'s':'')],['Est. machine time',fmtDur(E.builds*E.machineMins)]])); }
+  else if(step==='history'){ prtHistorySeed();
+    center='<h2 style="font-size:17px;margin-bottom:6px">Print history &amp; material traceability</h2><p class="small" style="color:var(--ink2);max-width:780px">Every job — completed, failed or released — chained to its model revision, machine profile and the material batch actually loaded, and mirrored into PFVault. Failed jobs stay in the record; that is what makes the chain worth anything.</p>'
+    +'<div class="card" style="margin-bottom:12px"><h3>Job history</h3><table><thead><tr><th>Job</th><th>When</th><th>Part · Rev</th><th>Machine</th><th>Material · batch</th><th>Used</th><th>Settings</th><th>Outcome</th></tr></thead><tbody>'
+    + S.printHistory.map(function(h){ return '<tr><td class="mono">'+h.id+'</td><td class="small">'+h.when+'</td><td>'+esc(h.part)+' · '+h.rev+'</td><td class="small">'+h.machine+'</td><td class="small">'+h.mat+' · <span class="mono">'+h.batch+'</span></td><td class="mono">'+h.grams.toLocaleString()+' g</td><td class="small">'+h.settings+'</td><td>'+(h.outcome.indexOf('Failed')===0?'<span class="bad">'+h.outcome+'</span>':h.outcome.indexOf('Completed')===0?'<span class="ok">'+h.outcome+'</span>':h.outcome)+'</td></tr>'; }).join('')
+    +'</tbody></table><div class="row" style="margin-top:10px"><button class="primary" onclick="prtTraceDownload()">Download traceability record (JSON)</button><button onclick="openApp(\'vault\')">Open in PFVault</button></div></div>'
+    +'<div class="card"><h3>Material batches &amp; spools</h3><table><thead><tr><th>Spool / batch</th><th>Material</th><th>Batch</th><th>Remaining</th><th>Supplier</th></tr></thead><tbody>'
+    + PRT_SPOOLS.map(function(s){ return '<tr><td class="mono">'+s.id+'</td><td>'+s.mat+'</td><td>'+s.batch+'</td><td class="mono">'+s.left+' g</td><td>'+s.sup+'</td></tr>'; }).join('')
+    +'</tbody></table><p class="small mut" style="margin-top:8px">Releasing PJ-2214 writes its record here and a released asset into PFVault, and draws the batch grams down on the spool loaded for it ('+prtBatchFor(E)+').</p></div>';
+    insp=estInsp+inspSection('Trace chain','<p class="small mut">Project '+esc(proj().name)+' Rev '+proj().rev+' → job PJ-2214 → '+mc.name+' ('+mc.validated+') → '+E.matLabel+' · batch '+prtBatchFor(E)+'. Any link can be followed into PFVault, where the released job file is held as an asset.</p>'); }
+  else if(step==='infill'){ var P=PRT.paint, p2=designParams(), partH2=infPartH(p2), st2=infStats(), az=infActiveZone();
+    var zoneChips=PRT.zones.map(function(z,i){ return '<button class="zchip '+(P.zone===i?'primary':'')+'" onclick="PRT.paint.zone='+i+';render()"><span class="zd" style="background:'+z.color+'"></span>'+esc(z.name)+' · '+z.pct+'% · '+(z.walls==null?PRT.walls:z.walls)+' walls</button>'; }).join('');
+    center='<h2 style="font-size:17px;margin-bottom:6px">Paint infill — local density zones</h2>'
+    +'<p class="small" style="color:var(--ink2);max-width:760px">Worked like paint-on supports (brief §3) and delivering the brief §4 local control — local infill and targeted reinforcement. <b>Set the infill % and wall thickness first, then paint the region that gets them:</b> raise infill and thicken walls where the part is weak (around the boss, bore and bolt holes), drop both where strength is not needed, and the base settings cover everything unpainted. Painting wall thickness per region is the part no mainstream slicer offers — here it is the same brush, the same zones. Painting is not surface-only: switch to the <b>section view</b> or paint directly in the cross-section to place infill <b>inside</b> the part. When you slice, each painted region is emitted in the G-code at its own infill spacing and its own wall count — extra wall loops are drawn only where a thicker-walled region meets the skin, and its infill starts that much further in. The same region test drives the preview, the estimate and the toolpaths.</p>'
+    +(mc.process!=='FDM'?'<div class="note" style="margin:10px 0">Local infill is an FDM slicing control on this build — '+mc.process+' parts are cured solid or powder-supported, so zones are kept with the job and take effect (estimate + G-code) when an FDM profile is selected. <button class="small" style="margin-left:6px" onclick="prtSetMachine(\'corexy220\')">Switch to CoreXY 220 (FDM)</button></div>':'')
+    +'<div class="card" style="margin-bottom:12px"><h3>1 · Choose infill % and wall thickness — then paint with them</h3>'
+    +'<div class="row" style="margin-bottom:8px">'+zoneChips+'<span class="row" style="gap:6px"><input type="number" min="0" max="100" step="5" value="'+P.newPct+'" style="width:70px" aria-label="New zone infill percent" oninput="PRT.paint.newPct=Math.max(0,Math.min(100,Number(this.value)||0))"><span class="small mut">% infill</span><input type="number" min="1" max="8" step="1" value="'+P.newWalls+'" style="width:56px" aria-label="New zone wall count" oninput="PRT.paint.newWalls=Math.max(1,Math.min(8,Number(this.value)||1))"><span class="small mut">walls ('+fmt(P.newWalls*0.45,2)+' mm)</span><button class="primary small" onclick="infNewZone()">+ New zone with these settings</button></span></div>'
+    +(az?'<div class="grid g2"><div class="field"><label>Active zone — <b style="color:var(--ink)">'+esc(az.name)+'</b> infill <b class="mono" style="color:var(--ink)"><span id="infZonePctVal">'+az.pct+'</span>%</b></label><input type="range" min="0" max="100" step="5" value="'+az.pct+'" oninput="infZonePctLive(this.value)" onchange="render()"></div>'
+      +'<div class="field"><label>Active zone wall thickness — <b class="mono" style="color:var(--ink)"><span id="infZoneWallsVal">'+(az.walls==null?PRT.walls:az.walls)+'</span> walls</b> ≈ <b class="mono" style="color:var(--ink)"><span id="infZoneWallsMm">'+fmt((az.walls==null?PRT.walls:az.walls)*0.45,2)+'</span> mm</b></label><input type="range" min="1" max="8" step="1" value="'+(az.walls==null?PRT.walls:az.walls)+'" oninput="infZoneWallsLive(this.value)" onchange="render()"></div></div>'
+      +'<div class="row"><button class="small" onclick="infDelZone()">Delete active zone</button><button class="small" onclick="infQuick(\'boss\')">Quick paint: boss &amp; bore 60% · 5 walls</button><button class="small" onclick="infQuick(\'light\')">Quick paint: lighten ends 10% · 2 walls</button><button class="small" onclick="infClearPaint()">Clear all paint</button></div>'
+      :'<p class="small mut">No zones yet — set an infill % and wall count above and create the first zone, or use a quick paint.</p><div class="row"><button class="small" onclick="infQuick(\'boss\')">Quick paint: boss &amp; bore 60% · 5 walls</button><button class="small" onclick="infQuick(\'light\')">Quick paint: lighten ends 10% · 2 walls</button></div>')
+    +'<h3 style="margin-top:14px">2 · Brush &amp; reach</h3><div class="row">'
+    +'<button class="'+(P.tool==='paint'?'primary':'')+'" onclick="PRT.paint.tool=\'paint\';render()">Paint</button><button class="'+(P.tool==='erase'?'primary':'')+'" onclick="PRT.paint.tool=\'erase\';render()">Erase</button>'
+    +'<span class="small mut" style="margin-left:8px">Brush <b class="mono" style="color:var(--ink)"><span id="infBrushVal">'+P.brush+'</span> mm</b></span><input type="range" min="4" max="24" step="1" value="'+P.brush+'" style="width:130px" oninput="PRT.paint.brush=Number(this.value);var b=document.getElementById(\'infBrushVal\');if(b)b.textContent=this.value;drawInf()">'
+    +'</div><div class="row" style="margin-top:8px"><span class="small mut">Paint reaches:</span>'
+    +'<button class="small '+(P.reach==='through'?'primary':'')+'" onclick="PRT.paint.reach=\'through\';render()">Through whole height</button><button class="small '+(P.reach==='band'?'primary':'')+'" onclick="PRT.paint.reach=\'band\';render()">Section band at Z</button><button class="small '+(P.reach==='top'?'primary':'')+'" onclick="PRT.paint.reach=\'top\';render()">Top skin only (4 mm)</button></div>'
+    +'<div class="row" style="margin-top:8px"><span class="small mut">View:</span>'
+    +'<button class="small '+(P.view==='surface'?'primary':'')+'" onclick="PRT.paint.view=\'surface\';render()">Surface</button><button class="small '+(P.view==='xray'?'primary':'')+'" onclick="PRT.paint.view=\'xray\';render()">X-ray (see inside)</button><button class="small '+(P.view==='section'?'primary':'')+'" onclick="PRT.paint.view=\'section\';render()">Section (clip at Z)</button>'
+    +'<span class="small mut" style="margin-left:8px">Section Z <b class="mono" style="color:var(--ink)"><span id="infZVal">'+fmt(P.z,1)+'</span> mm</b></span><input type="range" min="0" max="'+partH2+'" step="0.5" value="'+P.z+'" style="width:150px" oninput="PRT.paint.z=Number(this.value);var l=document.getElementById(\'infZVal\');if(l)l.textContent=Number(this.value).toFixed(1);drawInf()"></div>'
+    +'<p class="small mut" style="margin-top:8px">Two example zones ship painted on the sample bracket so the effect is visible immediately — clear them for a blank part. Painted zones are modifier regions on the preparation, never edits to the source model.</p></div>'
+    +'<div class="card" style="margin-bottom:12px"><h3>Plan view — paint from above</h3><canvas id="infPlan" class="paintcv" width="720" height="500" aria-label="Plan view painting canvas"></canvas><p class="small mut" style="margin-top:6px">Drag on the part to paint the active zone at its % and wall thickness. With “Section band” reach, paint lands only around the section Z; with “Through”, it fills the full height under the brush.</p></div>'
+    +'<div class="card"><h3>Section view — paint inside the part</h3><canvas id="infSec" class="paintcv" width="720" height="250" aria-label="Cross-section painting canvas"></canvas><p class="small mut" style="margin-top:6px">Cross-section through the bore. Drag here to place a ball of the active zone’s infill and wall settings at that exact interior position — for cores and mid-height regions no surface painting can reach.</p>'
+    +'<div class="row" style="margin-top:10px"><button class="primary" onclick="prtGcodeDownload()" '+(mc.process!=='FDM'?'disabled title="FDM profiles only"':'')+'>Slice &amp; download G-code with painted zones</button><button onclick="setStep(\'print\',\'slice\')">Open slice preview</button><button onclick="setStep(\'print\',\'estimate\')">See the cost &amp; time effect</button></div></div>';
+    insp=estInsp+inspSection('Painted infill — live', kv([
+      ['Base settings',PRT.infill+'% · '+PRT.walls+' walls (unpainted volume)'],
+      ['Effective infill','<b>'+fmt(st2.eff,1)+'%</b> volume-weighted'],
+      ['Effective walls','<b>'+fmt(st2.effWalls,1)+'</b> volume-weighted'],
+      ['Painted volume',fmt(st2.paintedFrac,1)+'% of the part'],
+      ['Zones',String(PRT.zones.length)]])
+      +(PRT.zones.length? '<table style="margin-top:6px"><thead><tr><th>Zone</th><th>Infill</th><th>Walls</th><th>Share</th></tr></thead><tbody>'+PRT.zones.map(function(z,i){ return '<tr'+(P.zone===i?' class="sel"':'')+'><td><span class="zd" style="background:'+z.color+';width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px"></span>'+esc(z.name)+'</td><td class="mono">'+z.pct+'%</td><td class="mono">'+(z.walls==null?PRT.walls:z.walls)+' ('+fmt((z.walls==null?PRT.walls:z.walls)*0.45,2)+' mm)</td><td class="mono">'+fmt(st2.cov[i]||0,1)+'%</td></tr>'; }).join('')+'</tbody></table>' : '<p class="small mut">Nothing painted — the whole part slices at the base infill and wall count.</p>')
+      +'<p class="small mut" style="margin-top:8px">The estimate, the slice preview and the exported G-code all read the same painted regions, so material and time figures already include them — including the extra wall loops a thicker-walled region draws in the G-code. Local density and wall thickness are preparation choices, not certified strength predictions (brief §4).</p>');
+    setTimeout(infBind,30); }
+  else { center='<h2 style="font-size:17px;margin-bottom:8px">Production job</h2><div class="card"><h3>Job PJ-2214 — '+esc(proj().name)+' × '+PRT.qty+'</h3><dl class="kv"><dt>Machine profile</dt><dd style="font-family:var(--sans)">'+mc.name+'</dd><dt>Process</dt><dd>'+mc.process+'</dd><dt>Material</dt><dd style="font-family:var(--sans)">'+E.matLabel+'</dd><dt>Per part</dt><dd>'+fmt(E.grams,0)+' g · '+fmtDur(E.prodPer)+' · £'+fmt(E.unit,2)+'</dd><dt>Batch total</dt><dd>'+fmt(E.grams*PRT.qty/1000,2)+' kg · '+fmtDur(E.elapsedBatch)+' elapsed · £'+fmt(E.batchTotal,2)+'</dd>'+(PRT.zones.length?'<dt>Painted infill zones</dt><dd style="font-family:var(--sans)">'+PRT.zones.map(function(z){return esc(z.name)+' — '+z.pct+'% · '+(z.walls==null?PRT.walls:z.walls)+' walls';}).join(' · ')+' · effective '+fmt(E.effInfill==null?PRT.infill:E.effInfill,0)+'% · '+fmt(E.effWalls==null?PRT.walls:E.effWalls,1)+' walls</dd>':'')+'<dt>Release gate</dt><dd>Human approval required before the job is released</dd></dl><div class="row" style="margin-top:10px"><button class="primary" onclick="printRelease()">Approve & release job</button><button onclick="prtGcodeDownload()">Download G-code (.gcode)</button><button onclick="prtJobDownload()">Download job file (JSON)</button><button onclick="openApp(\'manufacture\')">Multi-process order? PF3DManufacture</button></div><div id="prtOut"></div></div>';
     insp=estInsp+inspSection('Scope','<p class="small mut">Print owns everything up to a released print job on one machine profile. Scheduling that job against other work, routing it through machining or moulding, and quoting it to a customer are PF3DManufacture\'s job — deliberately not duplicated here.</p>'); }
   return wsFrame(app, rail, center, insp);
 };
-function prtJobDownload(){ var E=prtEstimate(); download('print-job-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, machine:E.mc.name, process:E.mc.process, material:E.matLabel, profile:{layer:PRT.layer, infill:PRT.infill, walls:PRT.walls, orient:PRT.orient}, qty:PRT.qty, estimates:{gramsPerPart:Math.round(E.grams), usedCm3PerPart:Number(fmt(E.usedCm3,1)), productionMinsPerPart:Math.round(E.prodPer), unitCostGBP:Number(fmt(E.unit,2)), batchCostGBP:Number(fmt(E.batchTotal,2)), builds:E.builds}},null,2),'application/json'); logEvent('AssetRevisionCreated','Print job file downloaded — PJ-2214 ('+E.mc.process+', × '+PRT.qty+')'); }
-function printRelease(){ var E=prtEstimate(); logEvent('AssetRevisionCreated','Print job PJ-2214 approved and released by Paul ('+PRT.qty+' × '+proj().name+', '+E.mc.process+' on '+E.mc.name+')'); var el=document.getElementById('prtOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Released by Paul — approval recorded in the event log. Job queued on the '+esc(E.mc.name)+' profile.</p>'; toast('Print job released — approval recorded.'); }
+function prtJobDownload(){ var E=prtEstimate(); download('print-job-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, machine:E.mc.name, process:E.mc.process, material:E.matLabel, profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?PRT.infill:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?PRT.walls:Number(fmt(E.effWalls,1)), orient:PRT.orient}, paintedInfillZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls==null?PRT.walls:z.walls, wallThicknessMm:Number(fmt((z.walls==null?PRT.walls:z.walls)*0.45,2)), dabs:z.dabs.length};}), qty:PRT.qty, estimates:{gramsPerPart:Math.round(E.grams), usedCm3PerPart:Number(fmt(E.usedCm3,1)), productionMinsPerPart:Math.round(E.prodPer), unitCostGBP:Number(fmt(E.unit,2)), batchCostGBP:Number(fmt(E.batchTotal,2)), builds:E.builds}},null,2),'application/json'); logEvent('AssetRevisionCreated','Print job file downloaded — PJ-2214 ('+E.mc.process+', × '+PRT.qty+')'); }
+function printRelease(){ var E=prtEstimate(); prtHistorySeed(); logEvent('AssetRevisionCreated','Print job PJ-2214 approved and released by Paul ('+PRT.qty+' × '+proj().name+', '+E.mc.process+' on '+E.mc.name+')');
+  var batch=prtBatchFor(E), grams=Math.round(E.grams*PRT.qty);
+  S.printHistory.unshift({id:'PJ-2214', when:'Just now', part:proj().name, rev:proj().rev, machine:E.mc.name, process:E.mc.process, mat:(E.matLabel.split(' (')[0]), batch:batch, grams:grams, outcome:'Released — queued', settings:PRT.infill+'% base · '+(E.effInfill==null?PRT.infill:fmt(E.effInfill,0))+'% eff · '+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' walls eff · '+PRT.zones.length+' painted zones · '+PRT.pattern+' · '+PRT.support+' supports'});
+  S.vault.unshift({name:'Bracket Mount — print job PJ-2214', type:'PF3DPrint job', rev:proj().rev, st:'Released', by:'Paul', when:'Just now', sum:'trace '+batch});
+  for(var i=0;i<PRT_SPOOLS.length;i++){ if(PRT_SPOOLS[i].id===batch) PRT_SPOOLS[i].left=Math.max(0,PRT_SPOOLS[i].left-grams); }
+  var el=document.getElementById('prtOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Released by Paul — approval recorded in the event log. Job queued on the '+esc(E.mc.name)+' profile. History record written and a released asset filed in PFVault; batch '+batch+' drawn down by '+grams+' g.</p>'; toast('Print job released — history, Vault asset and material batch updated.'); }
 
 /* ================= PF3DCNC ================= */
 var CNC={op:'Pocket', feed:1200, sim:0, playing:false};
