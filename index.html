@@ -232,10 +232,13 @@ input[type=range]{width:100%}
 .brand .appname{font-family:'Lumen Vectoris Display',var(--sans);font-size:15px;font-weight:800;font-style:normal;color:#e8eaed;letter-spacing:.04em}
 .hexmark{flex:none}
 /* ---------- quick launch dock — pinned directly below the top bar, always visible; the view scrolls beneath it ---------- */
-#quickDock{flex:none;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;padding:9px 10px;background:#0a0b0d;border-bottom:1px solid var(--line2);box-shadow:0 10px 28px rgba(0,0,0,.45);position:relative;z-index:55}
-#quickDock .qtile{flex:1 1 0;max-width:112px;min-width:0}
-#quickDock .qtile img.timg{width:44px;height:44px}
-@media (max-width:720px){ #quickDock .qtile{flex:1 1 17%;max-width:none} #quickDock .qtile img.timg{width:36px;height:36px} }
+#quickDock{flex:none;display:flex;flex-wrap:wrap;gap:5px;justify-content:center;padding:8px 8px;background:#0a0b0d;border-bottom:1px solid var(--line2);box-shadow:0 10px 28px rgba(0,0,0,.45);position:relative;z-index:55}
+#quickDock .qtile{flex:1 1 0;max-width:86px;min-width:0;padding:7px 3px;font-size:10.5px;line-height:1.15;text-align:center}
+#quickDock .qtile img.timg{width:38px;height:38px}
+#quickDock .qtile .ic{width:38px;height:38px;display:flex;align-items:center;justify-content:center;background:var(--panel3);border:1px solid var(--line2);border-radius:8px;flex:none}
+#quickDock .qtile .ic svg{width:20px;height:20px}
+.shell-empty{height:100%;min-height:50vh;background:var(--bg)}
+@media (max-width:720px){ #quickDock .qtile{flex:1 1 17%;max-width:none} #quickDock .qtile img.timg{width:34px;height:34px} #quickDock .qtile .ic{width:34px;height:34px} }
 </style>
 
 <script>
@@ -478,9 +481,9 @@ function ownerOut(){ S.owner=false; S.role='customer'; S.audit.unshift({t:nowT()
 function openAccount(){ document.getElementById('acctMenu').style.display='none'; openApp('studio'); S.step.studio='account'; render(); }
 
 /* ---------- routing & workspace frame ---------- */
-function openApp(id){ if(id==='control' && !S.owner){ ownerGate(); return; } S.route=id; if(!S.step[id]) S.step[id]=defaultStep(id); render(); var v=document.getElementById('view'); if(v) v.scrollTop=0; }
+function openApp(id){ if(id==='control' && !S.owner){ ownerGate(); return; } S.route=id; if(id==='studio'){ S.step.studio='empty'; } else if(!S.step[id]) S.step[id]=defaultStep(id); render(); var v=document.getElementById('view'); if(v) v.scrollTop=0; }
 function openLauncher(){ openApp('studio'); S.step.studio='apps'; render(); }
-function defaultStep(id){ return ({studio:'dashboard', design:'model', generate:'lattice', materials:'library', mold:'draft', print:'setup', project:'tasks', convert:'convert', cnc:'ops', optimise:'study', repair:'checks', reverse:'import', split:'cut', texture:'maps', mesh:'inspect', inspect:'deviation', vault:'assets', platform:'registry', stress:'setup', control:'accounts'})[id]||'main'; }
+function defaultStep(id){ return ({studio:'empty', design:'model', generate:'lattice', materials:'library', mold:'draft', print:'setup', project:'tasks', convert:'convert', cnc:'ops', optimise:'study', repair:'checks', reverse:'import', split:'cut', texture:'maps', mesh:'inspect', inspect:'deviation', vault:'assets', platform:'registry', stress:'setup', control:'accounts'})[id]||'main'; }
 function setStep(app, step){ S.step[app]=step; render(); }
 function statusStrip(extra){ var p=proj(); return '<div class="statusstrip"><span>Project <b>'+esc(p.name)+'</b></span><span>Rev <b>'+p.rev+'</b></span><span>Units <b>'+p.units+'</b></span><span>Frame <b>'+p.frame+'</b></span><span>Material <b>'+matById(p.material).name+'</b></span><span>Sync <b>'+(S.sync?'on':'OFF — changes held locally')+'</b></span><span>Role <b>'+(S.owner?'owner (Paul)':'customer')+'</b></span>'+(extra||'')+'</div>'; }
 function wsFrame(app, railGroups, centerHTML, inspHTML, bottomHTML){
@@ -557,7 +560,8 @@ function qsFilter(q){ q=(q||'').toLowerCase(); var el=document.getElementById('q
   var list=customerApps().filter(function(a){ return !q || (a.name+' '+a.cat+' '+a.desc).toLowerCase().indexOf(q)>=0; });
   el.innerHTML = list.length? '<div class="grid g3">'+list.map(appCard).join('')+'</div>' : '<p class="mut">No application matches “'+esc(q)+'”. PF3DControl is owner-only and never appears in Quick Select.</p>'; }
 function viewStudio(){
-  var step=S.step.studio||'dashboard'; var p=proj();
+  var step=S.step.studio||'empty'; var p=proj();
+  if(step==='empty'||step==='shell'){ return '<div class="shell-empty" aria-label="Empty workspace"></div>'; }
   var rail=[];
   var center='', insp='';
   if(step==='dashboard'){
@@ -1079,6 +1083,7 @@ var reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-mot
 var _openApp = openApp;
 openApp = function(id){
   if(id==='control' && !S.owner){ _openApp(id); return; }
+  if(id==='studio'){ _openApp(id); return; }
   if(id!==S.route && SPLASH[id] && !reducedMotion){
     var sp=document.getElementById('splash'); document.getElementById('splashImg').src=SPLASH[id]; sp.hidden=false;
     setTimeout(function(){ sp.hidden=true; _openApp(id); }, 700);
@@ -1087,8 +1092,9 @@ openApp = function(id){
 /* brand lockup follows the open app */
 var SHORT={studio:'STUDIO',design:'DESIGN',generate:'GENERATE',materials:'MATERIALS',mold:'MOLD',print:'PRINT',project:'PROJECT',convert:'CONVERT',cnc:'CNC',optimise:'OPTIMISE',repair:'REPAIR',reverse:'REVERSE',split:'SPLIT',texture:'TEXTURE',mesh:'MESH',inspect:'INSPECT',vault:'VAULT',platform:'PLATFORM',stress:'STRESS',control:'CONTROL'};
 /* ================= Quick launch dock — pinned below the top bar, visible at all times ================= */
-var QUICK_IDS=['design','reverse','split','mesh','inspect','stress','print','cnc','vault','materials'];
-function renderDock(){ var d=document.getElementById('quickDock'); if(!d) return; d.innerHTML=QUICK_IDS.map(function(id){ var a=appById(id); return '<button class="qtile'+(S.route===id?' on':'')+'" data-app="'+id+'" onclick="openApp(this.dataset.app)" aria-label="Open '+a.name+'">'+tileOrIcon(a,'timg')+a.name.replace('PF3D','').replace('PF','')+'</button>'; }).join(''); document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); }
+var QUICK_IDS=['studio','design','generate','materials','mold','print','project','convert','cnc','optimise','repair','reverse','split','texture','mesh','inspect','vault','platform','stress'];
+function dockLabel(a){ if(a.id==='studio') return 'Studio'; if(a.id==='platform') return 'PFStudio'; if(a.id==='mesh') return 'Mesh'; if(a.id==='inspect') return 'Inspect'; if(a.id==='vault') return 'Vault'; return a.name.replace('PF3D','').replace('PF',''); }
+function renderDock(){ var d=document.getElementById('quickDock'); if(!d) return; d.innerHTML=QUICK_IDS.map(function(id){ var a=appById(id); return '<button class="qtile'+(S.route===id?' on':'')+'" data-app="'+id+'" onclick="openApp(this.dataset.app)" aria-label="Open '+a.name+'">'+tileOrIcon(a,'timg')+dockLabel(a)+'</button>'; }).join(''); document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); }
 window.addEventListener('resize',function(){ var d=document.getElementById('quickDock'); if(d) document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); });
 var _render = render;
 render = function(){ _render(); var b=document.getElementById('brandApp'); if(b) b.textContent = SHORT[S.route]||'STUDIO'; renderDock(); };
@@ -1117,7 +1123,7 @@ document.addEventListener('keydown',function(e){
   if(e.key==='Escape'){ closeModal(); document.getElementById('appsPanel').hidden=true; }
 });
 buildMenus(); buildAccount(); syncProjSelect();
-S.step.studio='dashboard'; S.step.design='model'; S.step.reverse='import';
+S.step.studio='empty'; S.step.design='model'; S.step.reverse='import';
 logEvent('Session.Started','PF3D Studio web build — local processing, nothing uploaded');
 logEvent('Project.Loaded', proj().name+' ('+proj().code+') · Rev '+proj().rev);
 render();
