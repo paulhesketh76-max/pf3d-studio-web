@@ -73,20 +73,38 @@ nav.menus{display:flex;align-items:stretch;flex-wrap:wrap}
 .ws-head .appic{width:30px;height:30px;border-radius:7px;background:var(--panel3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--pap)}
 .ws-head h1{font-size:16px}
 .ws-head .crumb{color:var(--mut);font-size:12px}
-.ws-body{flex:1;display:grid;grid-template-columns:196px minmax(0,1fr) 300px;min-height:0}
-.ws-body.norail{grid-template-columns:minmax(0,1fr) 300px}
+.ws-body{flex:1;display:grid;grid-template-columns:var(--railw,196px) 7px minmax(0,1fr) 7px var(--inspw,300px);min-height:0}
+.ws-body.norail{grid-template-columns:minmax(0,1fr) 7px var(--inspw,300px)}
+.ws.no-insp .ws-body{grid-template-columns:var(--railw,196px) 7px minmax(0,1fr)}
+.ws.no-insp .ws-body.norail{grid-template-columns:minmax(0,1fr)}
+.ws.no-insp .insp,.ws.no-insp .split-i{display:none}
+.ws.no-bottom .bottom,.ws.no-bottom .split-b{display:none}
+.ws.ws-max .rail,.ws.ws-max .insp,.ws.ws-max .bottom,.ws.ws-max .split{display:none}
+.ws.ws-max .ws-body{grid-template-columns:minmax(0,1fr)}
 .rail{background:var(--bg2);border-right:1px solid var(--line);padding:10px 8px;overflow:auto}
 .rail h4{font-size:11px;text-transform:uppercase;letter-spacing:.09em;color:var(--mut);margin:10px 6px 5px}
 .rail button{display:flex;width:100%;align-items:center;gap:8px;background:transparent;border:0;border-left:3px solid transparent;border-radius:0 6px 6px 0;text-align:left;padding:7px 9px;color:var(--ink2);min-height:2.1rem}
 .rail button:hover{background:var(--panel2);color:#fff}
 .rail button.on{background:var(--panel3);color:#fff;border-left-color:var(--pap)}
 .rail button .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--mut)}
-.center{overflow:auto;padding:14px;min-width:0;background:
+.center{overflow:auto;padding:14px;min-width:0;display:flex;flex-direction:column;background:
   radial-gradient(circle at 88% -10%,rgba(255,122,26,.05),transparent 42%),var(--bg)}
+.center>.vp{flex:1 0 auto}
+.split{position:relative;touch-action:none;z-index:5}
+.split-v{cursor:col-resize}
+.split-h{cursor:row-resize;height:7px;flex:none}
+.split::after{content:"";position:absolute;background:var(--line2);border-radius:2px}
+.split-v::after{top:0;bottom:0;left:50%;width:3px;transform:translateX(-50%)}
+.split-h::after{left:0;right:0;top:50%;height:3px;transform:translateY(-50%)}
+.split:hover::after,.split:focus-visible::after{background:var(--pap)}
+.split:focus-visible{outline:none}
+body.splitting,body.splitting *{user-select:none!important}
+body.splitting-v,body.splitting-v *{cursor:col-resize!important}
+body.splitting-h,body.splitting-h *{cursor:row-resize!important}
 .insp{background:var(--bg2);border-left:1px solid var(--line);padding:12px;overflow:auto}
 .insp h3{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:14px 0 7px}
 .insp h3:first-child{margin-top:0}
-.bottom{border-top:1px solid var(--line);background:var(--bg2);max-height:158px;overflow:auto;padding:7px 14px;font-size:12px}
+.bottom{border-top:1px solid var(--line);background:var(--bg2);height:var(--both,auto);max-height:var(--both,158px);overflow:auto;padding:7px 14px;font-size:12px}
 .bottom h4{font-size:11px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:2px 0 5px}
 .statusstrip{display:flex;gap:16px;flex-wrap:wrap;padding:5px 14px;background:#08090b;border-top:1px solid var(--line);font-size:11.5px;color:var(--ink2);font-family:var(--mono)}
 .statusstrip b{color:var(--sil);font-weight:600}
@@ -166,10 +184,11 @@ input[type=range]{width:100%}
 #toasts{position:fixed;right:14px;bottom:14px;z-index:300;display:flex;flex-direction:column;gap:8px}
 .toast{background:var(--panel3);border:1px solid var(--pap);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:13px;box-shadow:0 10px 26px rgba(0,0,0,.5);max-width:min(360px,90vw)}
 
-@media (max-width:1080px){ .ws-body{grid-template-columns:170px minmax(0,1fr) 260px} }
+@media (max-width:1080px){ .ws-body{grid-template-columns:var(--railw,170px) 7px minmax(0,1fr) 7px var(--inspw,260px)} }
 @media (max-width:820px){
-  .ws-body{grid-template-columns:1fr;grid-template-rows:auto auto auto}
+  .ws-body,.ws.no-insp .ws-body,.ws.ws-max .ws-body{grid-template-columns:1fr;grid-template-rows:auto auto auto}
   .ws-body.norail{grid-template-columns:1fr}
+  .split{display:none}
   .rail{border-right:0;border-bottom:1px solid var(--line);display:flex;flex-wrap:wrap;gap:4px;align-items:center}
   .rail h4{width:100%;margin:4px 6px 0}
   .rail button{width:auto;border-left:0;border:1px solid var(--line);border-radius:6px}
@@ -433,6 +452,7 @@ var MENUS = [
  {label:'View', items:[
    ['Suite home','openApp("studio")',''],['Apps launcher','openLauncher()',''],['—'],
    ['Toggle inspector','togglePanel("insp")',''],['Toggle bottom panel','togglePanel("bottom")',''],
+   ['Maximise work window','toggleMaxWork()',''],
    ['Reset workspace layout','resetLayout()','']]},
  {label:'Project', items:[
    ['Project dashboard (PF3DProject)','openApp("project")',''],['Vault — revisions & releases','openApp("vault")',''],['—'],
@@ -482,9 +502,61 @@ function dupProject(){ var c=JSON.parse(JSON.stringify(proj())); c.name+=' (copy
 function projectProps(){ var p=proj(); modal('<h2>Project properties</h2><dl class="kv"><dt>Project ID</dt><dd>'+p.id+'</dd><dt>Name</dt><dd style="font-family:var(--sans)">'+esc(p.name)+'</dd><dt>Code</dt><dd>'+p.code+'</dd><dt>Units</dt><dd>'+p.units+'</dd><dt>Coordinate frame</dt><dd>'+p.frame+'</dd><dt>Revision</dt><dd>'+p.rev+'</dd><dt>Assigned material</dt><dd>'+matById(p.material).name+'</dd><dt>Last updated</dt><dd>'+p.updated+'</dd></dl><p class="small mut">Apps exchange references and revisions — never mutable shared objects. Conflicts create parallel revisions, never last-write-wins.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function exportSummary(){ var p=proj(); download(p.code+'-project-summary.json', JSON.stringify({project:p, bracket:BRK, events:S.events.slice(0,20), exportedAt:new Date().toISOString(), kernel:'three.js viewport · manifold/OCCT WASM engines load on demand in the full build'},null,2),'application/json'); logEvent('Project.SummaryExported', p.name); }
 function geometryChanged(){ logEvent('GeometryUpdated', proj().name+' Rev '+proj().rev+' — dependent analyses marked stale'); toast('Geometry change recorded. Stress, Inspect and Print results for this project are now marked STALE until re-run.'); }
-function togglePanel(which){ var el=document.querySelector(which==='insp'?'.insp':'.bottom'); if(el) el.style.display = el.style.display==='none'?'':'none'; }
-function resetLayout(){ document.querySelectorAll('.insp,.bottom').forEach(function(e){e.style.display='';}); toast('Workspace layout reset.'); }
+/* ---------- resizable workspace layout ----------
+   The centre work window always takes whatever space the side panels leave:
+   the rail, inspector and messages panel are sized by the CSS variables
+   --railw / --inspw / --both on the .ws element, and the user can drag the
+   splitter bars between the panels (or focus a splitter and use the arrow
+   keys) to resize the work window. Sizes are kept in memory per window, so
+   each open window can have its own arrangement. */
+var WSP={insp:true,bottom:true,max:false};
+var WSZ={rail:196,insp:300,bottom:0};
+function refitSoon(){ requestAnimationFrame(function(){ refitViewports(); }); }
+function applyWSZ(ws){ ws.style.setProperty('--railw',WSZ.rail+'px'); ws.style.setProperty('--inspw',WSZ.insp+'px'); if(WSZ.bottom) ws.style.setProperty('--both',WSZ.bottom+'px'); else ws.style.removeProperty('--both'); }
+function togglePanel(which){ if(which==='insp') WSP.insp=!WSP.insp; else WSP.bottom=!WSP.bottom; var ws=document.querySelector('.ws'); if(ws){ ws.classList.toggle('no-insp',!WSP.insp); ws.classList.toggle('no-bottom',!WSP.bottom); } refitSoon(); }
+function toggleMaxWork(){ WSP.max=!WSP.max; var ws=document.querySelector('.ws'); if(ws) ws.classList.toggle('ws-max',WSP.max); var b=document.getElementById('maxBtn'); if(b) b.textContent=WSP.max?'Restore panels':'Maximise work window'; refitSoon(); if(!ws) toast(WSP.max?'Work window maximised.':'Panels restored.'); }
+function resetLayout(){ WSP={insp:true,bottom:true,max:false}; WSZ={rail:196,insp:300,bottom:0}; render(); toast('Workspace layout reset.'); }
 function applyLayout(){ toast('Layout applied (rail, inspector and bottom panel restored to the saved arrangement).'); resetLayout(); }
+function splitElFromEvent(e){ var t=e.target; return (t&&t.closest)? t.closest('.split') : null; }
+document.addEventListener('pointerdown',function(e){
+  var s=splitElFromEvent(e); if(!s) return;
+  var ws=s.closest('.ws'); if(!ws) return;
+  var kind=s.getAttribute('data-split');
+  e.preventDefault();
+  if(s.focus) s.focus();
+  var startX=e.clientX, startY=e.clientY;
+  var body=ws.querySelector('.ws-body'), bot=ws.querySelector('.bottom');
+  var railEl=ws.querySelector('.rail'), inspEl=ws.querySelector('.insp');
+  var startRail=railEl?railEl.offsetWidth:WSZ.rail, startInsp=inspEl?inspEl.offsetWidth:WSZ.insp, startBot=bot?bot.offsetHeight:0;
+  var bodyW=body?body.clientWidth:0, wsH=ws.clientHeight, raf=0;
+  document.body.classList.add('splitting', kind==='bottom'?'splitting-h':'splitting-v');
+  function move(ev){
+    if(kind==='rail') WSZ.rail=Math.max(120,Math.min(460,Math.max(160,bodyW-580),startRail+(ev.clientX-startX)));
+    else if(kind==='insp') WSZ.insp=Math.max(200,Math.min(620,Math.max(240,bodyW-580),startInsp-(ev.clientX-startX)));
+    else WSZ.bottom=Math.max(44,Math.min(Math.round(wsH*0.6),startBot+(startY-ev.clientY)));
+    applyWSZ(ws);
+    if(!raf) raf=requestAnimationFrame(function(){ raf=0; refitViewports(); });
+  }
+  function up(){ document.removeEventListener('pointermove',move); document.removeEventListener('pointerup',up); document.removeEventListener('pointercancel',up); document.body.classList.remove('splitting','splitting-v','splitting-h'); refitViewports(); }
+  document.addEventListener('pointermove',move);
+  document.addEventListener('pointerup',up);
+  document.addEventListener('pointercancel',up);
+});
+document.addEventListener('dblclick',function(e){
+  var s=splitElFromEvent(e); if(!s) return;
+  var kind=s.getAttribute('data-split');
+  if(kind==='rail') WSZ.rail=196; else if(kind==='insp') WSZ.insp=300; else WSZ.bottom=0;
+  var ws=s.closest('.ws'); if(ws) applyWSZ(ws);
+  refitSoon();
+});
+document.addEventListener('keydown',function(e){
+  var s=splitElFromEvent(e); if(!s) return;
+  var kind=s.getAttribute('data-split'), d=e.shiftKey?40:12, used=true;
+  if(kind==='rail'){ if(e.key==='ArrowLeft') WSZ.rail-=d; else if(e.key==='ArrowRight') WSZ.rail+=d; else used=false; WSZ.rail=Math.max(120,Math.min(460,WSZ.rail)); }
+  else if(kind==='insp'){ if(e.key==='ArrowLeft') WSZ.insp+=d; else if(e.key==='ArrowRight') WSZ.insp-=d; else used=false; WSZ.insp=Math.max(200,Math.min(620,WSZ.insp)); }
+  else { if(e.key==='ArrowUp') WSZ.bottom=(WSZ.bottom||150)+d; else if(e.key==='ArrowDown') WSZ.bottom=(WSZ.bottom||150)-d; else used=false; WSZ.bottom=Math.max(44,Math.min(600,WSZ.bottom)); }
+  if(used){ e.preventDefault(); var ws=s.closest('.ws'); if(ws) applyWSZ(ws); refitSoon(); }
+});
 function popOut(){ popOutApp(S.route); }
 function aiProposals(){ modal('<h2>AI proposals — human approval required</h2><p class="small mut">AI may propose; it never silently releases manufacturing-critical output. Approving applies the change and writes an event record.</p>'+
   '<div class="card" style="margin-bottom:10px"><b>PF3DPrint:</b> rotate the bracket 90° about X — support volume falls ~38%, overhang area falls from 1,240 mm² to 410 mm².<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Print orientation applied\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'+
@@ -526,8 +598,12 @@ function setStep(app, step){ S.step[app]=step; render(); }
 function statusStrip(extra){ var p=proj(); return '<div class="statusstrip"><span>Project <b>'+esc(p.name)+'</b></span><span>Rev <b>'+p.rev+'</b></span><span>Units <b>'+p.units+'</b></span><span>Frame <b>'+p.frame+'</b></span><span>Material <b>'+matById(p.material).name+'</b></span><span>Sync <b>'+(S.sync?'on':'OFF — changes held locally')+'</b></span><span>Role <b>'+(S.owner?'owner (Paul)':'customer')+'</b></span>'+(extra||'')+'</div>'; }
 function wsFrame(app, railGroups, centerHTML, inspHTML, bottomHTML){
   var rail = railGroups.map(function(g){ return '<h4>'+g.title+'</h4>'+g.items.map(function(it){ return '<button class="'+(S.step[app.id]===it.id?'on':'')+'" onclick="setStep(\''+app.id+'\',\''+it.id+'\')">'+it.label+(it.n?'<span class="n">'+it.n+'</span>':'')+'</button>'; }).join(''); }).join('');
-  return '<div class="ws"><div class="ws-head"><div class="appic">'+IC[app.icon]+'</div><div><h1>'+app.name+'</h1><div class="crumb">'+app.cat+' · Wave '+app.wave+' · Application '+app.n+' of 20</div></div><span class="chip st-'+app.status+'">'+app.status+'</span><span class="chip">'+esc(proj().name)+' · Rev '+proj().rev+'</span><div style="margin-left:auto" class="row"><button class="small ghost" onclick="openApp(\'studio\')">← Suite home</button><button class="small ghost" onclick="popOut()">Pop out</button></div></div>'+
-  '<div class="ws-body'+(rail?'':' norail')+'">'+(rail?'<aside class="rail">'+rail+'</aside>':'')+'<section class="center">'+centerHTML+'</section><aside class="insp">'+inspHTML+'</aside></div>'+
+  var zstyle='--railw:'+WSZ.rail+'px;--inspw:'+WSZ.insp+'px'+(WSZ.bottom?';--both:'+WSZ.bottom+'px':'');
+  var wcls='ws'+(WSP.max?' ws-max':'')+(WSP.insp?'':' no-insp')+(WSP.bottom?'':' no-bottom');
+  var splitTip='Drag to resize the work window · double-click resets · arrow keys nudge when focused';
+  return '<div class="'+wcls+'" style="'+zstyle+'"><div class="ws-head"><div class="appic">'+IC[app.icon]+'</div><div><h1>'+app.name+'</h1><div class="crumb">'+app.cat+' · Wave '+app.wave+' · Application '+app.n+' of 20</div></div><span class="chip st-'+app.status+'">'+app.status+'</span><span class="chip">'+esc(proj().name)+' · Rev '+proj().rev+'</span><div style="margin-left:auto" class="row"><button class="small ghost" onclick="openApp(\'studio\')">← Suite home</button><button class="small ghost" id="maxBtn" onclick="toggleMaxWork()">'+(WSP.max?'Restore panels':'Maximise work window')+'</button><button class="small ghost" onclick="popOut()">Pop out</button></div></div>'+
+  '<div class="ws-body'+(rail?'':' norail')+'">'+(rail?'<aside class="rail">'+rail+'</aside><div class="split split-v split-r" data-split="rail" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize navigation panel" title="'+splitTip+'"></div>':'')+'<section class="center">'+centerHTML+'</section><div class="split split-v split-i" data-split="insp" tabindex="0" role="separator" aria-orientation="vertical" aria-label="Resize inspector panel" title="'+splitTip+'"></div><aside class="insp">'+inspHTML+'</aside></div>'+
+  '<div class="split split-h split-b" data-split="bottom" tabindex="0" role="separator" aria-orientation="horizontal" aria-label="Resize messages panel" title="'+splitTip+'"></div>'+
   '<div class="bottom"><h4>Messages · event bus</h4><div class="log" id="evtLog">'+S.events.slice(0,8).map(evtRow).join('')+'</div>'+(bottomHTML||'')+'</div>'+statusStrip()+'</div>';
 }
 function inspSection(title, body){ return '<h3>'+title+'</h3>'+body; }
@@ -556,7 +632,7 @@ function makeViewport(el, opts){
   var grid=new THREE.GridHelper(400,40,0x3a3f47,0x22262c); grid.rotation.x=0; scene.add(grid);
   var cam=new THREE.PerspectiveCamera(42,w/h,.1,4000); cam.position.set(170,150,190); cam.up.set(0,0,1);
   var controls=new THREE.OrbitControls(cam,renderer.domElement); controls.target.set(0,0,10); controls.enableDamping=true;
-  var vp={renderer:renderer,scene:scene,camera:cam,controls:controls,raf:0};
+  var vp={el:el,renderer:renderer,scene:scene,camera:cam,controls:controls,raf:0};
   (function loop(){ vp.raf=requestAnimationFrame(loop); controls.update(); renderer.render(scene,cam); })();
   liveViewports.push(vp);
   return vp;
@@ -586,6 +662,12 @@ function colorizeGroup(g, fn){ g.traverse(function(o){ if(!o.isMesh) return; var
   for(var i=0;i<pos.count;i++){ var c=fn(pos.getX(i),pos.getY(i),pos.getZ(i)); col[i*3]=c[0]; col[i*3+1]=c[1]; col[i*3+2]=c[2]; }
   geo.setAttribute('color', new THREE.BufferAttribute(col,3)); o.geometry=geo; o.material=new THREE.MeshStandardMaterial({vertexColors:true, roughness:.55, metalness:.15}); }); }
 function mountViewports(){ document.querySelectorAll('[data-vp]').forEach(function(el){ var kind=el.getAttribute('data-vp'); var vp=makeViewport(el); if(!vp) return; VP_BUILD[kind] && VP_BUILD[kind](vp, el); }); }
+/* Keep every live 3D viewport matched to its element's current size — called
+   when the browser window resizes and while the workspace splitters drag, so
+   the work window's canvas fills the space it is given instead of staying at
+   the size it was first mounted with. */
+function refitViewports(){ liveViewports.forEach(function(vp){ if(!vp.el||!vp.el.clientWidth||!vp.el.clientHeight) return; var w=vp.el.clientWidth, h=vp.el.clientHeight; vp.camera.aspect=w/h; vp.camera.updateProjectionMatrix(); vp.renderer.setSize(w,h,false); }); }
+window.addEventListener('resize',function(){ refitViewports(); });
 var VP_BUILD={};
 </script>
 <script>
