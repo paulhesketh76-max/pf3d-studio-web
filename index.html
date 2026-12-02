@@ -1156,7 +1156,7 @@ document.addEventListener('pointermove',function(e){ if(!dockDrag||e.pointerId!=
   if(e.cancelable) e.preventDefault(); moveDockDrag(e); });
 document.addEventListener('pointerup',function(e){ if(!dockDrag||e.pointerId!==dockDrag.pid) return; if(dockDrag.active){ dockClickSuppress=true; finishDockDrag(true); } dockDrag=null; });
 document.addEventListener('pointercancel',function(e){ if(!dockDrag||e.pointerId!==dockDrag.pid) return; if(dockDrag.active) finishDockDrag(false); dockDrag=null; });
-function startDockDrag(e){ var d=dockDrag; d.active=true; d.win=openPopWindow(); document.body.classList.add('dock-dragging'); d.el.classList.add('drag-src');
+function startDockDrag(e){ var d=dockDrag; d.active=true; document.body.classList.add('dock-dragging'); d.el.classList.add('drag-src');
   var g=document.createElement('div'); g.className='drag-ghost'; var c=d.el.cloneNode(true); c.style.width=d.el.offsetWidth+'px'; g.appendChild(c); g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; document.body.appendChild(g); d.ghost=g; }
 function moveDockDrag(e){ var d=dockDrag; if(d.ghost){ d.ghost.style.left=e.clientX+'px'; d.ghost.style.top=e.clientY+'px'; }
   var dock=document.getElementById('quickDock'); var r=dock.getBoundingClientRect();
@@ -1170,12 +1170,19 @@ function reorderDockDrag(e){ var dock=document.getElementById('quickDock'), d=do
   for(var i=0;i<tiles.length;i++){ var r=tiles[i].getBoundingClientRect(); if(e.clientY<r.top){ ref=tiles[i]; break; } if(e.clientY<=r.bottom && e.clientX<r.left+r.width/2){ ref=tiles[i]; break; } }
   var track=d.el.parentNode; if(ref) track.insertBefore(d.el, ref); else track.appendChild(d.el); }
 function finishDockDrag(commit){ var d=dockDrag; if(!d) return;
+  /* Open FIRST, synchronously inside the pointerup handler. Browsers only honour
+     window.open() during a recognised user-activation event (pointerup / click).
+     The old code opened the window on pointermove — pointermove carries no
+     activation, so Chrome/Safari blocked it every time. Opening here, as the
+     very first statement on drop, is what stops the block. No window is opened
+     at all for a reorder or a cancelled drag. */
+  var popWin=null, wantPop = !!(commit && d.out);
+  if(wantPop) popWin=openPopWindow();
   if(d.ghost) d.ghost.remove(); if(d.el) d.el.classList.remove('drag-src'); document.body.classList.remove('dock-dragging');
   var hint=document.getElementById('dropHint'); if(hint) hint.classList.remove('show');
   var view=document.getElementById('view'); if(view) view.classList.remove('drop-armed');
-  if(!commit){ closePrePop(d); renderDock(); return; }
-  if(d.out){ fillPopWindow(d.win, d.id); renderDock(); return; }
-  closePrePop(d);
+  if(!commit){ renderDock(); return; }
+  if(d.out){ fillPopWindow(popWin, d.id); renderDock(); return; }
   var order=[].slice.call(document.querySelectorAll('#quickDock .qtile')).map(function(t){ return t.dataset.app; });
   if(order.length && order.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=order; saveDockOrder(); logEvent('Workspace.QuickLaunchReordered','Quick Launch tile order changed — saved on this device'); }
   renderDock(); }
@@ -1186,20 +1193,36 @@ function finishDockDrag(commit){ var d=dockDrag; if(!d) return;
    can be dragged onto a second monitor like any browser window. If the browser refuses
    the full copy, it falls back to a project summary window. */
 function popOutApp(id){ fillPopWindow(openPopWindow(), id); }
-/* The window is opened synchronously inside the user's own gesture — at drag start,
-   while the pointer is still down, or directly in the click for the menu/button — so
-   the browser never treats it as an unsolicited pop-up. Dragging opens it blank and
-   fillPopWindow writes the app into that same window on release; a drag that ends
-   back inside just closes the blank window again (closePrePop). */
-function openPopWindow(){ var w=null; try{ w=window.open('','_blank','width=1180,height=820'); }catch(e){} return w; }
+/* POP-UP BLOCKER RULE — read before touching this code:
+   window.open() is ONLY honoured when it runs synchronously inside a recognised
+   user-activation handler: click, pointerdown or pointerup. It is BLOCKED when
+   it runs from pointermove, a timer, or any async callback. The previous build
+   opened the window from pointermove (at drag start, after the 9px threshold)
+   and that is exactly why the browser stopped PF3DPrint opening.
+   So: never open a window during the drag. Open it as the FIRST statement of
+   the pointerup (drop) handler — see finishDockDrag / finishAppsDrag — or
+   directly inside a click handler (popOutApp via the Pop out button / menu).
+   If a browser still refuses (strict pop-up setting, or this page running in a
+   frame without pop-up permission), fillPopWindow does NOT dead-end on a toast:
+   it shows showPopFallback(), whose real <a target="_blank"> link is a genuine
+   user navigation and is not subject to the script pop-up blocker. */
+function openPopWindow(){ var w=null; try{ w=window.open('about:blank','_blank','width=1180,height=820'); if(w){ try{ w.focus(); }catch(e){} } }catch(e){} return w; }
 function closePrePop(d){ if(d&&d.win){ try{ d.win.close(); }catch(e){} d.win=null; } }
+function detachedHTML(id){ var a=appById(id);
+  var html='<!doctype html>\n'+document.documentElement.outerHTML;
+  html=html.replace(/<body[^>]*>/, '<body class="detached">');
+  var boot='<scr'+'ipt>window.addEventListener("DOMContentLoaded",function(){try{document.title="'+a.name+' — PF3D Studio";openApp("'+id+'");}catch(e){}});</scr'+'ipt>';
+  html = html.indexOf('</body>')>=0 ? html.replace('</body>', boot+'</body>') : html+boot;
+  return html; }
+function detachedBlobUrl(id){ try{ var blob=new Blob([detachedHTML(id)],{type:'text/html'}); return URL.createObjectURL(blob); }catch(e){ return ''; } }
+function showPopFallback(id){ var a=appById(id); var url=detachedBlobUrl(id);
+  var link = url ? '<a href="'+url+'" target="_blank" rel="noopener" class="primary" style="display:inline-flex;align-items:center;min-height:2.4rem;padding:7px 16px;border-radius:6px;background:var(--pap);color:#16100a;font-weight:700;text-decoration:none;font-size:14px" onclick="setTimeout(closeModal,60)">Open '+esc(a.name)+' in a new window →</a>' : '';
+  modal('<h2>Open '+esc(a.name)+' on your second screen</h2><p>Your browser blocked the window that opens automatically on drop. Use the button below instead — it opens from your click, so the browser allows it. Then drag that window onto your second monitor.</p><div class="row" style="margin:14px 0 6px">'+link+'<button onclick="closeModal();openApp(\''+id+'\')">Open here instead</button></div><p class="small mut" style="margin-top:10px">Tip: allowing pop-ups for this site in your browser settings stops this step appearing at all — drag-out will then open the window directly.</p><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button></div>');
+  logEvent('Window.PopBlocked', a.name+' — automatic open blocked; click-to-open link shown'); }
 function fillPopWindow(w, id){ var a=appById(id);
-  if(!w){ toast('The browser stopped '+a.name+' opening in a new window.'); return; }
+  if(!w){ showPopFallback(id); return; }
   var done=false;
-  try{ var html='<!doctype html>\n'+document.documentElement.outerHTML;
-    html=html.replace(/<body[^>]*>/, '<body class="detached">');
-    var boot='<scr'+'ipt>window.addEventListener("DOMContentLoaded",function(){try{document.title="'+a.name+' — PF3D Studio";openApp("'+id+'");}catch(e){}});</scr'+'ipt>';
-    html = html.indexOf('</body>')>=0 ? html.replace('</body>', boot+'</body>') : html+boot;
+  try{ var html=detachedHTML(id);
     w.document.open(); w.document.write(html); w.document.close(); done=true; }catch(e){}
   if(!done){ try{ w.document.open(); w.document.write('<!doctype html><title>'+a.name+' — PF3D Studio</title><body style="background:#0b0c0e;color:#eceef0;font-family:sans-serif;padding:24px"><h2 style="color:#ff7a1a">'+a.name+'</h2><p>Detached screen for <b>'+esc(proj().name)+'</b> · Rev '+proj().rev+' · '+proj().units+' · '+proj().frame+'.</p><p style="color:#8b929c">This window could not load the full app, so it is showing the project summary instead. Web build: a pop-out window stands in for dragging the app onto another screen.</p></body>'); w.document.close(); }catch(e){} }
   logEvent('Window.PoppedOut', a.name+' — opened on another screen (top bar only)'); }
@@ -1235,7 +1258,7 @@ document.addEventListener('pointermove',function(e){ if(!appsDrag||e.pointerId!=
   if(e.cancelable) e.preventDefault(); moveAppsDrag(e); });
 document.addEventListener('pointerup',function(e){ if(!appsDrag||e.pointerId!==appsDrag.pid) return; if(appsDrag.active){ appsClickSuppress=true; finishAppsDrag(true); } appsDrag=null; });
 document.addEventListener('pointercancel',function(e){ if(!appsDrag||e.pointerId!==appsDrag.pid) return; if(appsDrag.active) finishAppsDrag(false); appsDrag=null; });
-function startAppsDrag(e){ var d=appsDrag; d.active=true; d.win=openPopWindow(); document.body.classList.add('dock-dragging'); d.el.classList.add('drag-src');
+function startAppsDrag(e){ var d=appsDrag; d.active=true; document.body.classList.add('dock-dragging'); d.el.classList.add('drag-src');
   var g=document.createElement('div'); g.className='drag-ghost'; var c=d.el.cloneNode(true); c.style.width=d.el.offsetWidth+'px'; g.appendChild(c); g.style.left=e.clientX+'px'; g.style.top=e.clientY+'px'; document.body.appendChild(g); d.ghost=g; }
 function moveAppsDrag(e){ var d=appsDrag; if(d.ghost){ d.ghost.style.left=e.clientX+'px'; d.ghost.style.top=e.clientY+'px'; }
   var p=document.getElementById('appsPanel'); var r=p.getBoundingClientRect();
@@ -1249,13 +1272,15 @@ function reorderAppsDrag(e){ var d=appsDrag;
   for(var i=0;i<tiles.length;i++){ var r=tiles[i].getBoundingClientRect(); if(e.clientY<r.top){ ref=tiles[i]; break; } if(e.clientY<=r.bottom && e.clientX<r.left+r.width/2){ ref=tiles[i]; break; } }
   var grid=d.el.parentNode; if(ref) grid.insertBefore(d.el, ref); else grid.appendChild(d.el); }
 function finishAppsDrag(commit){ var d=appsDrag; if(!d) return;
+  /* Same activation rule as the dock: open FIRST, inside this pointerup handler — never on pointermove. */
+  var popWin=null, wantPop = !!(commit && d.out);
+  if(wantPop) popWin=openPopWindow();
   if(d.ghost) d.ghost.remove(); if(d.el) d.el.classList.remove('drag-src'); document.body.classList.remove('dock-dragging');
   var hint=document.getElementById('dropHint'); if(hint) hint.classList.remove('show');
   var view=document.getElementById('view'); if(view) view.classList.remove('drop-armed');
   var grid=document.getElementById('appsGrid');
-  if(!commit){ closePrePop(d); if(grid) grid.innerHTML=appsTiles(appsQuery); return; }
-  if(d.out){ toggleAppsPanel(false); fillPopWindow(d.win, d.id); return; }
-  closePrePop(d);
+  if(!commit){ if(grid) grid.innerHTML=appsTiles(appsQuery); return; }
+  if(d.out){ toggleAppsPanel(false); fillPopWindow(popWin, d.id); return; }
   if(grid){ var vis=[].slice.call(grid.querySelectorAll('.atile')).map(function(t){ return t.dataset.app; });
     var queue=vis.slice();
     var merged=QUICK_IDS.map(function(id){ return vis.indexOf(id)>=0 ? queue.shift() : id; });
