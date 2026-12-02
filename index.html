@@ -627,12 +627,14 @@ function viewStudio(){
     insp=inspSection('Data model','<p class="small mut">Projects carry a UUID, explicit units and coordinate frame. Apps exchange references and revisions — never mutable shared objects. The original scan in every project is immutable; derivatives are separate and traceable.</p>');
   }
   else if(step==='account'){
+    var tileOrderNow=(typeof QUICK_IDS!=='undefined'?QUICK_IDS:[]), tileSavedLabel=(typeof profileTileUpdatedLabel==='function'?profileTileUpdatedLabel():'—'), tileCustom=(typeof isCustomTileOrder==='function'?isCustomTileOrder():false);
     center='<h2 style="font-size:19px;margin-bottom:4px">My account</h2><p class="mut" style="margin-top:0">Customer self-service lives here in PF3DStudio — profile, your licences, your devices, your usage. (Platform-wide account administration is PF3DControl, owner-only.)</p>'+
-    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">Paul Hesketh</dd><dt>Email</dt><dd>paulhesketh76@gmail.com</dd><dt>Plan</dt><dd>PF3D Studio — Full Suite</dd><dt>Role</dt><dd>customer'+(S.owner?' + owner session active':'')+'</dd></dl></div>'+
+    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">Paul Hesketh</dd><dt>Email</dt><dd>paulhesketh76@gmail.com</dd><dt>Plan</dt><dd>PF3D Studio — Full Suite</dd><dt>Role</dt><dd>customer'+(S.owner?' + owner session active':'')+'</dd><dt>Tile layout</dt><dd>'+(tileCustom?'Custom — saved in profile':'Default order')+'</dd><dt>Layout saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl></div>'+
     '<div class="card"><h3>My licences</h3><table><tbody><tr><td>PF3D Studio suite (19 apps)</td><td class="ok">Active</td></tr><tr><td>Seat</td><td class="mono">1 of 1 (personal)</td></tr><tr><td>Renewal</dt><td class="mono">1 Dec 2027</td></tr></tbody></table></div>'+
     '<div class="card"><h3>My devices</h3><table><tbody><tr><td>This browser</td><td class="ok">Current session</td></tr><tr><td>Windows PC (build machine)</td><td class="mut">Due 4 Dec 2026 — not yet registered</td></tr></tbody></table></div>'+
-    '<div class="card"><h3>Usage this month</h3><dl class="kv"><dt>Projects</dt><dd>'+S.projects.length+'</dd><dt>Event records</dt><dd>'+S.events.length+'</dd><dt>Exports</dt><dd>session only</dd></dl><p class="tiny mut">Local demo model — no real account backend is connected in this build.</p></div></div>';
-    insp=inspSection('Boundary','<p class="small">This page is the <b>only</b> customer-facing account surface. There is no path from here — or from the launcher, Quick Select or any menu — into PF3DControl.</p>');
+    '<div class="card"><h3>Usage this month</h3><dl class="kv"><dt>Projects</dt><dd>'+S.projects.length+'</dd><dt>Event records</dt><dd>'+S.events.length+'</dd><dt>Exports</dt><dd>session only</dd></dl><p class="tiny mut">Local demo model — no real account backend is connected in this build.</p></div></div>'+
+    '<div class="card" style="margin-top:12px"><div class="spread"><h3 style="margin:0">Quick launch layout — saved in your profile</h3><span class="chip'+(tileCustom?' st-Tested':'')+'">'+(tileCustom?'Custom order':'Default order')+' · '+tileOrderNow.length+' tiles</span></div><p class="small" style="color:var(--ink2)">Drag tiles in the quick launch dock or the Applications panel to arrange them how you want — the order is written to your profile straight away and restored from your profile every time PF3D Studio opens, in both the dock and the Applications panel.</p><div class="row" style="gap:6px">'+tileOrderNow.map(function(id,i){ return '<span class="chip"><span class="mono" style="color:var(--mut)">'+(i+1)+'</span> '+esc(appById(id).name)+'</span>'; }).join('')+'</div><dl class="kv" style="margin-top:10px;max-width:520px"><dt>Saved for</dt><dd>paulhesketh76@gmail.com</dd><dt>Last saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl><div class="row" style="margin-top:10px"><button class="small" onclick="resetTileOrder()">Reset to default order</button><button class="small" onclick="exportTileLayout()">Download layout (JSON)</button></div><p class="tiny mut" style="margin-top:8px">In this web build the profile is held on this device under your profile name — rearranging on this device is remembered here; a production build syncs the same profile record to your account.</p></div>';
+    insp=inspSection('Boundary','<p class="small">This page is the <b>only</b> customer-facing account surface. There is no path from here — or from the launcher, Quick Select or any menu — into PF3DControl.</p>')+inspSection('Tile layout','<p class="small">Your tile order is part of your <b>profile</b>, not a loose browser setting: reorder in the dock or the Applications panel and it is saved to the profile and restored on the next visit.</p>');
   }
   else { /* flow */
     center='<h2 style="font-size:19px;margin-bottom:10px">End-to-end workflow</h2><div class="pipe">'+[['1 · Set up','Project created in PF3DProject, assets registered in PFVault'],['2 · Geometry','Bracket designed in PF3DDesign; scan recovered in PF3DReverse'],['3 · Prepare','Split in PF3DSplit, checked in PFMesh, healed in PF3DRepair'],['4 · Define','PETG assigned in PF3DMaterials; simplified check in PF3DStress'],['5 · Make','Sliced in PF3DPrint; 2.5D ops in PF3DCNC; draft in PF3DMold'],['6 · Verify','Deviation report in PFInspect; Rev C released in PFVault']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div><div class="card" style="margin-top:14px"><h3>The sample bracket, across the suite</h3><p class="small" style="color:var(--ink2)">The same Bracket Mount — 120 × 80 × 10 mm plate, four Ø8 holes, Ø20 bore with Ø32 counterbore, Ø36 boss, spherical dome feature — is the working sample in Design, Reverse, Split, Print, CNC, Mold, Inspect and Stress, with project context and revisions carried through every handoff. Change a dimension in Design and the dependent apps show the new values; mark geometry changed (Project menu) and downstream results go stale, as the brief requires.</p><div class="row"><button onclick="openApp(\'design\')">Design</button><button onclick="openApp(\'reverse\')">Reverse</button><button onclick="openApp(\'split\')">Split</button><button onclick="openApp(\'print\')">Print</button><button onclick="openApp(\'inspect\')">Inspect</button><button onclick="openApp(\'vault\')">Vault</button></div></div>';
@@ -1130,10 +1132,38 @@ openApp = function(id){
 /* brand lockup follows the open app */
 var SHORT={studio:'STUDIO',design:'DESIGN',generate:'GENERATE',materials:'MATERIALS',mold:'MOLD',print:'PRINT',project:'PROJECT',convert:'CONVERT',cnc:'CNC',optimise:'OPTIMISE',repair:'REPAIR',reverse:'REVERSE',split:'SPLIT',texture:'TEXTURE',mesh:'MESH',inspect:'INSPECT',vault:'VAULT',platform:'PLATFORM',stress:'STRESS',control:'CONTROL'};
 /* ================= Quick launch dock — pinned below the top bar, visible at all times ================= */
-var QUICK_IDS=['studio','design','generate','materials','mold','print','project','convert','cnc','optimise','repair','reverse','split','texture','mesh','inspect','vault','platform','stress'];
-/* Paul's tile order, saved on this device only; new apps are appended, removed ones dropped. */
-(function(){ try{ var raw=localStorage.getItem('pf3d-dock-order'); if(!raw) return; var saved=JSON.parse(raw); if(!saved||!saved.length) return; var order=saved.filter(function(id){ return QUICK_IDS.indexOf(id)>=0; }); QUICK_IDS.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); }); if(order.length===QUICK_IDS.length) QUICK_IDS=order; }catch(e){} })();
-function saveDockOrder(){ try{ localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){} }
+var DEFAULT_QUICK_IDS=['studio','design','generate','materials','mold','print','project','convert','cnc','optimise','repair','reverse','split','texture','mesh','inspect','vault','platform','stress'];
+var QUICK_IDS=DEFAULT_QUICK_IDS.slice();
+/* ---------- tile order lives in the user's profile ----------
+   Rearranging tiles (in the dock or the Applications panel) saves the new
+   order into the signed-in profile — S.profile.tileOrder for
+   paulhesketh76@gmail.com — not just as an anonymous device preference.
+   The profile is persisted under pf3d-profile-v1 keyed by that email, is
+   restored from the profile on every load (so the dock and the Applications
+   panel come back exactly as the user left them), and is shown in
+   My account → Profile. New apps are appended, removed ones dropped.
+   The old pf3d-dock-order key is migrated into the profile on first load
+   and kept in sync afterwards so older detached windows still agree.
+   This web build has no account backend, so the profile store is held on
+   this device under the profile's name — the same local-first model the
+   rest of the build states honestly; a production build syncs the same
+   profile record to the account. */
+var PROFILE_KEY='pf3d-profile-v1';
+var profileTileUpdated=null;
+function sanitiseTileOrder(saved){ if(!saved||!saved.length) return null; var order=saved.filter(function(id){ return DEFAULT_QUICK_IDS.indexOf(id)>=0; }); DEFAULT_QUICK_IDS.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); }); return order.length===DEFAULT_QUICK_IDS.length ? order : null; }
+(function(){ try{
+  var fromProfile=null;
+  var rawP=localStorage.getItem(PROFILE_KEY);
+  if(rawP){ var prof=JSON.parse(rawP); if(prof && prof.tileOrder){ fromProfile=sanitiseTileOrder(prof.tileOrder); if(fromProfile && prof.tileOrderUpdated) profileTileUpdated=prof.tileOrderUpdated; } }
+  if(fromProfile){ QUICK_IDS=fromProfile; }
+  else { var raw=localStorage.getItem('pf3d-dock-order'); if(raw){ var legacy=sanitiseTileOrder(JSON.parse(raw)); if(legacy){ QUICK_IDS=legacy; profileTileUpdated=new Date().toISOString(); try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated})); }catch(e){} } } }
+  if(typeof S!=='undefined'){ S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; }
+}catch(e){} })();
+function saveDockOrder(){ try{ profileTileUpdated=new Date().toISOString(); var rec={email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:rec.email}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; } }catch(e){} }
+function profileTileUpdatedLabel(){ if(!profileTileUpdated) return 'Default order — not customised yet'; try{ return new Date(profileTileUpdated).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return profileTileUpdated; } }
+function isCustomTileOrder(){ return QUICK_IDS.join(',')!==DEFAULT_QUICK_IDS.join(','); }
+function resetTileOrder(){ QUICK_IDS=DEFAULT_QUICK_IDS.slice(); saveDockOrder(); renderDock(); logEvent('Workspace.TileOrderReset','Tile order reset to default — saved to your profile'); toast('Tile order reset to default — saved to your profile.'); if(S.route==='studio' && S.step.studio==='account') render(); }
+function exportTileLayout(){ var rec={profile:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderNames:QUICK_IDS.map(function(id){ return appById(id).name; }), tileOrderUpdated:profileTileUpdated, exportedAt:new Date().toISOString()}; download('pf3d-profile-tile-order.json', JSON.stringify(rec,null,2),'application/json'); logEvent('Workspace.TileOrderExported','Profile tile order exported ('+QUICK_IDS.length+' tiles)'); }
 var DOCK_CHEV_L='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>';
 var DOCK_CHEV_R='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
 function renderDock(){ var d=document.getElementById('quickDock'); if(!d) return;
@@ -1147,7 +1177,7 @@ function updateDockArrows(){ var s=document.getElementById('dockScroll'), p=docu
 function scrollDock(dir){ var s=document.getElementById('dockScroll'); if(!s) return; var amt=Math.max(236, Math.round(s.clientWidth*0.8)); try{ s.scrollBy({left:dir*amt, behavior: reducedMotion?'auto':'smooth'}); }catch(e){ s.scrollLeft += dir*amt; } setTimeout(updateDockArrows, 60); setTimeout(updateDockArrows, 380); }
 /* ---------- tile dragging: short drag inside the dock reorders; drag out of the dock pops the app out ----------
    The two gestures are kept distinct by where the pointer is released: inside the dock bounds = reorder
-   (order saved on-device), outside = pop-out. A plain click (under the movement threshold) still opens the app. */
+   (order saved to the user's profile by saveDockOrder), outside = pop-out. A plain click (under the movement threshold) still opens the app. */
 var dockDrag=null, dockClickSuppress=false;
 function dockTileClick(el){ if(dockClickSuppress){ dockClickSuppress=false; return; } openApp(el.dataset.app); }
 document.addEventListener('pointerdown',function(e){ var dock=document.getElementById('quickDock'); if(!dock||!dock.contains(e.target)) return; var t=e.target.closest?e.target.closest('.qtile'):null; if(!t||!t.dataset.app) return; dockDrag={id:t.dataset.app, el:t, pid:e.pointerId, x0:e.clientX, y0:e.clientY, active:false, out:false, ghost:null}; });
@@ -1184,7 +1214,7 @@ function finishDockDrag(commit){ var d=dockDrag; if(!d) return;
   if(!commit){ renderDock(); return; }
   if(d.out){ fillPopWindow(popWin, d.id); renderDock(); return; }
   var order=[].slice.call(document.querySelectorAll('#quickDock .qtile')).map(function(t){ return t.dataset.app; });
-  if(order.length && order.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=order; saveDockOrder(); logEvent('Workspace.QuickLaunchReordered','Quick Launch tile order changed — saved on this device'); }
+  if(order.length && order.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=order; saveDockOrder(); logEvent('Workspace.QuickLaunchReordered','Quick Launch tile order changed — saved to your profile'); toast('Tile order saved to your profile — it will be restored next time you open PF3D Studio.'); }
   renderDock(); }
 /* Open an app in its own window — the web stand-in for dragging it onto another screen.
    The window is a full copy of this page that boots straight into the chosen app, marked
@@ -1239,7 +1269,7 @@ function toggleAppsPanel(force){
   p.innerHTML='<div class="spread" style="margin-bottom:9px"><b>Applications</b><span class="row"><span class="tiny mut">Size</span>'+['s','m','l'].map(function(z){ return '<button class="small'+(appsSize===z?' primary':'')+'" onclick="setAppsSize(\''+z+'\')">'+({s:'Small',m:'Medium',l:'Large'})[z]+'</button>'; }).join('')+'</span></div>'+
   '<input type="search" placeholder="Search applications…" style="width:100%;margin-bottom:9px" oninput="appsFilter(this.value)">'+
   '<div class="grid" id="appsGrid">'+appsTiles('')+'</div>'+
-  '<p class="tiny mut" style="margin:9px 0 0">19 customer applications. PF3DControl is owner-only and never appears here — it sits behind the owner access check in the account menu. Drag the bottom-right corner to resize this window. Drag a tile to reorder it, or drag it out of this window to open the app on another screen.</p>';
+  '<p class="tiny mut" style="margin:9px 0 0">19 customer applications. PF3DControl is owner-only and never appears here — it sits behind the owner access check in the account menu. Drag the bottom-right corner to resize this window. Drag a tile to reorder it — your order is saved to your profile and restored next time — or drag it out of this window to open the app on another screen.</p>';
 }
 function setAppsSize(z){ appsSize=z; var p=document.getElementById('appsPanel'); p.className='sz-'+z; p.style.width=''; p.style.height=''; p.querySelectorAll('button.small').forEach(function(b){ b.classList.toggle('primary', b.textContent.toLowerCase()===({s:'small',m:'medium',l:'large'})[z]); }); }
 function appsTiles(q){ q=(q||'').toLowerCase(); var list=customerApps().filter(function(a){ return !q || (a.name+' '+a.cat).toLowerCase().indexOf(q)>=0; }); list.sort(function(x,y){ var ix=QUICK_IDS.indexOf(x.id), iy=QUICK_IDS.indexOf(y.id); return (ix<0?99:ix)-(iy<0?99:iy); }); return list.map(function(a){ return '<button class="atile" data-app="'+a.id+'" title="'+a.name+' — click to open · drag to reorder · drag out to open on another screen (top bar only there)" aria-label="Open '+a.name+'" onclick="appsTileClick(this)">'+tileOrIcon(a,'timg')+'</button>'; }).join('') || '<span class="mut small">No match.</span>'; }
@@ -1247,7 +1277,7 @@ function appsFilter(q){ appsQuery=q||''; document.getElementById('appsGrid').inn
 function appsTileClick(el){ if(appsClickSuppress){ appsClickSuppress=false; return; } toggleAppsPanel(false); openApp(el.dataset.app); }
 /* ---------- Applications dropdown tile dragging — the same two gestures as the quick launch dock ----------
    A short drag inside the panel reorders the tiles; the order is the dock's order (QUICK_IDS,
-   saved on-device by saveDockOrder), so the dock and this dropdown always stay in sync — and
+   saved to the user's profile by saveDockOrder), so the dock and this dropdown always stay in sync — and
    reordering here re-renders the dock. Dragging a tile out of the panel pops the app out into
    its own window with only the top bar, exactly like dragging out of the dock (popOutApp).
    A plain click (under the movement threshold) still opens the app in place. */
@@ -1284,7 +1314,7 @@ function finishAppsDrag(commit){ var d=appsDrag; if(!d) return;
   if(grid){ var vis=[].slice.call(grid.querySelectorAll('.atile')).map(function(t){ return t.dataset.app; });
     var queue=vis.slice();
     var merged=QUICK_IDS.map(function(id){ return vis.indexOf(id)>=0 ? queue.shift() : id; });
-    if(merged.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=merged; saveDockOrder(); renderDock(); logEvent('Workspace.AppsReordered','Applications tile order changed — saved on this device, shared with the quick launch dock'); }
+    if(merged.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=merged; saveDockOrder(); renderDock(); logEvent('Workspace.AppsReordered','Applications tile order changed — saved to your profile, shared with the quick launch dock'); toast('Tile order saved to your profile — it will be restored next time you open PF3D Studio.'); }
     grid.innerHTML=appsTiles(appsQuery); } }
 document.getElementById('appsBtn').addEventListener('click',function(e){ e.stopPropagation(); toggleAppsPanel(); });
 document.addEventListener('click',function(e){ var p=document.getElementById('appsPanel'); if(!p.hidden && !p.contains(e.target)) p.hidden=true; });
