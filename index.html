@@ -163,7 +163,7 @@ input[type=range]{width:100%}
 .scrim{position:absolute;inset:0;background:rgba(0,0,0,.66)}
 .modal{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,94vw);max-height:88vh;overflow:auto;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;padding:20px;box-shadow:0 24px 60px rgba(0,0,0,.6)}
 .modal h2{font-size:17px;margin-bottom:8px}
-#toasts{position:fixed;right:14px;bottom:calc(var(--dockh,108px) + 12px);z-index:300;display:flex;flex-direction:column;gap:8px}
+#toasts{position:fixed;right:14px;bottom:14px;z-index:300;display:flex;flex-direction:column;gap:8px}
 .toast{background:var(--panel3);border:1px solid var(--pap);color:var(--ink);border-radius:8px;padding:10px 14px;font-size:13px;box-shadow:0 10px 26px rgba(0,0,0,.5);max-width:min(360px,90vw)}
 
 @media (max-width:1080px){ .ws-body{grid-template-columns:170px minmax(0,1fr) 260px} }
@@ -201,8 +201,8 @@ input[type=range]{width:100%}
   </div>
 </header>
 
-<main id="view"></main>
 <nav id="quickDock" aria-label="Quick launch"></nav>
+<main id="view"></main>
 <div id="appsPanel" hidden></div>
 <div id="splash" hidden><img id="splashImg" alt=""><div class="splashbar"><i></i></div></div>
 <div id="modalRoot"></div>
@@ -214,7 +214,7 @@ input[type=range]{width:100%}
 #splash .splashbar{position:absolute;left:50%;bottom:9vh;transform:translateX(-50%);width:min(420px,70vw);height:4px;background:#2b2f36;border-radius:3px;overflow:hidden}
 #splash .splashbar i{display:block;height:100%;width:0;background:var(--pap);border-radius:3px;animation:ld 0.85s ease-out 1 forwards}
 @keyframes ld{from{width:4%}to{width:100%}}
-#appsPanel{position:fixed;top:46px;right:10px;z-index:150;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:0 22px 50px rgba(0,0,0,.6);padding:12px;width:min(560px,94vw)}
+#appsPanel{position:fixed;top:calc(48px + var(--dockh,96px));right:10px;z-index:150;background:var(--panel2);border:1px solid var(--line2);border-radius:12px;box-shadow:0 22px 50px rgba(0,0,0,.6);padding:12px;width:min(560px,94vw)}
 #appsPanel .grid{gap:8px}
 #appsPanel.sz-s{width:min(300px,94vw)} #appsPanel.sz-s .grid{grid-template-columns:1fr 1fr}
 #appsPanel.sz-m .grid{grid-template-columns:repeat(3,1fr)}
@@ -231,8 +231,8 @@ input[type=range]{width:100%}
 .brand .pf3d{font-family:'Lumen Vectoris Display',var(--sans);font-size:19px;font-weight:900;font-style:normal;letter-spacing:-.5px;background:linear-gradient(92deg,#ff7a1a 20%,#ffb03a 42%,#e8eaed 62%,#9aa1a9);-webkit-background-clip:text;background-clip:text;color:transparent}
 .brand .appname{font-family:'Lumen Vectoris Display',var(--sans);font-size:15px;font-weight:800;font-style:normal;color:#e8eaed;letter-spacing:.04em}
 .hexmark{flex:none}
-/* ---------- quick launch dock — pinned at the foot of the screen, always visible ---------- */
-#quickDock{flex:none;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;padding:9px 10px calc(9px + env(safe-area-inset-bottom));background:#0a0b0d;border-top:1px solid var(--line2);box-shadow:0 -10px 28px rgba(0,0,0,.45);position:relative;z-index:55}
+/* ---------- quick launch dock — pinned directly below the top bar, always visible; the view scrolls beneath it ---------- */
+#quickDock{flex:none;display:flex;flex-wrap:wrap;gap:7px;justify-content:center;padding:9px 10px;background:#0a0b0d;border-bottom:1px solid var(--line2);box-shadow:0 10px 28px rgba(0,0,0,.45);position:relative;z-index:55}
 #quickDock .qtile{flex:1 1 0;max-width:112px;min-width:0}
 #quickDock .qtile img.timg{width:44px;height:44px}
 @media (max-width:720px){ #quickDock .qtile{flex:1 1 17%;max-width:none} #quickDock .qtile img.timg{width:36px;height:36px} }
@@ -1086,7 +1086,7 @@ openApp = function(id){
 };
 /* brand lockup follows the open app */
 var SHORT={studio:'STUDIO',design:'DESIGN',generate:'GENERATE',materials:'MATERIALS',mold:'MOLD',print:'PRINT',project:'PROJECT',convert:'CONVERT',cnc:'CNC',optimise:'OPTIMISE',repair:'REPAIR',reverse:'REVERSE',split:'SPLIT',texture:'TEXTURE',mesh:'MESH',inspect:'INSPECT',vault:'VAULT',platform:'PLATFORM',stress:'STRESS',control:'CONTROL'};
-/* ================= Quick launch dock — pinned below the view, visible at all times ================= */
+/* ================= Quick launch dock — pinned below the top bar, visible at all times ================= */
 var QUICK_IDS=['design','reverse','split','mesh','inspect','stress','print','cnc','vault','materials'];
 function renderDock(){ var d=document.getElementById('quickDock'); if(!d) return; d.innerHTML=QUICK_IDS.map(function(id){ var a=appById(id); return '<button class="qtile'+(S.route===id?' on':'')+'" data-app="'+id+'" onclick="openApp(this.dataset.app)" aria-label="Open '+a.name+'">'+tileOrIcon(a,'timg')+a.name.replace('PF3D','').replace('PF','')+'</button>'; }).join(''); document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); }
 window.addEventListener('resize',function(){ var d=document.getElementById('quickDock'); if(d) document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); });
