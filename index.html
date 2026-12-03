@@ -213,6 +213,86 @@ input[type=range]{width:100%}
 }
 @media (prefers-reduced-motion:reduce){ *{transition:none!important;animation:none!important} }
 </style>
+<style id="pf3d-mobile-css">
+/* ===== Mobile mode (v3.0) — ONLY active when JS adds body.is-mobile.
+   Detection: (pointer:coarse) and (max-width:820px), UA fallback.
+   Every rule below is scoped to body.is-mobile (or hidden-by-default
+   mobile-only elements), so the desktop version is unchanged. ===== */
+.mobile-backbar,#mobileTopSearch,.m-home{display:none}
+body.is-mobile{overflow:hidden}
+body.is-mobile #mobileTopSearch{display:inline-flex;align-items:center;justify-content:center;min-width:44px;min-height:44px;background:transparent;border:1px solid var(--line2);border-radius:8px;color:var(--ink);font-size:18px;padding:0 10px}
+/* slim top bar: logo, search, profile only */
+body.is-mobile #topbar{flex-wrap:nowrap;align-items:center;min-height:52px;padding:4px 10px calc(4px) calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px));padding-top:calc(4px + env(safe-area-inset-top,0px));gap:8px}
+body.is-mobile #topbar nav.menus,body.is-mobile #appsBtn,body.is-mobile .syncwrap,body.is-mobile #projSelect{display:none!important}
+body.is-mobile #topright{margin-left:auto;flex-wrap:nowrap;gap:8px;padding:0}
+body.is-mobile .brand{border-right:0;margin-right:0;padding:4px 2px;min-width:0}
+body.is-mobile .brand span{display:none}
+body.is-mobile .brand .pf3d,body.is-mobile .brand .appname{display:inline}
+body.is-mobile .avatar{width:44px;height:44px;min-height:44px;font-size:15px}
+/* no dock, no apps pop-down, no pop-outs, no drag ghosts on mobile */
+body.is-mobile #quickDock,body.is-mobile #appsPanel,body.is-mobile #dropHint,body.is-mobile .drag-ghost{display:none!important}
+body.is-mobile #view{overflow-x:hidden;overflow-y:auto;-webkit-overflow-scrolling:touch;padding-bottom:env(safe-area-inset-bottom,0px)}
+body.is-mobile button,body.is-mobile select,body.is-mobile input:not([type="checkbox"]),body.is-mobile summary{min-height:44px}
+body.is-mobile button.small{min-height:44px;padding:8px 12px;font-size:13px}
+body.is-mobile input,body.is-mobile select,body.is-mobile textarea{font-size:16px}
+/* mobile home — tidy vertical app list */
+body.is-mobile .m-home{display:block;max-width:640px;margin:0 auto;padding:14px 14px 32px;width:100%}
+.m-home-head h1{font-size:22px;margin:2px 0 4px}
+.m-home-head p{color:var(--ink2);margin:0 0 12px;font-size:14px}
+.m-search{position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0 10px}
+.m-search input{width:100%;min-height:48px;font-size:16px;padding:10px 14px;border-radius:10px}
+.m-proj{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 12px}
+.m-list{display:flex;flex-direction:column;gap:8px}
+.m-row{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 12px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);text-align:left;cursor:pointer}
+.m-row:active{border-color:var(--pap)}
+.m-row .m-thumb{width:48px;height:48px;flex:none;display:flex;align-items:center;justify-content:center;color:var(--pap)}
+.m-row .m-thumb img{width:48px;height:48px;object-fit:contain;border-radius:8px;display:block}
+.m-row .m-thumb svg{width:26px;height:26px}
+.m-row .m-txt{flex:1;min-width:0}
+.m-row .m-txt b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-row .m-txt span{display:block;font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.m-row .m-chev{color:var(--mut);font-size:22px;flex:none}
+.m-empty{color:var(--mut);text-align:center;padding:28px 10px}
+/* full-screen single-app view + back button */
+body.is-mobile .mobile-backbar{display:flex;align-items:center;gap:10px;position:sticky;top:0;z-index:40;background:#08090b;border-bottom:1px solid var(--line);padding:6px 10px;padding-left:calc(10px + env(safe-area-inset-left,0px));padding-right:calc(10px + env(safe-area-inset-right,0px))}
+body.is-mobile .mobile-backbar button{min-height:44px;font-size:15px;font-weight:700;color:var(--pap2);background:transparent;border:1px solid var(--line2);border-radius:9px;padding:8px 14px}
+body.is-mobile .mobile-backbar b{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+/* workspace stacks vertically; splitters hidden */
+body.is-mobile .ws{display:block;height:auto}
+body.is-mobile .ws-body,body.is-mobile .ws-body.norail,body.is-mobile .ws.no-insp .ws-body,body.is-mobile .ws.ws-max .ws-body{display:flex!important;flex-direction:column;grid-template-columns:none!important}
+body.is-mobile .split{display:none!important}
+body.is-mobile .center{order:1;padding:12px 12px 16px;overflow:visible;width:100%;max-width:100vw}
+body.is-mobile .rail{order:2;border-right:0;border-top:1px solid var(--line);border-bottom:0;display:block;padding:10px 12px;width:100%}
+body.is-mobile .insp{order:3;border-left:0;border-top:1px solid var(--line);padding:12px;width:100%}
+body.is-mobile .rail button{width:100%;min-height:44px;border:1px solid var(--line);border-radius:8px;margin-bottom:6px;display:flex}
+body.is-mobile .m-toggle{width:100%;min-height:44px;display:flex;align-items:center;justify-content:space-between;background:var(--panel2);border:1px solid var(--line2);border-radius:8px;padding:8px 12px;font-weight:700;margin-bottom:8px}
+body.is-mobile .m-collapsed-body{display:none}
+body.is-mobile .ws-head{flex-wrap:wrap;padding:10px 12px}
+body.is-mobile .ws-head .row{flex-wrap:wrap}
+body.is-mobile .bottom{max-height:none;height:auto;padding:10px 12px}
+body.is-mobile .statusstrip{flex-wrap:wrap;gap:8px 12px;padding:8px 12px;padding-bottom:calc(8px + env(safe-area-inset-bottom,0px))}
+/* tool palettes become horizontally scrollable chips */
+body.is-mobile .rtools,body.is-mobile .rtabs,body.is-mobile .tabs,body.is-mobile .sketchbar{flex-wrap:nowrap!important;overflow-x:auto;overflow-y:hidden;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+body.is-mobile .rtools::-webkit-scrollbar,body.is-mobile .rtabs::-webkit-scrollbar,body.is-mobile .tabs::-webkit-scrollbar{display:none}
+body.is-mobile .rtools .tool{flex:0 0 auto;min-height:48px}
+body.is-mobile .rtabs button,body.is-mobile .tabs button{flex:0 0 auto;min-height:44px;white-space:nowrap}
+/* viewports + content fit screen width, no sideways page scroll */
+body.is-mobile .vp{width:100%;min-height:260px;max-width:100%}
+body.is-mobile .vp canvas{max-width:100%}
+body.is-mobile .wrap{padding:12px 12px 28px;max-width:100vw}
+body.is-mobile .grid.g2,body.is-mobile .grid.g3{grid-template-columns:1fr}
+body.is-mobile .pipe{flex-direction:column}
+body.is-mobile .pipe .step{min-width:0;width:100%;border-radius:8px!important;margin-bottom:6px}
+body.is-mobile .cad{margin:-12px}
+body.is-mobile .viewcube{display:none}
+body.is-mobile .modal{width:94vw;max-height:88vh;padding:16px}
+body.is-mobile #toasts{left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom,0px))}
+body.is-mobile .toast{max-width:100%}
+body.is-mobile .spldims{grid-template-columns:1fr 1fr 1fr;gap:6px}
+body.is-mobile table{font-size:12.5px}
+body.is-mobile .center>div[style*="overflow:auto"],body.is-mobile .card{max-width:100%}
+body.is-mobile img,body.is-mobile svg,body.is-mobile canvas{max-width:100%}
+</style>
 </head>
 <body>
 
@@ -226,6 +306,7 @@ input[type=range]{width:100%}
       <button id="syncToggle" class="switchbtn" role="switch" aria-checked="true" aria-label="Sync"><span class="knob"></span></button>
     </span>
     <select id="projSelect" aria-label="Active project"></select>
+    <button id="mobileTopSearch" type="button" aria-label="Search apps" onclick="mobileGoHome(true)">⌕</button>
     <div style="position:relative">
       <button class="avatar" id="acctBtn" aria-label="Account">P</button>
       <div class="dropdown" id="acctMenu" style="right:0;left:auto;position:absolute"></div>
@@ -4655,6 +4736,484 @@ logEvent('Session.Started','PF3D Studio web build — local processing, nothing 
 logEvent('Project.Loaded', proj().name+' ('+proj().code+') · Rev '+proj().rev);
 render();
 initSync();
+</script>
+<script>
+"use strict";
+/* ================= Mobile mode v3.0 — phones / narrow touch only =================
+   Automatic, no manual toggle. Active ONLY when (pointer:coarse) AND
+   viewport <=820px. UA check is a fallback for engines without matchMedia.
+   Desktops/laptops (fine pointer or wide viewport) never get this mode
+   and keep the full version exactly as before. Same localStorage keys
+   (pf3d-profile-v1, pf3d-dock-order, pf3d-studio-state-v1, pf3d-control-v1)
+   are used — nothing new is stored, so work carries across devices. */
+var PF3D_MQ = (window.matchMedia ? window.matchMedia('(pointer: coarse) and (max-width: 820px)') : null);
+function pf3dIsMobile(){
+  if(PF3D_MQ){ try{ return !!PF3D_MQ.matches; }catch(e){} }
+  var ua=(navigator.userAgent||'');
+  var touch=('ontouchstart' in window)||(navigator.maxTouchPoints>0);
+  return touch && /Android|webOS|iPhone|iPad|iPod|Mobile/i.test(ua) && (window.innerWidth||9999)<=820;
+}
+function pf3dApplyMobileClass(){
+  var on=pf3dIsMobile();
+  document.body.classList.toggle('is-mobile', on);
+  document.documentElement.classList.toggle('is-mobile', on);
+  return on;
+}
+function mobileGoHome(focusSearch){
+  if(typeof _openApp==='function') _openApp('studio'); else openApp('studio');
+  if(focusSearch) setTimeout(function(){ var i=document.getElementById('mSearchInput'); if(i) i.focus(); },60);
+}
+function mobileFilter(q){
+  q=(q||'').toLowerCase().trim();
+  var list=document.getElementById('mAppList'); if(!list) return;
+  var rows=list.querySelectorAll('.m-row'); var shown=0;
+  rows.forEach(function(r){ var hit=!q || (r.getAttribute('data-search')||'').indexOf(q)>=0; r.style.display=hit?'':'none'; if(hit) shown++; });
+  var grid=document.getElementById('mTileGrid');
+  if(grid) grid.querySelectorAll('.m-tile').forEach(function(t){ var hit=!q || (t.getAttribute('data-search')||'').indexOf(q)>=0; t.style.display=hit?'':'none'; });
+  var e=document.getElementById('mEmpty'); if(e) e.style.display=shown?'none':'';
+}
+function mobileHomeHTML(){
+  var p=proj();
+  var apps=customerApps().slice();
+  if(typeof QUICK_IDS!=='undefined') apps.sort(function(x,y){ var ix=QUICK_IDS.indexOf(x.id), iy=QUICK_IDS.indexOf(y.id); return (ix<0?99:ix)-(iy<0?99:iy); });
+  var rows=apps.map(function(a){
+    var ent=(typeof appEntitled==='function')?appEntitled(a.id):true;
+    var search=(a.name+' '+a.cat+' '+a.desc).toLowerCase().replace(/"/g,'');
+    return '<button class="m-row" data-app="'+a.id+'" data-search="'+esc(search)+'" onclick="openApp(\''+a.id+'\')"><span class="m-thumb">'+tileOrIcon(a,'timg')+'</span><span class="m-txt"><b>'+esc(a.name)+(ent?'':' — not on licence')+'</b><span>'+esc(a.cat)+' · Wave '+a.wave+' · '+esc(a.status)+'</span></span><span class="m-chev" aria-hidden="true">›</span></button>';
+  }).join('');
+  var tiles=apps.map(function(a){ return '<button class="m-tile" data-app="'+a.id+'" data-search="'+esc((a.name+' '+a.cat).toLowerCase())+'" onclick="openApp(\''+a.id+'\')">'+tileOrIcon(a,'timg')+'<span>'+esc(a.name)+'</span></button>'; }).join('');
+  var acct = S.owner
+    ? '<div class="m-acct"><div class="m-txt"><b>Signed in — owner</b><span>paulhesketh76@gmail.com · PF3DControl unlocked</span></div><button type="button" onclick="openAccount()">My account</button></div>'
+    : '<div class="m-acct"><div class="m-txt"><b>Not signed in</b><span>Sign in for the owner console and account tools</span></div><button type="button" class="primary" onclick="ownerGate()">Sign in</button></div>';
+  return '<div class="m-home"><div class="m-home-head"><h1>Apps</h1><p>'+esc(p.name)+' · Rev '+p.rev+' · '+customerApps().length+' apps — tap one to open it full-screen. Long-press a tile or row to move it.</p></div>'+
+  '<div class="m-search"><input id="mSearchInput" type="search" inputmode="search" placeholder="Search apps…" aria-label="Search apps" oninput="mobileFilter(this.value)"></div>'+
+  '<div class="m-proj"><span class="chip">Project · '+esc(p.name)+'</span><span class="chip">Sync '+(S.sync?'on':'off')+'</span><span class="chip">'+(S.owner?'Owner':'Customer')+'</span></div>'+
+  acct+
+  '<div class="m-sect">Quick launch <small>long-press a tile, then drag to reorder</small></div><div class="m-tiles" id="mTileGrid">'+tiles+'</div>'+
+  '<div class="m-sect">All apps</div><div class="m-list" id="mAppList">'+rows+'</div><p class="m-empty" id="mEmpty" style="display:none">No app matches your search.</p></div>';
+}
+function mobileToggleSection(btn){
+  var body=btn.nextElementSibling; if(!body) return;
+  var collapsed=body.classList.toggle('m-collapsed-body');
+  btn.setAttribute('aria-expanded', collapsed?'false':'true');
+  var lab=btn.querySelector('.m-toggle-state'); if(lab) lab.textContent=collapsed?'Show':'Hide';
+}
+function mobileEnhanceAppView(){
+  var view=document.getElementById('view'); if(!view) return;
+  var app=appById(S.route);
+  if(!view.querySelector('.mobile-backbar')){
+    var bar=document.createElement('div'); bar.className='mobile-backbar';
+    bar.innerHTML='<button type="button" onclick="mobileGoHome(false)">‹ Apps</button><b>'+esc(app.name)+'</b>';
+    view.insertBefore(bar, view.firstChild);
+  }
+  /* Hide desktop-only pop-out controls inside the workspace head */
+  view.querySelectorAll('button').forEach(function(b){ if(/pop out/i.test(b.textContent||'')) b.style.display='none'; });
+  /* Rail + inspector become collapsible sections below the work area */
+  ['.rail','.insp'].forEach(function(sel){
+    var el=view.querySelector(sel); if(!el || el.querySelector('.m-toggle')) return;
+    var label=sel==='.rail'?'Sections':'Details & inspector';
+    var btn=document.createElement('button'); btn.type='button'; btn.className='m-toggle'; btn.setAttribute('aria-expanded','true');
+    btn.innerHTML='<span>'+label+'</span><span class="m-toggle-state">Hide</span>';
+    btn.addEventListener('click',function(){ mobileToggleSection(btn); });
+    var wrap=document.createElement('div'); wrap.className='m-collapsible';
+    while(el.firstChild) wrap.appendChild(el.firstChild);
+    el.appendChild(btn); el.appendChild(wrap);
+    btn._target=wrap;
+    /* rewire toggle to wrap (nextElementSibling is the wrap) */
+  });
+}
+/* No pop-outs / multi-window on mobile */
+var _popOutAppM = (typeof popOutApp==='function')?popOutApp:null;
+if(_popOutAppM){ popOutApp=function(id){ if(document.body.classList.contains('is-mobile')){ openApp(id); return; } return _popOutAppM(id); }; }
+/* Wrap render: mobile home replaces the studio shell; apps get the back bar */
+var _renderMobileBase = render;
+render = function(){
+  _renderMobileBase();
+  if(!document.body.classList.contains('is-mobile')) return;
+  var view=document.getElementById('view'); if(!view) return;
+  var panel=document.getElementById('appsPanel'); if(panel) panel.hidden=true;
+  if(S.route==='studio'){ view.innerHTML=mobileHomeHTML(); }
+  else { mobileEnhanceAppView(); }
+  if(typeof refitViewports==='function') setTimeout(refitViewports,60);
+};
+/* Live switching if the device rotates / window resizes across the breakpoint */
+function pf3dOnViewportChange(){ var was=document.body.classList.contains('is-mobile'); var now=pf3dApplyMobileClass(); if(was!==now) render(); }
+if(PF3D_MQ){ if(PF3D_MQ.addEventListener) PF3D_MQ.addEventListener('change',pf3dOnViewportChange); else if(PF3D_MQ.addListener) PF3D_MQ.addListener(pf3dOnViewportChange); }
+window.addEventListener('resize',pf3dOnViewportChange);
+window.addEventListener('orientationchange',function(){ setTimeout(pf3dOnViewportChange,80); });
+pf3dApplyMobileClass();
+render();
+</script>
+<style id="pf3d-touch-css">
+/* ===== Touch controls (mobile only — every rule scoped to body.is-mobile) ===== */
+body.is-mobile{touch-action:manipulation;overscroll-behavior:none}
+body.is-mobile button,body.is-mobile a,body.is-mobile input,body.is-mobile select,body.is-mobile label{touch-action:manipulation}
+body.is-mobile .vp canvas,body.is-mobile canvas.paintcv,body.is-mobile .sketchwrap svg,body.is-mobile .m-row.m-dragging{touch-action:none!important}
+body.is-mobile .vp,body.is-mobile .sketchwrap,body.is-mobile canvas.paintcv{overscroll-behavior:none}
+/* long-press feedback + drag */
+body.is-mobile .m-row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+body.is-mobile .m-row.m-lp{background:rgba(255,122,26,.16);border-color:var(--pap);transform:scale(.99)}
+body.is-mobile .m-row.m-dragging{z-index:30;box-shadow:0 14px 30px rgba(0,0,0,.55);border-color:var(--pap);opacity:.96}
+/* bottom sheet (long-press menus, canvas context actions, account dropdown) */
+#mSheet{display:none}
+body.is-mobile #mSheet{display:block;position:fixed;inset:0;z-index:500}
+body.is-mobile #mSheet[hidden]{display:none}
+body.is-mobile #mSheet .m-scrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+body.is-mobile #mSheet .m-panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px));max-height:78vh;overflow:auto}
+body.is-mobile #mSheet .m-panel h3{font-size:15px;margin:4px 4px 10px}
+body.is-mobile #mSheet .m-act{display:flex;align-items:center;width:100%;min-height:52px;padding:12px 14px;margin-bottom:8px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;font-size:15px;text-align:left;color:var(--ink)}
+body.is-mobile #mSheet .m-act:active{border-color:var(--pap)}
+body.is-mobile #acctMenu{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto;min-width:0;border-radius:14px;padding:8px;z-index:480}
+body.is-mobile #acctMenu button{min-height:52px;font-size:15px;padding:12px;border-radius:9px}
+/* viewcube becomes a tappable chip row on mobile (tap equivalent, not hover) */
+body.is-mobile .viewcube{display:flex;position:absolute;top:auto;bottom:34px;right:8px;left:8px;flex-direction:row;align-items:center;gap:6px;overflow-x:auto;padding:6px 8px}
+body.is-mobile .viewcube .vc-t{display:none}
+body.is-mobile .viewcube .row{flex-wrap:nowrap;gap:6px}
+body.is-mobile .viewcube button{min-height:44px;padding:8px 14px;font-size:13px}
+/* big slider thumbs + steppers */
+body.is-mobile input[type=range]{height:36px;min-height:36px;-webkit-appearance:none;appearance:none;background:transparent;touch-action:manipulation}
+body.is-mobile input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--panel3);border-radius:3px}
+body.is-mobile input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;background:var(--pap);border:2px solid #16100a;margin-top:-12px}
+body.is-mobile input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--pap);border:2px solid #16100a}
+body.is-mobile input[type=range]::-moz-range-track{height:6px;background:var(--panel3);border-radius:3px}
+body.is-mobile .m-stepper{display:inline-flex;align-items:stretch;gap:6px;width:100%}
+body.is-mobile .m-stepper>input[type=range]{flex:1;min-width:0}
+body.is-mobile .m-step-btn{flex:0 0 48px;min-width:48px;min-height:44px;font-size:20px;font-weight:800;border-radius:9px;padding:0}
+body.is-mobile .m-numstep{display:inline-flex;gap:6px;align-items:stretch}
+body.is-mobile .m-numstep>input{flex:1;min-width:0}
+/* injected touch toolbars (paint / sketch) */
+body.is-mobile .m-toolbars{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+body.is-mobile .m-tbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--pap);border-radius:11px;padding:9px 10px}
+body.is-mobile .m-tbar b{font-size:13px}
+body.is-mobile .m-tbar input[type=range]{flex:1;min-width:110px}
+body.is-mobile .m-tbar button{min-height:48px;padding:10px 16px;font-size:14px;font-weight:700}
+body.is-mobile .m-tbar button.on{background:var(--pap);color:#16100a;border-color:var(--pap)}
+body.is-mobile .sketchwrap{touch-action:none}
+body.is-mobile .sketchwrap .m-stroke{pointer-events:none}
+/* work area is the biggest thing on screen; panels never eat its width */
+body.is-mobile .center{padding:10px}
+body.is-mobile .vp[data-vp]{height:58vh!important;min-height:330px}
+body.is-mobile .cad{min-height:72vh}
+body.is-mobile .cad-vp{flex:1;min-height:52vh}
+body.is-mobile .sketchwrap{min-height:54vh}
+body.is-mobile .sketchwrap svg{min-height:54vh}
+body.is-mobile .ws-head{padding:8px 10px}
+body.is-mobile .ws-head h1{font-size:15px}
+body.is-mobile .bottom{font-size:11.5px}
+/* quick-launch tile grid on the mobile home */
+body.is-mobile .m-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}
+body.is-mobile .m-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-height:92px;padding:8px 4px 7px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+body.is-mobile .m-tile img{width:52px;height:52px;object-fit:contain;border-radius:9px;display:block;pointer-events:none}
+body.is-mobile .m-tile .ic{color:var(--pap);display:flex;pointer-events:none}
+body.is-mobile .m-tile .ic svg{width:30px;height:30px}
+body.is-mobile .m-tile span{font-size:10.5px;line-height:1.15;text-align:center;color:var(--ink2);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;pointer-events:none}
+body.is-mobile .m-tile.m-lp{background:rgba(255,122,26,.16);border-color:var(--pap);transform:scale(.97)}
+body.is-mobile .m-tile.m-dragging{z-index:30;box-shadow:0 14px 30px rgba(0,0,0,.55);border-color:var(--pap);opacity:.96}
+body.is-mobile .m-sect{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 0 8px;display:flex;align-items:center;gap:10px}
+body.is-mobile .m-sect:after{content:"";flex:1;height:1px;background:var(--line)}
+body.is-mobile .m-sect small{text-transform:none;letter-spacing:0;font-size:11px}
+/* sign-in / account card + bottom-sheet modal form on mobile */
+body.is-mobile .m-acct{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 4px}
+body.is-mobile .m-acct .m-txt{flex:1;min-width:0}
+body.is-mobile .m-acct b{display:block;font-size:14.5px}
+body.is-mobile .m-acct span{display:block;font-size:12.5px;color:var(--mut)}
+body.is-mobile .m-acct button{min-height:48px;padding:10px 16px;font-weight:700;flex:none}
+body.is-mobile .modal{top:auto!important;bottom:0;left:0!important;right:0;transform:none!important;width:100%!important;max-width:100%;max-height:92vh;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+body.is-mobile .modal input,body.is-mobile .modal select{min-height:48px;font-size:16px}
+body.is-mobile .modal button{min-height:48px;padding:10px 16px;font-size:14px}
+</style>
+<script>
+"use strict";
+/* ================= Touch controls layer (mobile mode only) =================
+   Runs only when body.is-mobile is set by the detection above; on desktop
+   every function below is a no-op and desktop mouse controls are untouched.
+   - Tap = primary action (native click, >=44px targets from the mobile CSS)
+   - Long-press (~500ms, highlighted) = right-click equivalent
+   - App list reorder = long-press + Pointer Events drag, with Move up/down
+     in the long-press sheet as the precise fallback. Order is written to
+     QUICK_IDS and saved via saveDockOrder() — the same profile keys as
+     desktop (pf3d-profile-v1 / pf3d-dock-order).
+   - 3D viewports: OrbitControls already maps ONE finger -> rotate,
+     TWO fingers -> dolly+pan; we pin that mapping, enable pan/zoom and
+     force touch-action:none on the canvas so a swipe orbits, never scrolls.
+   - Paint canvases already use Pointer Events; we add an undo snapshot
+     stack, a finger-sized brush control and a clear Undo button.
+   - Sketch: finger drawing layer on the sketch SVG (snap-to-grid guides +
+     prominent Undo), without stealing taps on dimension callouts. */
+function mIsMobile(){ return document.body.classList.contains('is-mobile'); }
+/* ---------- bottom sheet ---------- */
+function mSheetEnsure(){
+  var s=document.getElementById('mSheet');
+  if(!s){ s=document.createElement('div'); s.id='mSheet'; s.hidden=true;
+    s.innerHTML='<div class="m-scrim"></div><div class="m-panel" role="dialog" aria-modal="true"><h3 id="mSheetTitle"></h3><div id="mSheetActs"></div><button type="button" class="m-act" id="mSheetCancel" style="justify-content:center;color:var(--mut)">Cancel</button></div>';
+    document.body.appendChild(s);
+    s.querySelector('.m-scrim').addEventListener('click',mSheetClose);
+    s.querySelector('#mSheetCancel').addEventListener('click',mSheetClose);
+  }
+  return s;
+}
+function mSheetOpen(title, actions){
+  if(!mIsMobile()) return;
+  var s=mSheetEnsure(); document.getElementById('mSheetTitle').textContent=title;
+  var box=document.getElementById('mSheetActs'); box.innerHTML='';
+  actions.forEach(function(a){ var b=document.createElement('button'); b.type='button'; b.className='m-act'; b.textContent=a.label;
+    b.addEventListener('click',function(){ mSheetClose(); a.fn&&a.fn(); }); box.appendChild(b); });
+  s.hidden=false; if(navigator.vibrate) try{navigator.vibrate(12);}catch(e){}
+}
+function mSheetClose(){ var s=document.getElementById('mSheet'); if(s) s.hidden=true; }
+/* ---------- app list: long-press menu + long-press drag reorder ---------- */
+var mSuppressRowClick=false;
+function mMoveApp(id, dir){
+  if(typeof QUICK_IDS==='undefined') return;
+  var i=QUICK_IDS.indexOf(id); if(i<0) return;
+  var j=i+dir; if(j<0||j>=QUICK_IDS.length) return;
+  var t=QUICK_IDS[i]; QUICK_IDS[i]=QUICK_IDS[j]; QUICK_IDS[j]=t;
+  if(typeof saveDockOrder==='function') saveDockOrder();
+  if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','App moved '+(dir<0?'up':'down')+' in the mobile list — order saved to your profile');
+  render();
+}
+function mCommitDomOrder(){
+  var rows=[].slice.call(document.querySelectorAll('#mAppList .m-row'));
+  if(!rows.length||typeof QUICK_IDS==='undefined') return;
+  var dom=rows.map(function(r){return r.dataset.app;});
+  var merged=dom.slice();
+  QUICK_IDS.forEach(function(id){ if(merged.indexOf(id)<0) merged.push(id); });
+  if(merged.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=merged; if(typeof saveDockOrder==='function') saveDockOrder(); if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','App list reordered by drag — order saved to your profile'); }
+}
+function mBindAppRows(){
+  var list=document.getElementById('mAppList'); if(!list||list.dataset.mBound) return; list.dataset.mBound='1';
+  list.addEventListener('click',function(e){ if(mSuppressRowClick){ e.preventDefault(); e.stopPropagation(); mSuppressRowClick=false; } },true);
+  list.querySelectorAll('.m-row').forEach(function(row){
+    var pid=null, sx=0, sy=0, timer=null, active=false, moved=false, rowH=72;
+    row.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+    row.addEventListener('pointerdown',function(e){
+      if(e.button!==undefined&&e.button!==0&&e.pointerType==='mouse') return;
+      pid=e.pointerId; sx=e.clientX; sy=e.clientY; active=false; moved=false; rowH=row.offsetHeight+8;
+      timer=setTimeout(function(){
+        active=true; row.classList.add('m-lp'); if(navigator.vibrate) try{navigator.vibrate(18);}catch(err){}
+      },500);
+    });
+    row.addEventListener('pointermove',function(e){
+      if(pid===null||e.pointerId!==pid) return;
+      var dy=e.clientY-sy, dx=e.clientX-sx;
+      if(!active){ if(Math.abs(dy)>10||Math.abs(dx)>10){ clearTimeout(timer); timer=null; } return; }
+      if(e.cancelable) e.preventDefault();
+      row.classList.add('m-dragging'); row.style.transform='translateY('+dy+'px)'; moved=true;
+      /* live swap when the dragged row crosses a sibling midpoint */
+      var sibs=[].slice.call(list.querySelectorAll('.m-row'));
+      var idx=sibs.indexOf(row);
+      if(dy>rowH/2&&idx<sibs.length-1){ list.insertBefore(sibs[idx+1],row); sy+=rowH; row.style.transform='translateY('+(e.clientY-sy)+'px)'; }
+      else if(dy<-rowH/2&&idx>0){ list.insertBefore(row,sibs[idx-1]); sy-=rowH; row.style.transform='translateY('+(e.clientY-sy)+'px)'; }
+    });
+    function end(e){
+      if(pid===null) return; clearTimeout(timer); timer=null;
+      var wasActive=active, wasMoved=moved; pid=null; active=false; moved=false;
+      row.classList.remove('m-lp'); row.classList.remove('m-dragging'); row.style.transform='';
+      if(wasActive){ mSuppressRowClick=true; setTimeout(function(){mSuppressRowClick=false;},350);
+        if(wasMoved){ mCommitDomOrder(); render(); }
+        else { var id=row.dataset.app, a=appById(id);
+          mSheetOpen(a.name,[{label:'Open',fn:function(){ openApp(id); }},{label:'Move up',fn:function(){ mMoveApp(id,-1); }},{label:'Move down',fn:function(){ mMoveApp(id,1); }}]);
+        }
+      }
+    }
+    row.addEventListener('pointerup',end); row.addEventListener('pointercancel',end);
+  });
+}
+/* ---------- 3D viewports: touch orbit / pinch zoom / two-finger pan ---------- */
+function mSetupViewports(){
+  if(typeof liveViewports==='undefined') return;
+  liveViewports.forEach(function(vp){
+    try{
+      var c=vp.controls, dom=vp.renderer.domElement;
+      dom.style.touchAction='none'; dom.style.overscrollBehavior='none';
+      if(window.THREE&&THREE.TOUCH){ c.touches={ONE:THREE.TOUCH.ROTATE,TWO:THREE.TOUCH.DOLLY_PAN}; }
+      c.enableRotate=true; c.enableZoom=true; c.enablePan=true; c.enabled=true;
+      if(!dom.dataset.mLpBound){ dom.dataset.mLpBound='1';
+        var pid=null,sx=0,sy=0,timer=null,fired=false;
+        dom.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+        dom.addEventListener('pointerdown',function(e){ pid=e.pointerId; sx=e.clientX; sy=e.clientY; fired=false;
+          timer=setTimeout(function(){ fired=true; mCanvasContext(dom); },550); });
+        dom.addEventListener('pointermove',function(e){ if(Math.abs(e.clientX-sx)>10||Math.abs(e.clientY-sy)>10){ clearTimeout(timer); } });
+        function up(){ clearTimeout(timer); pid=null; }
+        dom.addEventListener('pointerup',up); dom.addEventListener('pointercancel',up);
+      }
+    }catch(e){}
+  });
+}
+function mCanvasContext(dom){
+  var host=dom.closest?dom.closest('.vp'):null;
+  var acts=[];
+  if(host){ host.querySelectorAll('.vptools button,.viewcube button').forEach(function(b){
+    if(b.offsetParent===null&&!b.closest('.viewcube')) return;
+    acts.push({label:(b.textContent||'View').trim(), fn:(function(btn){ return function(){ btn.click(); }; })(b)});
+  }); }
+  acts.push({label:'Reset view (fit)',fn:function(){ if(typeof refitViewports==='function') refitViewports(); if(typeof toast==='function') toast('View refitted to the screen.'); }});
+  mSheetOpen('Model — touch actions',acts);
+}
+/* ---------- paint tool: undo stack + finger brush bar ---------- */
+var mPaintUndoStack=[];
+function mPaintSnapshot(){ try{ mPaintUndoStack.push(JSON.stringify((typeof PRT!=='undefined'&&PRT.zones)||[])); if(mPaintUndoStack.length>30) mPaintUndoStack.shift(); }catch(e){} }
+function mPaintUndo(){
+  if(!mPaintUndoStack.length){ if(typeof toast==='function') toast('Nothing to undo yet.'); return; }
+  try{ PRT.zones=JSON.parse(mPaintUndoStack.pop()); PRT.zonesVer=(PRT.zonesVer||0)+1; if(PRT.paint.zone>=PRT.zones.length) PRT.paint.zone=Math.max(0,PRT.zones.length-1); }catch(e){}
+  if(typeof drawInf==='function') drawInf(); render();
+}
+function mSetupPaint(){
+  var plan=document.getElementById('infPlan'); if(!plan) return;
+  [plan,document.getElementById('infSec')].forEach(function(c){ if(!c||c.dataset.mUndoBound) return; c.dataset.mUndoBound='1';
+    c.addEventListener('pointerdown',function(){ mPaintSnapshot(); },true);
+    c.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+  });
+  var card=plan.closest?plan.closest('.card'):null; if(!card||document.getElementById('mPaintBar')) return;
+  var bar=document.createElement('div'); bar.className='m-toolbars'; bar.id='mPaintBar';
+  bar.innerHTML='<div class="m-tbar"><b>Brush</b><button type="button" data-b="-4" aria-label="Smaller brush">−</button><input type="range" min="4" max="40" step="1" value="'+PRT.paint.brush+'" aria-label="Brush size"><button type="button" data-b="4" aria-label="Bigger brush">+</button><span class="mono" id="mBrushVal">'+PRT.paint.brush+' mm</span><button type="button" id="mPaintUndoBtn">↩ Undo</button><button type="button" id="mPaintClearBtn">Clear</button></div>';
+  card.parentNode.insertBefore(bar,card);
+  var rng=bar.querySelector('input[type=range]');
+  function setBrush(v){ v=Math.max(4,Math.min(40,Number(v)||12)); PRT.paint.brush=v; rng.value=v; document.getElementById('mBrushVal').textContent=v+' mm'; if(typeof drawInf==='function') drawInf(); }
+  rng.addEventListener('input',function(){ setBrush(this.value); });
+  bar.querySelectorAll('button[data-b]').forEach(function(b){ b.addEventListener('click',function(){ setBrush(PRT.paint.brush+Number(b.dataset.b)); }); });
+  bar.querySelector('#mPaintUndoBtn').addEventListener('click',mPaintUndo);
+  bar.querySelector('#mPaintClearBtn').addEventListener('click',function(){ mPaintSnapshot(); if(typeof infClearPaint==='function') infClearPaint(); });
+}
+/* ---------- sketch editor: finger drawing with snap guides + undo ---------- */
+var mSketchStrokes=[], mSketchDraw=true;
+function mSetupSketch(){
+  var wrap=document.querySelector('.sketchwrap'); if(!wrap||document.getElementById('mSketchBar')) return;
+  var svg=wrap.querySelector('svg'); if(!svg) return;
+  var bar=document.createElement('div'); bar.className='m-toolbars'; bar.id='mSketchBar'; bar.style.margin='10px 10px 0';
+  bar.innerHTML='<div class="m-tbar"><b>Sketch</b><button type="button" id="mSkDrawBtn" class="on">✎ Draw: on</button><button type="button" id="mSkUndoBtn">↩ Undo stroke</button><button type="button" id="mSkClearBtn">Clear</button><span class="small mut">Finger draws · snaps to grid · tap a dimension to edit it</span></div>';
+  wrap.parentNode.insertBefore(bar,wrap);
+  bar.querySelector('#mSkDrawBtn').addEventListener('click',function(){ mSketchDraw=!mSketchDraw; this.textContent=mSketchDraw?'✎ Draw: on':'✎ Draw: off'; this.classList.toggle('on',mSketchDraw); });
+  bar.querySelector('#mSkUndoBtn').addEventListener('click',function(){ var s=mSketchStrokes.pop(); if(s&&s.parentNode) s.parentNode.removeChild(s); if(typeof undoAct==='function'&&!s) undoAct(); });
+  bar.querySelector('#mSkClearBtn').addEventListener('click',function(){ mSketchStrokes.forEach(function(s){ if(s.parentNode) s.parentNode.removeChild(s); }); mSketchStrokes=[]; });
+  var drawing=null, guideX=null, guideY=null;
+  function toSVG(e){ var pt=svg.createSVGPoint(); pt.x=e.clientX; pt.y=e.clientY; var m=svg.getScreenCTM(); if(!m) return null; var p=pt.matrixTransform(m.inverse()); p.x=Math.round(p.x/5)*5; p.y=Math.round(p.y/5)*5; return p; }
+  svg.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+  svg.addEventListener('pointerdown',function(e){
+    if(!mSketchDraw) return;
+    if(e.target&&e.target.closest&&e.target.closest('.skdim')) return;
+    var p=toSVG(e); if(!p) return;
+    if(e.cancelable) e.preventDefault(); try{ svg.setPointerCapture(e.pointerId); }catch(err){}
+    var NS='http://www.w3.org/2000/svg';
+    drawing=document.createElementNS(NS,'polyline'); drawing.setAttribute('class','m-stroke'); drawing.setAttribute('fill','none'); drawing.setAttribute('stroke','#ff7a1a'); drawing.setAttribute('stroke-width','2.4'); drawing.setAttribute('points',p.x+','+p.y);
+    svg.appendChild(drawing); mSketchStrokes.push(drawing);
+    guideX=document.createElementNS(NS,'line'); guideX.setAttribute('stroke','#ffb03a'); guideX.setAttribute('stroke-dasharray','5 5'); guideX.setAttribute('opacity','.55'); svg.appendChild(guideX);
+    guideY=document.createElementNS(NS,'line'); guideY.setAttribute('stroke','#ffb03a'); guideY.setAttribute('stroke-dasharray','5 5'); guideY.setAttribute('opacity','.55'); svg.appendChild(guideY);
+    drawing._pts=[[p.x,p.y]];
+  });
+  svg.addEventListener('pointermove',function(e){
+    if(!drawing) return; var p=toSVG(e); if(!p) return;
+    var last=drawing._pts[drawing._pts.length-1]; if(last&&(Math.abs(last[0]-p.x)+Math.abs(last[1]-p.y))<5) return;
+    drawing._pts.push([p.x,p.y]); drawing.setAttribute('points',drawing._pts.map(function(q){return q[0]+','+q[1];}).join(' '));
+    var vb=svg.viewBox.baseVal;
+    if(guideX){ guideX.setAttribute('x1',p.x); guideX.setAttribute('x2',p.x); guideX.setAttribute('y1',vb.y); guideX.setAttribute('y2',vb.y+vb.height); }
+    if(guideY){ guideY.setAttribute('y1',p.y); guideY.setAttribute('y2',p.y); guideY.setAttribute('x1',vb.x); guideY.setAttribute('x2',vb.x+vb.width); }
+  });
+  function endStroke(){ if(guideX&&guideX.parentNode) guideX.parentNode.removeChild(guideX); if(guideY&&guideY.parentNode) guideY.parentNode.removeChild(guideY); guideX=guideY=null; drawing=null; }
+  svg.addEventListener('pointerup',endStroke); svg.addEventListener('pointercancel',endStroke);
+}
+/* ---------- sliders & numbers: large thumbs (CSS) + steppers ---------- */
+function mStepRange(rng, dir){
+  var step=parseFloat(rng.step)||1, min=(rng.min===''?-Infinity:parseFloat(rng.min)), max=(rng.max===''?Infinity:parseFloat(rng.max));
+  var v=(parseFloat(rng.value)||0)+dir*step; v=Math.max(min,Math.min(max,v));
+  var dec=(String(rng.step).split('.')[1]||'').length; rng.value=dec?v.toFixed(dec):v;
+  rng.dispatchEvent(new Event('input',{bubbles:true})); rng.dispatchEvent(new Event('change',{bubbles:true}));
+}
+function mSetupSteppers(){
+  document.querySelectorAll('#view input[type=range]').forEach(function(rng){
+    if(rng.dataset.mStepper||rng.closest('.m-tbar')) return; rng.dataset.mStepper='1';
+    var wrap=document.createElement('span'); wrap.className='m-stepper';
+    var minus=document.createElement('button'); minus.type='button'; minus.className='m-step-btn'; minus.textContent='−'; minus.setAttribute('aria-label','Decrease');
+    var plus=document.createElement('button'); plus.type='button'; plus.className='m-step-btn'; plus.textContent='+'; plus.setAttribute('aria-label','Increase');
+    rng.parentNode.insertBefore(wrap,rng); wrap.appendChild(minus); wrap.appendChild(rng); wrap.appendChild(plus);
+    minus.addEventListener('click',function(){ mStepRange(rng,-1); });
+    plus.addEventListener('click',function(){ mStepRange(rng,1); });
+  });
+  document.querySelectorAll('#view .pmin input[type=number]').forEach(function(inp){
+    if(inp.dataset.mStepper) return; inp.dataset.mStepper='1';
+    var wrap=document.createElement('span'); wrap.className='m-numstep';
+    var minus=document.createElement('button'); minus.type='button'; minus.className='m-step-btn'; minus.textContent='−'; minus.setAttribute('aria-label','Decrease value');
+    var plus=document.createElement('button'); plus.type='button'; plus.className='m-step-btn'; plus.textContent='+'; plus.setAttribute('aria-label','Increase value');
+    inp.parentNode.insertBefore(wrap,inp); wrap.appendChild(minus); wrap.appendChild(inp); wrap.appendChild(plus);
+    function stepNum(dir){ var st=parseFloat(inp.step)||1; var v=(parseFloat(inp.value)||0)+dir*st; var dec=(String(inp.step).split('.')[1]||'').length; inp.value=dec?v.toFixed(dec):v; inp.dispatchEvent(new Event('input',{bubbles:true})); inp.dispatchEvent(new Event('change',{bubbles:true})); }
+    minus.addEventListener('click',function(){ stepNum(-1); });
+    plus.addEventListener('click',function(){ stepNum(1); });
+  });
+}
+/* ---------- quick-launch tiles: long-press drag reorder + menu ---------- */
+var mSuppressTileClick=false;
+function mCommitTileOrder(){
+  var tiles=[].slice.call(document.querySelectorAll('#mTileGrid .m-tile'));
+  if(!tiles.length||typeof QUICK_IDS==='undefined') return;
+  var dom=tiles.map(function(t){return t.dataset.app;});
+  QUICK_IDS.forEach(function(id){ if(dom.indexOf(id)<0) dom.push(id); });
+  if(dom.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=dom; if(typeof saveDockOrder==='function') saveDockOrder(); if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','Quick launch tiles reordered by drag — saved to your profile (pf3d-profile-v1)'); }
+}
+function mBindTiles(){
+  var grid=document.getElementById('mTileGrid'); if(!grid||grid.dataset.mBound) return; grid.dataset.mBound='1';
+  grid.addEventListener('click',function(e){ if(mSuppressTileClick){ e.preventDefault(); e.stopPropagation(); mSuppressTileClick=false; } },true);
+  grid.querySelectorAll('.m-tile').forEach(function(tile){
+    var pid=null, sx=0, sy=0, timer=null, active=false, moved=false;
+    tile.addEventListener('contextmenu',function(e){ e.preventDefault(); });
+    tile.addEventListener('pointerdown',function(e){
+      if(e.button!==undefined&&e.button!==0&&e.pointerType==='mouse') return;
+      pid=e.pointerId; sx=e.clientX; sy=e.clientY; active=false; moved=false;
+      timer=setTimeout(function(){ active=true; tile.classList.add('m-lp'); if(navigator.vibrate) try{navigator.vibrate(18);}catch(err){} },500);
+    });
+    tile.addEventListener('pointermove',function(e){
+      if(pid===null||e.pointerId!==pid) return;
+      var dx=e.clientX-sx, dy=e.clientY-sy;
+      if(!active){ if(Math.abs(dx)>10||Math.abs(dy)>10){ clearTimeout(timer); timer=null; } return; }
+      if(e.cancelable) e.preventDefault();
+      tile.classList.add('m-dragging'); tile.style.transform='translate('+dx+'px,'+dy+'px)'; moved=true;
+      /* live swap: find the tile whose centre is nearest the pointer and insert before/after it */
+      var tiles=[].slice.call(grid.querySelectorAll('.m-tile')).filter(function(t){ return t!==tile; });
+      var best=null, bestD=1e9;
+      tiles.forEach(function(t){ var r=t.getBoundingClientRect(); var cx=r.left+r.width/2, cy=r.top+r.height/2; var d=(cx-e.clientX)*(cx-e.clientX)+(cy-e.clientY)*(cy-e.clientY); if(d<bestD){ bestD=d; best={t:t, cx:cx, cy:cy, r:r}; } });
+      if(best){ var idx=[].slice.call(grid.querySelectorAll('.m-tile')).indexOf(best.t);
+        var rowY=Math.round(best.cy/10);
+        var before = (Math.round(e.clientY/10)<rowY) || (Math.abs(e.clientY-best.cy)<best.r.height/2 && e.clientX<best.cx);
+        if(before) grid.insertBefore(tile,best.t); else grid.insertBefore(tile,best.t.nextSibling);
+        var nr=tile.getBoundingClientRect(); sx+= (nr.left+nr.width/2)-(nr.left+nr.width/2); /* keep transform anchored */ tile.style.transform='translate('+dx+'px,'+dy+'px)';
+      }
+    });
+    function end(){
+      if(pid===null) return; clearTimeout(timer); timer=null;
+      var wasActive=active, wasMoved=moved; pid=null; active=false; moved=false;
+      tile.classList.remove('m-lp'); tile.classList.remove('m-dragging'); tile.style.transform='';
+      if(wasActive){ mSuppressTileClick=true; setTimeout(function(){mSuppressTileClick=false;},350);
+        if(wasMoved){ mCommitTileOrder(); render(); }
+        else { var id=tile.dataset.app, a=appById(id);
+          mSheetOpen(a.name,[{label:'Open',fn:function(){ openApp(id); }},{label:'Move up',fn:function(){ mMoveApp(id,-1); }},{label:'Move down',fn:function(){ mMoveApp(id,1); }}]);
+        }
+      }
+    }
+    tile.addEventListener('pointerup',end); tile.addEventListener('pointercancel',end);
+  });
+}
+/* ---------- keyboard: keep the active field visible above the keyboard ---------- */
+document.addEventListener('focusin',function(e){
+  if(!mIsMobile()) return;
+  var t=e.target; if(!t||!t.matches||!t.matches('input,select,textarea')) return;
+  setTimeout(function(){ try{ t.scrollIntoView({block:'center',behavior:'smooth'}); }catch(err){ try{ t.scrollIntoView(); }catch(e2){} } },320);
+});
+if(window.visualViewport){ window.visualViewport.addEventListener('resize',function(){
+  if(!mIsMobile()) return; var t=document.activeElement;
+  if(t&&t.matches&&t.matches('input,select,textarea')){ setTimeout(function(){ try{ t.scrollIntoView({block:'center'}); }catch(e){} },120); }
+}); }
+/* ---------- sign-in state refresh on mobile (owner sign-in / lock) ---------- */
+if(typeof ownerCheck==='function'){ var _ownerCheckM=ownerCheck; ownerCheck=function(){ _ownerCheckM(); if(mIsMobile()&&S.owner) render(); }; }
+if(typeof ownerOut==='function'){ var _ownerOutM=ownerOut; ownerOut=function(){ _ownerOutM(); if(mIsMobile()) render(); }; }
+/* ---------- run all touch enhancements after each mobile render ---------- */
+var _renderTouchBase = render;
+render = function(){
+  _renderTouchBase();
+  if(!mIsMobile()) return;
+  mSheetEnsure();
+  if(S.route==='studio'){ mBindAppRows(); mBindTiles(); }
+  else { mSetupViewports(); mSetupPaint(); mSetupSketch(); mSetupSteppers(); }
+};
+if(mIsMobile()) render();
 </script>
 </body>
 </html>
