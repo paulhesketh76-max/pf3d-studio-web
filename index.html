@@ -8,6 +8,9 @@
 <title>PF3D Studio</title>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
 <style>
 :root{
   --bg:#0b0c0e; --bg2:#101215; --panel:#15171b; --panel2:#1b1e23; --panel3:#22262c;
@@ -31,6 +34,9 @@ button.primary:hover{background:var(--pap2)}
 button.ghost{background:transparent;border-color:var(--line)}
 button.small{padding:2px 9px;font-size:12px;min-height:1.7rem}
 button:disabled{opacity:.45;cursor:not-allowed}
+.gbtn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:48px;padding:10px 16px;background:#fff;color:#1f1f1f;border:1px solid #dadce0;border-radius:8px;font-size:14.5px;font-weight:600;cursor:pointer}
+.gbtn:hover{background:#f1f3f4;border-color:#dadce0;color:#1f1f1f}
+.gbtn svg{flex:none;display:block}
 input,select,textarea{background:var(--bg2);color:var(--ink);border:1px solid var(--line2);border-radius:6px;padding:5px 9px;font-family:inherit;font-size:13px}
 input:focus,select:focus,button:focus-visible,a:focus-visible{outline:2px solid var(--pap);outline-offset:1px}
 input[type=range]{accent-color:var(--pap);padding:0}
@@ -725,8 +731,8 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> boss diameter 36 → 33 mm saves 6.1 g with safety factor still ≥ 2.4 at 250 N.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Boss diameter set to 33 mm in Design\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v2.9 — PF3DControl is now the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it.</p><p class="small mut">All processing is local in this browser. Files you open are never uploaded. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
-function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl here is a local model behind an owner access check — no real authentication or licensing service yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v3.1 — PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. Model files you open are processed locally and never uploaded; only your profile (name, email, tile order) syncs to your account when you sign in. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 
@@ -738,18 +744,25 @@ function buildAccount(){
     '<button onclick="openApp(\'vault\')">My releases (PFVault)</button>',
     '<div class="sep"></div>'
   ];
-  if(S.owner){ items.push('<button onclick="openApp(\'control\')"><span><b style="color:var(--amb)">PF3DControl</b> — owner console</span><span class="kbd">owner</span></button>'); items.push('<button onclick="ownerOut()">Lock owner console</button>'); }
-  else { items.push('<button onclick="ownerGate()">Owner sign-in (Paul only)</button>'); }
+  if(S.owner){ items.push('<button onclick="openApp(\'control\')"><span><b style="color:var(--amb)">PF3DControl</b> — owner console</span><span class="kbd">owner</span></button>'); items.push('<button onclick="ownerOut()">Sign out &amp; lock owner console</button>'); }
+  else if(typeof FB!=='undefined' && FB.user){ items.push('<button onclick="ownerGate()"><span>Signed in as '+esc(FB.user.email)+'</span><span class="kbd">not owner</span></button>'); items.push('<button onclick="ownerOut()">Sign out</button>'); }
+  else { items.push('<button onclick="ownerGate()">Owner sign-in with Google (Paul only)</button>'); }
   m.innerHTML = items.join('');
   document.getElementById('acctBtn').textContent = S.owner ? '★' : 'P';
 }
 document.getElementById('acctBtn').addEventListener('click',function(e){ e.stopPropagation(); var m=document.getElementById('acctMenu'); m.style.display = m.style.display==='block'?'none':'block'; });
 function ownerGate(){ document.getElementById('acctMenu').style.display='none';
-  modal('<h2>PF3DControl — owner access check</h2><p class="small mut">PF3DControl is Paul\'s private admin console (accounts, licences, tokens, seats, security, audit). It is not part of the customer suite and never appears in the Apps launcher or Quick Select. Customer account self-service lives in <b>My account</b>, inside PF3DStudio.</p><div class="field"><label>Owner email</label><input id="ogEmail" type="email" placeholder="owner email"></div><div class="field"><label>Owner key</label><input id="ogKey" type="password" placeholder="owner key"></div><p class="tiny mut">Local demo model — no real authentication service is connected. Demo owner key: <span class="mono">PF3D-OWNER</span> (shown only because this build has no identity backend yet; a production build verifies against PF3DControl\'s identity service).</p><div id="ogErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ownerCheck()">Unlock owner console</button></div>'); }
-function ownerCheck(){ var em=document.getElementById('ogEmail').value.trim().toLowerCase(), k=document.getElementById('ogKey').value;
-  if(em==='paulhesketh76@gmail.com' && k==='PF3D-OWNER'){ S.owner=true; S.role='owner'; S.audit.unshift({t:nowT(), who:em, what:'Owner console unlocked (access check passed)'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in','Owner console unlocked (access check passed)', em); buildAccount(); closeModal(); logEvent('EntitlementChanged','Owner session started'); toast('Owner console unlocked. PF3DControl is available from the account menu.'); }
-  else { document.getElementById('ogErr').textContent='Access denied — email or owner key not recognised. This attempt has been written to the audit log.'; S.audit.unshift({t:nowT(), who:em||'(blank)', what:'FAILED owner access attempt'}); if(typeof ctlAudit==='function') ctlAudit('Security','FAILED owner access attempt — email or owner key not recognised', em||'(blank)'); } }
-function ownerOut(){ S.owner=false; S.role='customer'; S.audit.unshift({t:nowT(), who:'paulhesketh76@gmail.com', what:'Owner console locked'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in','Owner console locked'); buildAccount(); if(S.route==='control') openApp('studio'); else render(); toast('Owner console locked.'); }
+  var fbOk=(typeof FB!=='undefined' && !!FB.auth), u=fbOk?FB.user:null;
+  var statusHtml='';
+  if(u && !FB.isOwner){ statusHtml='<div class="note" style="margin-bottom:12px">You are signed in as <b>'+esc(u.email)+'</b>. That is not the owner account, so <b>PF3DControl stays locked</b> for this sign-in. Sign out and sign in again with the owner Google account to unlock it.</div>'; }
+  else if(fbOk && FB.lastError){ statusHtml='<div class="note" style="margin-bottom:12px"><b>Sign-in did not complete.</b> '+esc(FB.lastError)+'</div>'; }
+  var actionHtml = !fbOk
+    ? '<div class="note">Google sign-in could not start in this browser — the sign-in service did not load, so PF3DControl stays locked here. On the live site (<span class="mono">pf3dstudio.com</span>) sign-in runs normally.</div>'
+    : (u && !FB.isOwner)
+    ? '<div class="row"><button class="primary" onclick="ownerOut()" style="flex:1">Sign out of '+esc(u.email)+'</button></div>'
+    : '<button type="button" class="gbtn" onclick="fbGoogleSignIn()"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span>Sign in with Google</span></button>';
+  modal('<h2>PF3DControl — owner sign-in</h2><p class="small mut">PF3DControl is Paul\'s private admin console (accounts, licences, tokens, seats, security, audit). It is not part of the customer suite and never appears in the Apps launcher or Quick Select. Customer account self-service lives in <b>My account</b>, inside PF3DStudio.</p>'+statusHtml+actionHtml+'<p class="tiny mut" style="margin-top:12px">Only the owner account — <span class="mono">paulhesketh76@gmail.com</span> — unlocks the console. Any other Google account can sign in, but Control stays locked for it. On a phone, sign-in goes through Google and returns here (a redirect — pop-ups get blocked on mobile); on desktop it opens a Google pop-up and falls back to the redirect if the pop-up is blocked.</p><p class="tiny mut">This sign-in is real, and it is only the front door: PF3DControl\'s licence, token and seat records are still a local model in this browser — the server-side entitlement authority, MFA, signed offline licences and atomic token accounting from the production brief are not built yet.</p><div id="ogErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button></div>'); }
+function ownerOut(){ var who=(typeof FB!=='undefined' && FB.user)?FB.user.email:'paulhesketh76@gmail.com'; var wasOwner=S.owner; S.owner=false; S.role='customer'; S.audit.unshift({t:nowT(), who:who, what:wasOwner?'Owner signed out (Google) — console locked':'Signed out (Google)'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in', wasOwner?'Owner signed out (Google) — console locked':'Signed out (Google)', who); if(typeof FB!=='undefined'){ FB.user=null; FB.isOwner=false; if(FB.auth){ try{ FB.auth.signOut().catch(function(){}); }catch(e){} } } buildAccount(); if(S.route==='control') openApp('studio'); else render(); toast(wasOwner?'Signed out. PF3DControl is locked.':'Signed out.'); }
 function openAccount(){ document.getElementById('acctMenu').style.display='none'; openApp('studio'); S.step.studio='account'; render(); }
 
 /* ---------- routing & workspace frame ---------- */
@@ -909,12 +922,12 @@ function viewStudio(){
     var acctLic=[], acctDev=[], acctUse=0, acctBal='—', acctEnt='—';
     if(typeof CTL!=='undefined' && CTL){ var _me=ctlUser('u1'); acctLic=CTL.licences.filter(function(l){ return (l.holderType==='user'&&l.holder==='u1')||(l.holderType==='organisation'&&_me&&l.holder===_me.org); }); acctDev=CTL.devices.filter(function(d){return d.user==='u1';}); acctUse=CTL.tokens.ledger.filter(function(e){return e.user==='u1'&&e.amt<0;}).reduce(function(s,e){return s-e.amt;},0); acctBal=CTL.tokens.balance.toLocaleString(); acctEnt=ctlEntitledCount('u1')+' of '+customerApps().length; }
     center='<h2 style="font-size:19px;margin-bottom:4px">My account</h2><p class="mut" style="margin-top:0">Customer self-service lives here in PF3DStudio — profile, your licences, your devices, your usage. These records are read live from PF3DControl, the suite\u2019s single licensing authority. (Platform-wide account administration is PF3DControl, owner-only.)</p>'+
-    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">'+esc((typeof CTL!=='undefined'&&CTL&&ctlUser('u1'))?ctlUser('u1').name:'Paul Hesketh')+'</dd><dt>Email</dt><dd>paulhesketh76@gmail.com</dd><dt>Plan</dt><dd>PF3D Studio — Full Suite</dd><dt>Role</dt><dd>customer'+(S.owner?' + owner session active':'')+'</dd><dt>Apps entitled</dt><dd>'+acctEnt+'</dd><dt>Tile layout</dt><dd>'+(tileCustom?'Custom — saved in profile':'Default order')+'</dd><dt>Layout saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl></div>'+
+    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">'+esc((typeof CTL!=='undefined'&&CTL&&ctlUser('u1'))?ctlUser('u1').name:'Paul Hesketh')+'</dd><dt>Email</dt><dd>paulhesketh76@gmail.com</dd><dt>Plan</dt><dd>PF3D Studio — Full Suite</dd><dt>Role</dt><dd>customer'+(S.owner?' + owner session active':'')+'</dd>'+((typeof fbProfileRows==='function')?fbProfileRows():'')+'<dt>Apps entitled</dt><dd>'+acctEnt+'</dd><dt>Tile layout</dt><dd>'+(tileCustom?'Custom — saved in profile':'Default order')+'</dd><dt>Layout saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl></div>'+
     '<div class="card"><h3>My licences</h3><table><tbody>'+(acctLic.length?acctLic.map(function(l){ return '<tr><td>'+esc(l.product)+'</td><td>'+(l.status==='Active'?'<span class="ok">Active</span>':'<span class="warn">'+esc(l.status)+'</span>')+'</td><td class="mono">'+esc(l.expires)+'</td></tr>'; }).join(''):'<tr><td class="mut">No licences on record.</td></tr>')+'</tbody></table><p class="tiny mut" style="margin-top:6px">Held in PF3DControl — this page keeps no licence data of its own.</p></div>'+
     '<div class="card"><h3>My devices</h3><table><tbody>'+(acctDev.length?acctDev.map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+(d.status==='Active'?'<span class="ok">Active</span>':'<span class="bad">'+esc(d.status)+'</span>')+'</td></tr>'; }).join(''):'<tr><td class="mut">No devices activated.</td></tr>')+'</tbody></table></div>'+
     '<div class="card"><h3>Usage</h3><dl class="kv"><dt>Tokens used (ledger)</dt><dd>'+acctUse.toLocaleString()+'</dd><dt>Token balance</dt><dd>'+acctBal+'</dd><dt>Projects</dt><dd>'+S.projects.length+'</dd><dt>Event records</dt><dd>'+S.events.length+'</dd></dl><p class="tiny mut">Token figures come from the PF3DControl ledger. Local model — no real account backend is connected in this build.</p></div></div>'+
-    '<div class="card" style="margin-top:12px"><div class="spread"><h3 style="margin:0">Quick launch layout — saved in your profile</h3><span class="chip'+(tileCustom?' st-Tested':'')+'">'+(tileCustom?'Custom order':'Default order')+' · '+tileOrderNow.length+' tiles</span></div><p class="small" style="color:var(--ink2)">Drag tiles in the quick launch dock or the Applications panel to arrange them how you want — the order is written to your profile straight away and restored from your profile every time PF3D Studio opens, in both the dock and the Applications panel.</p><div class="row" style="gap:6px">'+tileOrderNow.map(function(id,i){ return '<span class="chip"><span class="mono" style="color:var(--mut)">'+(i+1)+'</span> '+esc(appById(id).name)+'</span>'; }).join('')+'</div><dl class="kv" style="margin-top:10px;max-width:520px"><dt>Saved for</dt><dd>paulhesketh76@gmail.com</dd><dt>Last saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl><div class="row" style="margin-top:10px"><button class="small" onclick="resetTileOrder()">Reset to default order</button><button class="small" onclick="exportTileLayout()">Download layout (JSON)</button></div><p class="tiny mut" style="margin-top:8px">In this web build the profile is held on this device under your profile name — rearranging on this device is remembered here; a production build syncs the same profile record to your account.</p></div>';
-    insp=inspSection('Boundary','<p class="small">This page is the <b>only</b> customer-facing account surface. There is no path from here — or from the launcher, Quick Select or any menu — into PF3DControl.</p>')+inspSection('Tile layout','<p class="small">Your tile order is part of your <b>profile</b>, not a loose browser setting: reorder in the dock or the Applications panel and it is saved to the profile and restored on the next visit.</p>');
+    '<div class="card" style="margin-top:12px"><div class="spread"><h3 style="margin:0">Quick launch layout — saved in your profile</h3><span class="chip'+(tileCustom?' st-Tested':'')+'">'+(tileCustom?'Custom order':'Default order')+' · '+tileOrderNow.length+' tiles</span></div><p class="small" style="color:var(--ink2)">Drag tiles in the quick launch dock or the Applications panel to arrange them how you want — the order is written to your profile straight away and restored from your profile every time PF3D Studio opens, in both the dock and the Applications panel.</p><div class="row" style="gap:6px">'+tileOrderNow.map(function(id,i){ return '<span class="chip"><span class="mono" style="color:var(--mut)">'+(i+1)+'</span> '+esc(appById(id).name)+'</span>'; }).join('')+'</div><dl class="kv" style="margin-top:10px;max-width:520px"><dt>Saved for</dt><dd>'+esc((typeof FB!=='undefined'&&FB.user&&FB.user.email)?FB.user.email:'paulhesketh76@gmail.com')+'</dd><dt>Last saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl><div class="row" style="margin-top:10px"><button class="small" onclick="resetTileOrder()">Reset to default order</button><button class="small" onclick="exportTileLayout()">Download layout (JSON)</button></div><p class="tiny mut" style="margin-top:8px">'+((typeof fbProfileNote==='function')?fbProfileNote():'Your profile is held on this device — rearranging here is remembered here.')+'</p></div>';
+    insp=inspSection('Boundary','<p class="small">This page is the <b>only</b> customer-facing account surface. There is no path from here — or from the launcher, Quick Select or any menu — into PF3DControl.</p>')+inspSection('Tile layout','<p class="small">Your tile order is part of your <b>profile</b>, not a loose browser setting: reorder in the dock or the Applications panel and it is saved to the profile and restored on the next visit. Signed in, the profile lives in your cloud account and the same order follows you between desktop and phone; signed out, it is kept on this device and synced up at your next sign-in. If the two ever disagree, the cloud copy wins.</p>');
   }
   else { /* flow */
     center='<h2 style="font-size:19px;margin-bottom:10px">End-to-end workflow</h2><div class="pipe">'+[['1 · Set up','Project created in PF3DProject, assets registered in PFVault'],['2 · Geometry','Bracket designed in PF3DDesign; scan recovered in PF3DReverse'],['3 · Prepare','Split in PF3DSplit, checked in PFMesh, healed in PF3DRepair'],['4 · Define','PETG assigned in PF3DMaterials; simplified check in PF3DStress'],['5 · Make','Sliced in PF3DPrint; 2.5D ops in PF3DCNC; draft in PF3DMold'],['6 · Verify','Deviation report in PFInspect; Rev C released in PFVault']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div><div class="card" style="margin-top:14px"><h3>The sample bracket, across the suite</h3><p class="small" style="color:var(--ink2)">The same Bracket Mount — 120 × 80 × 10 mm plate, four Ø8 holes, Ø20 bore with Ø32 counterbore, Ø36 boss, spherical dome feature — is the working sample in Design, Reverse, Split, Print, CNC, Mold, Inspect and Stress, with project context and revisions carried through every handoff. Change a dimension in Design and the dependent apps show the new values; mark geometry changed (Project menu) and downstream results go stale, as the brief requires.</p><div class="row"><button onclick="openApp(\'design\')">Design</button><button onclick="openApp(\'reverse\')">Reverse</button><button onclick="openApp(\'split\')">Split</button><button onclick="openApp(\'print\')">Print</button><button onclick="openApp(\'inspect\')">Inspect</button><button onclick="openApp(\'vault\')">Vault</button></div></div>';
@@ -1004,11 +1017,15 @@ function assignMat(){ var m=matById(matSel); var old=proj().material; proj().mat
    security and administration for PF3D Studio (and PF3D Motorsport).
    It is the suite's single licensing authority: PFStudio and every app
    read entitlement state from this model — no app keeps its own licence
-   database. HONEST SCOPE: this is a local model. All state lives in this
-   browser (localStorage, key pf3d-control-v1). There is NO real
-   authentication, licensing or token service behind it yet, nothing here
-   is real security, and no passwords or secrets are ever stored — API
-   keys are shown masked, exactly as a production service would. */
+   database. HONEST SCOPE: sign-in is real (Google via Firebase
+   Authentication, owner account only — see the Firebase module at the end
+   of this file), but the console itself is a local model. All console
+   state lives in this browser (localStorage, key pf3d-control-v1). There
+   is NO server-side licensing or token service behind it yet — the
+   production entitlement authority, MFA, signed offline licences and
+   atomic token accounting are not built — and no passwords or secrets are
+   ever stored: API keys are shown masked, exactly as a production service
+   would. */
 var CTL_KEY='pf3d-control-v1';
 var CTL=null;
 var CTL_ROLES={'owner':'Owner','administrator':'Administrator','seat-manager':'Seat manager','standard':'Standard user'};
@@ -1132,8 +1149,8 @@ function ctlDoConfirm(){ var f=ctlPending; ctlPending=null; closeModal(); if(f) 
 function ctlHead(){
   var open=CTL.alerts.filter(function(a){return a.status==='Open';}).length;
   var seatsUsed=CTL.seats.filter(function(s){return s.user;}).length;
-  return '<div class="note" style="margin-bottom:12px"><b>Local model — read this first.</b> PF3DControl here runs entirely in this browser: all console state is held in local storage on this device. There is <b>no real authentication, licensing or token service</b> behind it yet, nothing on these screens is real security, and no passwords or secrets are stored (keys are masked). It models the production console so the suite can be run and entitlement behaviour proven end-to-end.</div>'+
-  '<div class="row" style="margin-bottom:12px"><span class="chip st-Tested">Owner session · Paul Hesketh</span><span class="chip">Licences active: '+CTL.licences.filter(function(l){return l.status==='Active';}).length+' of '+CTL.licences.length+'</span><span class="chip">Seats: '+seatsUsed+' assigned</span><span class="chip">Token balance: '+CTL.tokens.balance.toLocaleString()+'</span>'+(open?'<span class="chip" style="border-color:var(--bad);color:var(--bad)">'+open+' open security alert'+(open>1?'s':'')+'</span>':'<span class="chip st-Tested">No open alerts</span>')+'<span style="flex:1"></span><input id="ctlQ" type="search" placeholder="Search users, organisations, devices, licences…" value="'+esc(CTL.searchQ||'')+'" style="min-width:230px;flex:0 1 320px" onkeydown="if(event.key===\'Enter\')ctlSearch()"><button class="primary small" onclick="ctlSearch()">Search</button></div>';
+  return '<div class="note" style="margin-bottom:12px"><b>Console data is a local model — read this first.</b> Sign-in is real: Google via Firebase Authentication, and only the owner account unlocks this console. But everything the console administers — licences, tokens, seats, devices — is still held in local storage on this device. There is <b>no server-side licensing or token service</b> behind it yet: the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built, so these screens model decisions rather than enforce them, and no passwords or secrets are stored (keys are masked).</div>'+
+  '<div class="row" style="margin-bottom:12px"><span class="chip st-Tested">Owner session · '+esc((typeof FB!=='undefined'&&FB.user&&FB.user.email)?FB.user.email:'Paul Hesketh')+' · Google sign-in</span><span class="chip">Licences active: '+CTL.licences.filter(function(l){return l.status==='Active';}).length+' of '+CTL.licences.length+'</span><span class="chip">Seats: '+seatsUsed+' assigned</span><span class="chip">Token balance: '+CTL.tokens.balance.toLocaleString()+'</span>'+(open?'<span class="chip" style="border-color:var(--bad);color:var(--bad)">'+open+' open security alert'+(open>1?'s':'')+'</span>':'<span class="chip st-Tested">No open alerts</span>')+'<span style="flex:1"></span><input id="ctlQ" type="search" placeholder="Search users, organisations, devices, licences…" value="'+esc(CTL.searchQ||'')+'" style="min-width:230px;flex:0 1 320px" onkeydown="if(event.key===\'Enter\')ctlSearch()"><button class="primary small" onclick="ctlSearch()">Search</button></div>';
 }
 function ctlSearch(){
   var el=document.getElementById('ctlQ'); var q=(el?el.value:CTL.searchQ||'').trim().toLowerCase(); CTL.searchQ=q;
@@ -1155,7 +1172,7 @@ function ctlStatusChip(st){ return st==='Active'?'<span class="ok">Active</span>
 
 /* ================= the console ================= */
 RENDER.control=function(app){
-  if(!S.owner){ return '<div class="wrap"><div class="note">PF3DControl is owner-only. Use the owner access check in the account menu.</div></div>'; }
+  if(!S.owner){ return '<div class="wrap"><div class="note">PF3DControl is owner-only. Sign in with the owner Google account from the account menu to unlock it.</div></div>'; }
   var step=S.step.control;
   var openAlerts=CTL.alerts.filter(function(a){return a.status==='Open';}).length;
   var rail=[
@@ -1268,14 +1285,14 @@ RENDER.control=function(app){
     center+=H('Security')+'<p class="small mut" style="margin-top:0">Alerts, rate limits, revocations and suspicious-use flags. This console models the policy and the workflow — it is not itself a security control (see the banner above).</p>'+
     '<h3 style="font-size:14px;margin:6px 0 6px">Alerts</h3>'+
     CTL.alerts.map(function(a,i){ return '<div class="card" style="margin-bottom:9px"><div class="spread"><div><b>'+a.id+'</b> <span class="chip" style="'+(a.sev==='High'?'border-color:var(--bad);color:var(--bad)':a.sev==='Medium'?'border-color:var(--warn);color:var(--warn)':'')+'">'+a.sev+'</span> <span class="chip">'+a.status+'</span><div class="small" style="color:var(--ink2);margin-top:4px">'+esc(a.text)+'</div><div class="tiny mut">'+esc(a.when)+'</div></div><div class="row">'+(a.status==='Open'?'<button class="small" onclick="ctlAlertSet('+i+',\'Acknowledged\')">Acknowledge</button>':'')+(a.status!=='Resolved'?'<button class="small" onclick="ctlAlertSet('+i+',\'Resolved\')">Resolve</button>':'')+'</div></div></div>'; }).join('')+
-    '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Rate limits & session policy</h3>'+kv([['API / generation rate limit',CTL.policies.ratePerMin+' requests / min per user'],['Concurrent sessions',CTL.policies.concurrent+' per seat'],['Session length',CTL.policies.sessionHours+' hours'],['MFA for owner / admin roles',CTL.policies.requireMfaAdmins?'Required (modelled)':'Not required'],['Owner access check','Email + owner key — demo model only'],['Failed attempts','Written to audit; 2+ in an hour raises an alert']])+'<div class="row" style="margin-top:8px"><button class="small" onclick="setStep(\'control\',\'policies\')">Edit in Policies</button><button class="small" onclick="ownerOut()">Lock owner console now</button></div></div>'+
+    '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Rate limits & session policy</h3>'+kv([['API / generation rate limit',CTL.policies.ratePerMin+' requests / min per user'],['Concurrent sessions',CTL.policies.concurrent+' per seat'],['Session length',CTL.policies.sessionHours+' hours'],['MFA for owner / admin roles',CTL.policies.requireMfaAdmins?'Required (modelled)':'Not required'],['Owner sign-in','Google (Firebase Authentication) — owner account only'],['Failed attempts','Written to audit; 2+ in an hour raises an alert']])+'<div class="row" style="margin-top:8px"><button class="small" onclick="setStep(\'control\',\'policies\')">Edit in Policies</button><button class="small" onclick="ownerOut()">Sign out &amp; lock console now</button></div></div>'+
     '<div class="card"><h3>Revocations in force</h3><table><tbody>'+
     CTL.tokens.keys.filter(function(k){return k.status==='Revoked';}).map(function(k){ return '<tr><td class="mono">'+k.id+'</td><td>API key · '+k.scope+'</td><td><span class="bad">Revoked</span></td></tr>'; }).join('')+
     CTL.devices.filter(function(d){return d.status==='Deactivated';}).map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>Device</td><td><span class="bad">Deactivated</span></td></tr>'; }).join('')+
     CTL.users.filter(function(x){return x.status==='Disabled';}).map(function(x){ return '<tr><td>'+esc(x.name)+'</td><td>Account</td><td><span class="bad">Disabled</span></td></tr>'; }).join('')+
     '</tbody></table><p class="tiny mut" style="margin-top:6px">Revocation takes effect at the next entitlement check in this model; a production service pushes it to live sessions.</p></div></div>'+
     '<h3 style="font-size:14px;margin:16px 0 6px">Suspicious use</h3>'+(CTL.tokens.ledger.filter(function(e){return e.flag;}).length? CTL.tokens.ledger.filter(function(e){return e.flag;}).map(function(e){ return '<div class="planline"><b>'+e.id+'</b> — '+esc(e.flag)+' <span class="mut">('+esc(e.when)+')</span></div>'; }).join('') : '<p class="mut">No flagged consumption at present.</p>');
-    insp=inspSection('Honest note','<p class="small mut">No real authentication, MFA or licensing backend exists in this build. The owner access check is a local demo gate. These screens model the policy and record the decisions; enforcement against a server belongs to the production identity service.</p>');
+    insp=inspSection('Honest note','<p class="small mut">Sign-in is real Google authentication (Firebase) and only the owner account opens this console. MFA and the licensing backend do not exist yet: these screens model the policy and record the decisions; server-side enforcement belongs to the production identity service.</p>');
   }
   else if(step==='audit'){
     var cats=['All','Sign-in','Entitlement','Token','Seat','Device','Role','Licence','Security','Policy','User'];
@@ -4465,10 +4482,11 @@ var QUICK_IDS=DEFAULT_QUICK_IDS.slice();
    My account → Profile. New apps are appended, removed ones dropped.
    The old pf3d-dock-order key is migrated into the profile on first load
    and kept in sync afterwards so older detached windows still agree.
-   This web build has no account backend, so the profile store is held on
-   this device under the profile's name — the same local-first model the
-   rest of the build states honestly; a production build syncs the same
-   profile record to the account. */
+   The local record is the fallback: while signed in with Google, the
+   same profile lives in Firestore at profiles/{uid} and follows the
+   account between desktop and phone (see the Firebase module at the end
+   of this file). Signed out or offline, changes land here and sync up on
+   the next sign-in; if the two disagree, the cloud copy wins. */
 var PROFILE_KEY='pf3d-profile-v1';
 var profileTileUpdated=null;
 function sanitiseTileOrder(saved){ if(!saved||!saved.length) return null; var order=saved.filter(function(id){ return DEFAULT_QUICK_IDS.indexOf(id)>=0; }); DEFAULT_QUICK_IDS.forEach(function(id){ if(order.indexOf(id)<0) order.push(id); }); return order.length===DEFAULT_QUICK_IDS.length ? order : null; }
@@ -4745,7 +4763,9 @@ initSync();
    Desktops/laptops (fine pointer or wide viewport) never get this mode
    and keep the full version exactly as before. Same localStorage keys
    (pf3d-profile-v1, pf3d-dock-order, pf3d-studio-state-v1, pf3d-control-v1)
-   are used — nothing new is stored, so work carries across devices. */
+   are used as the on-device store; signed in with Google, the profile
+   (tile order included) also syncs to Firestore profiles/{uid}, which is
+   what carries the order between phone and desktop. */
 var PF3D_MQ = (window.matchMedia ? window.matchMedia('(pointer: coarse) and (max-width: 820px)') : null);
 function pf3dIsMobile(){
   if(PF3D_MQ){ try{ return !!PF3D_MQ.matches; }catch(e){} }
@@ -4783,8 +4803,10 @@ function mobileHomeHTML(){
   }).join('');
   var tiles=apps.map(function(a){ return '<button class="m-tile" data-app="'+a.id+'" data-search="'+esc((a.name+' '+a.cat).toLowerCase())+'" onclick="openApp(\''+a.id+'\')">'+tileOrIcon(a,'timg')+'<span>'+esc(a.name)+'</span></button>'; }).join('');
   var acct = S.owner
-    ? '<div class="m-acct"><div class="m-txt"><b>Signed in — owner</b><span>paulhesketh76@gmail.com · PF3DControl unlocked</span></div><button type="button" onclick="openAccount()">My account</button></div>'
-    : '<div class="m-acct"><div class="m-txt"><b>Not signed in</b><span>Sign in for the owner console and account tools</span></div><button type="button" class="primary" onclick="ownerGate()">Sign in</button></div>';
+    ? '<div class="m-acct"><div class="m-txt"><b>Signed in — owner</b><span>'+esc((typeof FB!=='undefined'&&FB.user&&FB.user.email)?FB.user.email:'paulhesketh76@gmail.com')+' · PF3DControl unlocked</span></div><button type="button" class="primary" onclick="openApp(\'control\')">PF3DControl</button></div>'
+    : (typeof FB!=='undefined' && FB.user)
+    ? '<div class="m-acct"><div class="m-txt"><b>Signed in</b><span>'+esc(FB.user.email)+' — not the owner account, so PF3DControl stays locked. Your tile order syncs to your profile.</span></div><button type="button" onclick="ownerOut()">Sign out</button></div>'
+    : '<div class="m-acct"><div class="m-txt"><b>Not signed in</b><span>Sign in with Google for the owner console; your tile order then syncs to your profile</span></div><button type="button" class="primary" onclick="ownerGate()">Sign in</button></div>';
   return '<div class="m-home"><div class="m-home-head"><h1>Apps</h1><p>'+esc(p.name)+' · Rev '+p.rev+' · '+customerApps().length+' apps — tap one to open it full-screen. Long-press a tile or row to move it.</p></div>'+
   '<div class="m-search"><input id="mSearchInput" type="search" inputmode="search" placeholder="Search apps…" aria-label="Search apps" oninput="mobileFilter(this.value)"></div>'+
   '<div class="m-proj"><span class="chip">Project · '+esc(p.name)+'</span><span class="chip">Sync '+(S.sync?'on':'off')+'</span><span class="chip">'+(S.owner?'Owner':'Customer')+'</span></div>'+
@@ -5201,8 +5223,9 @@ if(window.visualViewport){ window.visualViewport.addEventListener('resize',funct
   if(!mIsMobile()) return; var t=document.activeElement;
   if(t&&t.matches&&t.matches('input,select,textarea')){ setTimeout(function(){ try{ t.scrollIntoView({block:'center'}); }catch(e){} },120); }
 }); }
-/* ---------- sign-in state refresh on mobile (owner sign-in / lock) ---------- */
-if(typeof ownerCheck==='function'){ var _ownerCheckM=ownerCheck; ownerCheck=function(){ _ownerCheckM(); if(mIsMobile()&&S.owner) render(); }; }
+/* ---------- sign-in state refresh on mobile (sign-out / lock) ---------- */
+/* Google sign-in state changes are applied by the Firebase module
+   (fbApplyUser), which re-renders on both desktop and mobile. */
 if(typeof ownerOut==='function'){ var _ownerOutM=ownerOut; ownerOut=function(){ _ownerOutM(); if(mIsMobile()) render(); }; }
 /* ---------- run all touch enhancements after each mobile render ---------- */
 var _renderTouchBase = render;
@@ -5214,6 +5237,161 @@ render = function(){
   else { mSetupViewports(); mSetupPaint(); mSetupSketch(); mSetupSteppers(); }
 };
 if(mIsMobile()) render();
+</script>
+<script>
+"use strict";
+/* ================= Firebase — Google sign-in for PF3DControl + cloud profile sync =================
+   Project: pf3d-studio (config below is the public web-app config — the
+   apiKey identifies the project to Google; it is not a secret).
+   authDomain is the Firebase default, pf3d-studio.firebaseapp.com.
+   - Sign-in: Firebase Authentication with the Google provider. Desktop
+     uses a pop-up and falls back to a full-page redirect if the pop-up is
+     blocked; mobile always uses the redirect (pop-ups get blocked there).
+   - PF3DControl unlocks ONLY for the owner account
+     (paulhesketh76@gmail.com). Any other signed-in Google account stays
+     locked out, with a plain explanation in the gate, the account menu
+     and the mobile home card.
+   - Profile sync: while signed in, the profile (name, email and the
+     Quick Launch tile order) lives in Firestore at profiles/{uid} — it is
+     loaded on sign-in and saved on every change (saveDockOrder is wrapped
+     below). Signed out or offline, the existing on-device record
+     (pf3d-profile-v1) is the fallback and is synced up on the next
+     sign-in. If the two disagree, the CLOUD copy wins — the UI says so
+     (My account → Quick launch layout).
+   - Honest limit: this wires real sign-in and profile sync only. The
+     rest of the Control production model — server-side entitlement
+     authority, MFA, signed offline licences, atomic token accounting —
+     is still not built; the console's own wording keeps saying so. */
+var FB_CFG={apiKey:'AIzaSyC3eDzGwdUabvJggVybjv0i_tjW9C0i7G8',authDomain:'pf3d-studio.firebaseapp.com',projectId:'pf3d-studio',storageBucket:'pf3d-studio.firebasestorage.app',messagingSenderId:'960915918538',appId:'1:960915918538:web:4c3faffb4673c06d086e33'};
+var FB_OWNER_EMAIL='paulhesketh76@gmail.com';
+var FB={auth:null,db:null,user:null,isOwner:false,lastError:null,profileSource:'local',profileMsg:''};
+function fbIsMobileCtx(){ try{ if(typeof pf3dIsMobile==='function') return !!pf3dIsMobile(); }catch(e){} try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (max-width: 820px)').matches); }catch(e){ return false; } }
+function fbErrText(err){ var code=(err&&err.code)||'', msg=(err&&err.message)||'Unknown error.';
+  if(code==='auth/unauthorized-domain') return 'This domain is not on the Firebase authorised-domains list yet, so Google refused the sign-in.';
+  if(code==='auth/operation-not-supported-in-this-environment') return 'This browser context does not support Google sign-in (embedded previews and blocked third-party storage can cause this). Try the live site in a normal browser tab.';
+  if(code==='auth/network-request-failed') return 'A network problem interrupted Google sign-in. Check the connection and try again.';
+  if(code==='auth/internal-error') return 'Google sign-in hit an internal error. Try again in a moment.';
+  return msg; }
+function fbGoogleSignIn(){
+  if(!FB.auth){ toast('Google sign-in is not available in this browser session — PF3DControl stays locked.'); return; }
+  FB.lastError=null;
+  var provider=new firebase.auth.GoogleAuthProvider();
+  provider.setCustomParameters({prompt:'select_account'});
+  closeModal();
+  if(fbIsMobileCtx()){ FB.auth.signInWithRedirect(provider).catch(function(err){ FB.lastError=fbErrText(err); ownerGate(); }); return; }
+  FB.auth.signInWithPopup(provider).catch(function(err){
+    var code=(err&&err.code)||'';
+    if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'){
+      FB.auth.signInWithRedirect(provider).catch(function(e2){ FB.lastError=fbErrText(e2); ownerGate(); });
+    } else if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){ /* user backed out — nothing to report */ }
+    else { FB.lastError=fbErrText(err); ownerGate(); }
+  });
+}
+/* Applies a Firebase auth state to the suite: owner unlock, non-owner lock,
+   audit entries, account menu, profile load. Also callable by the test
+   harness with a stub user to exercise the states without a live Google
+   round-trip. */
+function fbApplyUser(user){
+  FB.user=user||null;
+  FB.isOwner=!!(user && String(user.email||'').toLowerCase()===FB_OWNER_EMAIL);
+  if(user && FB.isOwner){
+    S.owner=true; S.role='owner';
+    S.audit.unshift({t:nowT(), who:user.email, what:'Owner signed in with Google — PF3DControl unlocked'});
+    if(typeof ctlAudit==='function') ctlAudit('Sign-in','Owner signed in with Google — PF3DControl unlocked', user.email);
+    if(typeof logEvent==='function') logEvent('EntitlementChanged','Owner session started (Google sign-in)');
+    fbLoadCloudProfile(user);
+    toast('Signed in as '+user.email+' — PF3DControl is unlocked (account menu).');
+  } else {
+    if(S.owner){ S.audit.unshift({t:nowT(), who:FB_OWNER_EMAIL, what:'Owner console locked'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in','Owner console locked'); }
+    S.owner=false; S.role='customer';
+    if(user){
+      S.audit.unshift({t:nowT(), who:user.email, what:'Signed in with Google — not the owner account, PF3DControl stays locked'});
+      if(typeof ctlAudit==='function') ctlAudit('Sign-in','Google sign-in by a non-owner account — PF3DControl stays locked', user.email);
+      fbLoadCloudProfile(user);
+      toast('Signed in as '+user.email+'. PF3DControl stays locked — only the owner account unlocks it.');
+    }
+  }
+  closeModal();
+  buildAccount();
+  if(S.route==='control' && !S.owner) openApp('studio'); else render();
+}
+function fbProfileDoc(){ return FB.db.collection('profiles').doc(FB.user.uid); }
+function fbWriteLocalProfile(email){
+  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
+  if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:email||FB_OWNER_EMAIL}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; }
+}
+function fbLoadCloudProfile(user){
+  if(!FB.db || !user || !user.uid){ FB.profileSource='local'; return; }
+  fbProfileDoc().get().then(function(snap){
+    if(snap.exists){
+      var d=snap.data()||{};
+      FB.profileSource='cloud';
+      if(d.name && S.profile) S.profile.name=d.name;
+      var cloudOrder=(typeof sanitiseTileOrder==='function')?sanitiseTileOrder(d.tileOrder):null;
+      if(cloudOrder){
+        if(cloudOrder.join(',')!==QUICK_IDS.join(',')){
+          QUICK_IDS=cloudOrder; profileTileUpdated=d.tileOrderUpdated||profileTileUpdated;
+          fbWriteLocalProfile(user.email);
+          if(typeof renderDock==='function') renderDock();
+          FB.profileMsg='Your cloud profile was applied. If this device had a different tile order saved, the cloud copy won.';
+          if(typeof logEvent==='function') logEvent('Workspace.ProfileSynced','Profile loaded from your cloud account — cloud tile order applied (cloud wins on conflict)');
+          toast('Profile loaded from your account — the cloud tile order is now in use.');
+        } else {
+          FB.profileMsg='Cloud profile in sync with this device.';
+        }
+      } else { FB.profileMsg='Cloud profile found (no tile order in it yet).'; fbSaveCloudProfile(); }
+      render();
+    } else {
+      /* First sign-in for this account: upload the on-device profile. */
+      FB.profileSource='cloud';
+      FB.profileMsg='This device\u2019s profile was uploaded to your cloud profile.';
+      fbSaveCloudProfile();
+      if(typeof logEvent==='function') logEvent('Workspace.ProfileSynced','Local profile uploaded to cloud profile on sign-in');
+      render();
+    }
+  }).catch(function(err){
+    FB.profileSource='local';
+    FB.profileMsg='Cloud profile could not be reached — this device\u2019s profile is in use and will sync on the next successful sign-in.';
+    if(typeof logEvent==='function') logEvent('Workspace.ProfileSyncDeferred','Cloud profile unreachable ('+((err&&err.code)||'error')+') — local profile kept');
+    render();
+  });
+}
+var fbSaveTimer=null;
+function fbSaveCloudProfile(){
+  if(!FB.user || !FB.db || !FB.user.uid) return;
+  if(fbSaveTimer) clearTimeout(fbSaveTimer);
+  fbSaveTimer=setTimeout(function(){
+    fbSaveTimer=null;
+    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, updatedAt:new Date().toISOString()};
+    fbProfileDoc().set(rec,{merge:true}).then(function(){ FB.profileSource='cloud'; }).catch(function(){ /* Firestore queues writes while offline and retries; the local record remains the fallback. */ });
+  }, 350);
+}
+/* My account helpers — used by the Profile card and the tile layout card. */
+function fbProfileRows(){
+  var signRow = FB.user
+    ? '<dt>Sign-in</dt><dd>Google · '+esc(FB.user.email)+(FB.isOwner?' · owner':' · not the owner account')+'</dd>'
+    : '<dt>Sign-in</dt><dd>Not signed in — <a href="#" onclick="ownerGate();return false;">sign in with Google</a></dd>';
+  var storeRow = '<dt>Profile stored</dt><dd>'+(FB.user ? (FB.profileSource==='cloud' ? 'Cloud profile (Firestore) — follows you between devices' : 'This device for now — cloud unreachable, will sync on the next sign-in') : 'This device only — sign in to sync it to your account')+'</dd>';
+  return signRow+storeRow;
+}
+function fbProfileNote(){
+  if(FB.user && FB.profileSource==='cloud') return 'Your profile lives in your cloud account (Firestore) and follows you between desktop and phone — reorder anywhere and it saves there straight away. If this device and the cloud ever disagree, the cloud copy wins.'+(FB.profileMsg?' '+FB.profileMsg:'');
+  if(FB.user) return 'You are signed in, but the cloud profile could not be reached, so the order is being kept on this device for now and will sync up on the next successful sign-in.'+(FB.profileMsg?' '+FB.profileMsg:'');
+  return 'You are signed out, so the profile is held on this device — rearranging here is remembered here, and it syncs up to your cloud profile the next time you sign in with Google.';
+}
+/* Every tile-order change funnels through saveDockOrder — mirror it to the
+   cloud profile whenever a user is signed in. */
+if(typeof saveDockOrder==='function'){ var _saveDockOrderFB=saveDockOrder; saveDockOrder=function(){ _saveDockOrderFB(); fbSaveCloudProfile(); }; }
+(function fbInit(){
+  try{
+    if(typeof firebase==='undefined' || !firebase.auth || !firebase.firestore){ FB.lastError=null; return; }
+    if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB_CFG);
+    FB.auth=firebase.auth();
+    FB.db=firebase.firestore();
+    FB.auth.getRedirectResult().catch(function(err){ if(err){ FB.lastError=fbErrText(err); toast('Google sign-in did not complete: '+FB.lastError); } });
+    FB.auth.onAuthStateChanged(function(user){ fbApplyUser(user||null); });
+  }catch(e){ FB.auth=null; FB.db=null; }
+})();
 </script>
 </body>
 </html>
