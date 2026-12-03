@@ -4594,8 +4594,23 @@ function closePrePop(d){ if(d&&d.win){ try{ d.win.close(); }catch(e){} d.win=nul
 function detachedHTML(id){ var a=appById(id);
   var html='<!doctype html>\n'+document.documentElement.outerHTML;
   html=html.replace(/<body[^>]*>/, '<body class="detached">');
-  var boot='<scr'+'ipt>window.addEventListener("DOMContentLoaded",function(){try{document.title="'+a.name+' — PF3D Studio";openApp("'+id+'");}catch(e){}});</scr'+'ipt>';
-  html = html.indexOf('</body>')>=0 ? html.replace('</body>', boot+'</body>') : html+boot;
+  /* The boot script MUST be inserted immediately before the document's OWN
+     closing </body> — the LAST '</body>' in the serialised page, never the
+     first match. The page's own script source contains the literal text
+     '</body>' inside JavaScript strings (splGuideHTML(), for one, builds a
+     complete HTML document as a string), so a first-match replace injects
+     the boot script into the middle of that script block. The boot script's
+     own closing script tag then terminates the block early when the new window
+     parses it: everything after that point in the source is rendered as
+     page text (raw code, unevaluated '+fmt(...)+' fragments, a blank
+     viewport), the boot never runs, and the dragged app never opens — the
+     window just shows whatever the spilled source and the copied page held
+     (Split, the last app open). The serialised document always ends with
+     '</body></html>', so the last '</body>' is unambiguously the real one,
+     whichever app is popped out and whatever its code contains. */
+  var boot='<scr'+'ipt>(function(){function go(){try{document.title="'+a.name+' — PF3D Studio";openApp("'+id+'");}catch(e){}}if(document.readyState==="loading")window.addEventListener("DOMContentLoaded",go);else go();})();</scr'+'ipt>';
+  var cut=html.lastIndexOf('</body>');
+  html = cut>=0 ? html.slice(0,cut)+boot+html.slice(cut) : html+boot;
   return html; }
 function showPopFallback(id){ var a=appById(id);
   modal('<h2>Open '+esc(a.name)+' on your second screen</h2><p>The window that should open when you drop the tile was blocked. Use the button below instead — it opens a proper standalone window (not a tab) from your click, sized to fill the screen. Then drag that window onto your second monitor.</p><div class="row" style="margin:14px 0 6px"><button class="primary" onclick="closeModal();popOutApp(\''+id+'\')">Open '+esc(a.name)+' in a new window →</button><button onclick="closeModal();openApp(\''+id+'\')">Open here instead</button></div><p class="small mut" style="margin-top:10px">Every open window stays in sync — project, data and tile order update in all of them at once. Tip: allowing pop-ups for this site in your browser settings lets drag-out open the window directly. If you are viewing this inside the Muse preview panel, pop-ups are blocked by the panel itself and no window can open there — run PF3D Studio from the live site instead: <a href="https://paulhesketh76-max.github.io/pf3d-studio-web/" target="_blank" rel="noopener">paulhesketh76-max.github.io/pf3d-studio-web</a></p><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button></div>');
@@ -4606,6 +4621,13 @@ function fillPopWindow(w, id){ var a=appById(id);
   try{ var html=detachedHTML(id);
     w.document.open(); w.document.write(html); w.document.close(); done=true; }catch(e){}
   if(!done){ try{ w.document.open(); w.document.write('<!doctype html><title>'+a.name+' — PF3D Studio</title><body style="background:#0b0c0e;color:#eceef0;font-family:sans-serif;padding:24px"><h2 style="color:#ff7a1a">'+a.name+'</h2><p>Detached screen for <b>'+esc(proj().name)+'</b> · Rev '+proj().rev+' · '+proj().units+' · '+proj().frame+'.</p><p style="color:#8b929c">This window could not load the full app, so it is showing the project summary instead. Web build: a pop-out window stands in for dragging the app onto another screen.</p></body>'); w.document.close(); }catch(e){} }
+  /* The popped window must show the app that was dragged — never whatever
+     app the copied page or the shared state happened to have open (the sync
+     snapshot deliberately carries no route; each window keeps its own app).
+     The boot script inside the copied page opens the dragged app, and this
+     load hook is the opener-side guarantee of the same thing: once the new
+     window has loaded, if it is not showing the dragged app, open it there. */
+  if(done){ try{ w.addEventListener('load', function(){ try{ if(w.closed) return; if(w.document && w.document.body) w.document.body.classList.add('detached'); w.document.title=a.name+' — PF3D Studio'; if(typeof w.openApp==='function' && (!w.S || w.S.route!==id)) w.openApp(id); }catch(e){} }); }catch(e){} }
   maximisePop(w);
   try{ w.focus(); }catch(e){}
   logEvent('Window.PoppedOut', a.name+' — opened on another screen (top bar only)'); }
@@ -4785,34 +4807,51 @@ function mobileGoHome(focusSearch){
 }
 function mobileFilter(q){
   q=(q||'').toLowerCase().trim();
-  var list=document.getElementById('mAppList'); if(!list) return;
-  var rows=list.querySelectorAll('.m-row'); var shown=0;
-  rows.forEach(function(r){ var hit=!q || (r.getAttribute('data-search')||'').indexOf(q)>=0; r.style.display=hit?'':'none'; if(hit) shown++; });
-  var grid=document.getElementById('mTileGrid');
-  if(grid) grid.querySelectorAll('.m-tile').forEach(function(t){ var hit=!q || (t.getAttribute('data-search')||'').indexOf(q)>=0; t.style.display=hit?'':'none'; });
+  var grid=document.getElementById('mTileGrid'); var shown=0;
+  if(grid){
+    if(q && grid.style.display==='none'){ /* searching with Quick Launch collapsed: open it so matches can be seen */
+      grid.style.display=''; mQLHomeOpen=true;
+      var hb=document.querySelector('.m-ql-home .m-ql-head'); if(hb){ hb.setAttribute('aria-expanded','true'); var cv=hb.querySelector('.m-ql-chev'); if(cv) cv.textContent='▾'; } }
+    grid.querySelectorAll('.m-tile').forEach(function(t){ var hit=!q || (t.getAttribute('data-search')||'').indexOf(q)>=0; t.style.display=hit?'':'none'; if(hit) shown++; });
+  }
   var e=document.getElementById('mEmpty'); if(e) e.style.display=shown?'none':'';
+}
+/* Quick Launch on mobile is ONE collapsible section, used in two places:
+   on the home screen (starts expanded) and as a slim bar pinned inside the
+   top bar of every open app (starts collapsed), so another app is always
+   reachable without going back home. There is no separate 'All apps' list —
+   it only ever repeated the Quick Launch tiles. The open/collapsed choice
+   is remembered per place for the session. */
+var mQLHomeOpen=true, mQLAppOpen=false;
+function mobileTilesHTML(){
+  var apps=customerApps().slice();
+  if(typeof QUICK_IDS!=='undefined') apps.sort(function(x,y){ var ix=QUICK_IDS.indexOf(x.id), iy=QUICK_IDS.indexOf(y.id); return (ix<0?99:ix)-(iy<0?99:iy); });
+  return apps.map(function(a){ return '<button class="m-tile" data-app="'+a.id+'" data-search="'+esc((a.name+' '+a.cat).toLowerCase())+'" onclick="openApp(\''+a.id+'\')">'+tileOrIcon(a,'timg')+'<span>'+esc(a.name)+'</span></button>'; }).join('');
+}
+function mobileToggleQL(btn){
+  var wrap=btn.parentNode; if(!wrap) return;
+  var grid=wrap.querySelector('.m-tiles'); if(!grid) return;
+  var open=grid.style.display==='none';
+  grid.style.display=open?'':'none';
+  btn.setAttribute('aria-expanded', open?'true':'false');
+  var chev=btn.querySelector('.m-ql-chev'); if(chev) chev.textContent=open?'▾':'▸';
+  if(wrap.classList.contains('m-ql-home')) mQLHomeOpen=open; else mQLAppOpen=open;
+  if(open && typeof mBindTiles==='function') mBindTiles(grid);
 }
 function mobileHomeHTML(){
   var p=proj();
-  var apps=customerApps().slice();
-  if(typeof QUICK_IDS!=='undefined') apps.sort(function(x,y){ var ix=QUICK_IDS.indexOf(x.id), iy=QUICK_IDS.indexOf(y.id); return (ix<0?99:ix)-(iy<0?99:iy); });
-  var rows=apps.map(function(a){
-    var ent=(typeof appEntitled==='function')?appEntitled(a.id):true;
-    var search=(a.name+' '+a.cat+' '+a.desc).toLowerCase().replace(/"/g,'');
-    return '<button class="m-row" data-app="'+a.id+'" data-search="'+esc(search)+'" onclick="openApp(\''+a.id+'\')"><span class="m-thumb">'+tileOrIcon(a,'timg')+'</span><span class="m-txt"><b>'+esc(a.name)+(ent?'':' — not on licence')+'</b><span>'+esc(a.cat)+' · Wave '+a.wave+' · '+esc(a.status)+'</span></span><span class="m-chev" aria-hidden="true">›</span></button>';
-  }).join('');
-  var tiles=apps.map(function(a){ return '<button class="m-tile" data-app="'+a.id+'" data-search="'+esc((a.name+' '+a.cat).toLowerCase())+'" onclick="openApp(\''+a.id+'\')">'+tileOrIcon(a,'timg')+'<span>'+esc(a.name)+'</span></button>'; }).join('');
+  var tiles=mobileTilesHTML();
   var acct = S.owner
     ? '<div class="m-acct"><div class="m-txt"><b>Signed in — owner</b><span>'+esc((typeof FB!=='undefined'&&FB.user&&FB.user.email)?FB.user.email:'paulhesketh76@gmail.com')+' · PF3DControl unlocked</span></div><button type="button" class="primary" onclick="openApp(\'control\')">PF3DControl</button></div>'
     : (typeof FB!=='undefined' && FB.user)
     ? '<div class="m-acct"><div class="m-txt"><b>Signed in</b><span>'+esc(FB.user.email)+' — not the owner account, so PF3DControl stays locked. Your tile order syncs to your profile.</span></div><button type="button" onclick="ownerOut()">Sign out</button></div>'
     : '<div class="m-acct"><div class="m-txt"><b>Not signed in</b><span>Sign in with Google for the owner console; your tile order then syncs to your profile</span></div><button type="button" class="primary" onclick="ownerGate()">Sign in</button></div>';
-  return '<div class="m-home"><div class="m-home-head"><h1>Apps</h1><p>'+esc(p.name)+' · Rev '+p.rev+' · '+customerApps().length+' apps — tap one to open it full-screen. Long-press a tile or row to move it.</p></div>'+
+  return '<div class="m-home"><div class="m-home-head"><h1>Apps</h1><p>'+esc(p.name)+' · Rev '+p.rev+' · '+customerApps().length+' apps — tap one to open it full-screen. Long-press a tile to move it.</p></div>'+
   '<div class="m-search"><input id="mSearchInput" type="search" inputmode="search" placeholder="Search apps…" aria-label="Search apps" oninput="mobileFilter(this.value)"></div>'+
   '<div class="m-proj"><span class="chip">Project · '+esc(p.name)+'</span><span class="chip">Sync '+(S.sync?'on':'off')+'</span><span class="chip">'+(S.owner?'Owner':'Customer')+'</span></div>'+
   acct+
-  '<div class="m-sect">Quick launch <small>long-press a tile, then drag to reorder</small></div><div class="m-tiles" id="mTileGrid">'+tiles+'</div>'+
-  '<div class="m-sect">All apps</div><div class="m-list" id="mAppList">'+rows+'</div><p class="m-empty" id="mEmpty" style="display:none">No app matches your search.</p></div>';
+  '<div class="m-ql m-ql-home"><button type="button" class="m-ql-head" aria-expanded="'+(mQLHomeOpen?'true':'false')+'" onclick="mobileToggleQL(this)"><span>Quick launch</span><small>long-press a tile, then drag to reorder</small><span class="m-ql-chev" aria-hidden="true">'+(mQLHomeOpen?'▾':'▸')+'</span></button><div class="m-tiles" id="mTileGrid"'+(mQLHomeOpen?'':' style="display:none"')+'>'+tiles+'</div></div>'+
+  '<p class="m-empty" id="mEmpty" style="display:none">No app matches your search.</p></div>';
 }
 function mobileToggleSection(btn){
   var body=btn.nextElementSibling; if(!body) return;
@@ -4823,10 +4862,20 @@ function mobileToggleSection(btn){
 function mobileEnhanceAppView(){
   var view=document.getElementById('view'); if(!view) return;
   var app=appById(S.route);
-  if(!view.querySelector('.mobile-backbar')){
-    var bar=document.createElement('div'); bar.className='mobile-backbar';
+  var bar=view.querySelector('.mobile-backbar');
+  if(!bar){
+    bar=document.createElement('div'); bar.className='mobile-backbar';
     bar.innerHTML='<button type="button" onclick="mobileGoHome(false)">‹ Apps</button><b>'+esc(app.name)+'</b>';
     view.insertBefore(bar, view.firstChild);
+  }
+  /* Quick Launch lives inside the back bar (which is sticky at the top of
+     the app view), so it stays pinned and reachable from inside any open
+     app: a slim collapsed bar that expands to the same tile grid as home.
+     Tapping a tile switches straight to that app. */
+  if(bar && !bar.querySelector('.m-qlbar')){
+    var ql=document.createElement('div'); ql.className='m-qlbar';
+    ql.innerHTML='<button type="button" class="m-ql-head" aria-expanded="'+(mQLAppOpen?'true':'false')+'" onclick="mobileToggleQL(this)"><span>Quick launch</span><span class="m-ql-chev" aria-hidden="true">'+(mQLAppOpen?'▾':'▸')+'</span></button><div class="m-tiles m-qlgrid"'+(mQLAppOpen?'':' style="display:none"')+'>'+mobileTilesHTML()+'</div>';
+    bar.appendChild(ql);
   }
   /* Hide desktop-only pop-out controls inside the workspace head */
   view.querySelectorAll('button').forEach(function(b){ if(/pop out/i.test(b.textContent||'')) b.style.display='none'; });
@@ -4934,6 +4983,18 @@ body.is-mobile .m-tile.m-dragging{z-index:30;box-shadow:0 14px 30px rgba(0,0,0,.
 body.is-mobile .m-sect{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 0 8px;display:flex;align-items:center;gap:10px}
 body.is-mobile .m-sect:after{content:"";flex:1;height:1px;background:var(--line)}
 body.is-mobile .m-sect small{text-transform:none;letter-spacing:0;font-size:11px}
+/* collapsible Quick Launch: home section header + the bar pinned in every app's top bar */
+body.is-mobile .m-ql-head{display:flex;align-items:center;gap:10px;width:100%;min-height:44px;margin:16px 0 8px;padding:2px 0;background:none;border:none;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}
+body.is-mobile .m-ql-head>span:first-child{order:0;flex:none}
+body.is-mobile .m-ql-head small{order:1;text-transform:none;letter-spacing:0;font-size:11px;flex:none}
+body.is-mobile .m-ql-head:after{content:"";order:2;flex:1;height:1px;background:var(--line)}
+body.is-mobile .m-ql-head .m-ql-chev{order:3;flex:none;font-size:13px;color:var(--ink2)}
+body.is-mobile .mobile-backbar{flex-wrap:wrap}
+body.is-mobile .m-qlbar{flex:0 0 100%;width:100%;min-width:0}
+body.is-mobile .m-qlbar .m-ql-head{margin:4px 0 0;min-height:40px;color:var(--ink2)}
+body.is-mobile .m-qlbar .m-ql-head:after{display:none}
+body.is-mobile .m-qlbar .m-ql-head .m-ql-chev{margin-left:auto}
+body.is-mobile .m-qlbar .m-tiles{margin:6px 0 6px}
 /* sign-in / account card + bottom-sheet modal form on mobile */
 body.is-mobile .m-acct{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 4px}
 body.is-mobile .m-acct .m-txt{flex:1;min-width:0}
@@ -5164,15 +5225,15 @@ function mSetupSteppers(){
 }
 /* ---------- quick-launch tiles: long-press drag reorder + menu ---------- */
 var mSuppressTileClick=false;
-function mCommitTileOrder(){
-  var tiles=[].slice.call(document.querySelectorAll('#mTileGrid .m-tile'));
+function mCommitTileOrder(grid){
+  var tiles=grid? [].slice.call(grid.querySelectorAll('.m-tile')) : [].slice.call(document.querySelectorAll('#mTileGrid .m-tile'));
   if(!tiles.length||typeof QUICK_IDS==='undefined') return;
   var dom=tiles.map(function(t){return t.dataset.app;});
   QUICK_IDS.forEach(function(id){ if(dom.indexOf(id)<0) dom.push(id); });
   if(dom.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=dom; if(typeof saveDockOrder==='function') saveDockOrder(); if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','Quick launch tiles reordered by drag — saved to your profile (pf3d-profile-v1)'); }
 }
-function mBindTiles(){
-  var grid=document.getElementById('mTileGrid'); if(!grid||grid.dataset.mBound) return; grid.dataset.mBound='1';
+function mBindTiles(grid){
+  grid=grid||document.getElementById('mTileGrid'); if(!grid||grid.dataset.mBound) return; grid.dataset.mBound='1';
   grid.addEventListener('click',function(e){ if(mSuppressTileClick){ e.preventDefault(); e.stopPropagation(); mSuppressTileClick=false; } },true);
   grid.querySelectorAll('.m-tile').forEach(function(tile){
     var pid=null, sx=0, sy=0, timer=null, active=false, moved=false;
@@ -5204,7 +5265,7 @@ function mBindTiles(){
       var wasActive=active, wasMoved=moved; pid=null; active=false; moved=false;
       tile.classList.remove('m-lp'); tile.classList.remove('m-dragging'); tile.style.transform='';
       if(wasActive){ mSuppressTileClick=true; setTimeout(function(){mSuppressTileClick=false;},350);
-        if(wasMoved){ mCommitTileOrder(); render(); }
+        if(wasMoved){ mCommitTileOrder(grid); render(); }
         else { var id=tile.dataset.app, a=appById(id);
           mSheetOpen(a.name,[{label:'Open',fn:function(){ openApp(id); }},{label:'Move up',fn:function(){ mMoveApp(id,-1); }},{label:'Move down',fn:function(){ mMoveApp(id,1); }}]);
         }
@@ -5234,7 +5295,7 @@ render = function(){
   if(!mIsMobile()) return;
   mSheetEnsure();
   if(S.route==='studio'){ mBindAppRows(); mBindTiles(); }
-  else { mSetupViewports(); mSetupPaint(); mSetupSketch(); mSetupSteppers(); }
+  else { mSetupViewports(); mSetupPaint(); mSetupSketch(); mSetupSteppers(); var qg=document.querySelector('#view .m-qlgrid'); if(qg) mBindTiles(qg); }
 };
 if(mIsMobile()) render();
 </script>
@@ -5267,7 +5328,7 @@ var FB_OWNER_EMAIL='paulhesketh76@gmail.com';
 var FB={auth:null,db:null,user:null,isOwner:false,lastError:null,profileSource:'local',profileMsg:''};
 function fbIsMobileCtx(){ try{ if(typeof pf3dIsMobile==='function') return !!pf3dIsMobile(); }catch(e){} try{ return !!(window.matchMedia && window.matchMedia('(pointer: coarse) and (max-width: 820px)').matches); }catch(e){ return false; } }
 function fbErrText(err){ var code=(err&&err.code)||'', msg=(err&&err.message)||'Unknown error.';
-  if(code==='auth/unauthorized-domain') return 'This domain is not on the Firebase authorised-domains list yet, so Google refused the sign-in.';
+  if(code==='auth/unauthorized-domain') return 'This domain ('+((window.location&&window.location.hostname)||'unknown host')+') is not on the Firebase authorised-domains list yet, so Google refused the sign-in.';
   if(code==='auth/operation-not-supported-in-this-environment') return 'This browser context does not support Google sign-in (embedded previews and blocked third-party storage can cause this). Try the live site in a normal browser tab.';
   if(code==='auth/network-request-failed') return 'A network problem interrupted Google sign-in. Check the connection and try again.';
   if(code==='auth/internal-error') return 'Google sign-in hit an internal error. Try again in a moment.';
