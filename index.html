@@ -644,7 +644,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> boss diameter 36 → 33 mm saves 6.1 g with safety factor still ≥ 2.4 at 250 N.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Boss diameter set to 33 mm in Design\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">All processing is local in this browser. Files you open are never uploaded. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v2.9 — PF3DControl is now the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it.</p><p class="small mut">All processing is local in this browser. Files you open are never uploaded. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl here is a local model behind an owner access check — no real authentication or licensing service yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -666,15 +666,15 @@ document.getElementById('acctBtn').addEventListener('click',function(e){ e.stopP
 function ownerGate(){ document.getElementById('acctMenu').style.display='none';
   modal('<h2>PF3DControl — owner access check</h2><p class="small mut">PF3DControl is Paul\'s private admin console (accounts, licences, tokens, seats, security, audit). It is not part of the customer suite and never appears in the Apps launcher or Quick Select. Customer account self-service lives in <b>My account</b>, inside PF3DStudio.</p><div class="field"><label>Owner email</label><input id="ogEmail" type="email" placeholder="owner email"></div><div class="field"><label>Owner key</label><input id="ogKey" type="password" placeholder="owner key"></div><p class="tiny mut">Local demo model — no real authentication service is connected. Demo owner key: <span class="mono">PF3D-OWNER</span> (shown only because this build has no identity backend yet; a production build verifies against PF3DControl\'s identity service).</p><div id="ogErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ownerCheck()">Unlock owner console</button></div>'); }
 function ownerCheck(){ var em=document.getElementById('ogEmail').value.trim().toLowerCase(), k=document.getElementById('ogKey').value;
-  if(em==='paulhesketh76@gmail.com' && k==='PF3D-OWNER'){ S.owner=true; S.role='owner'; S.audit.unshift({t:nowT(), who:em, what:'Owner console unlocked (access check passed)'}); buildAccount(); closeModal(); logEvent('EntitlementChanged','Owner session started'); toast('Owner console unlocked. PF3DControl is available from the account menu.'); }
-  else { document.getElementById('ogErr').textContent='Access denied — email or owner key not recognised. This attempt has been written to the audit log.'; S.audit.unshift({t:nowT(), who:em||'(blank)', what:'FAILED owner access attempt'}); } }
-function ownerOut(){ S.owner=false; S.role='customer'; S.audit.unshift({t:nowT(), who:'paulhesketh76@gmail.com', what:'Owner console locked'}); buildAccount(); if(S.route==='control') openApp('studio'); else render(); toast('Owner console locked.'); }
+  if(em==='paulhesketh76@gmail.com' && k==='PF3D-OWNER'){ S.owner=true; S.role='owner'; S.audit.unshift({t:nowT(), who:em, what:'Owner console unlocked (access check passed)'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in','Owner console unlocked (access check passed)', em); buildAccount(); closeModal(); logEvent('EntitlementChanged','Owner session started'); toast('Owner console unlocked. PF3DControl is available from the account menu.'); }
+  else { document.getElementById('ogErr').textContent='Access denied — email or owner key not recognised. This attempt has been written to the audit log.'; S.audit.unshift({t:nowT(), who:em||'(blank)', what:'FAILED owner access attempt'}); if(typeof ctlAudit==='function') ctlAudit('Security','FAILED owner access attempt — email or owner key not recognised', em||'(blank)'); } }
+function ownerOut(){ S.owner=false; S.role='customer'; S.audit.unshift({t:nowT(), who:'paulhesketh76@gmail.com', what:'Owner console locked'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in','Owner console locked'); buildAccount(); if(S.route==='control') openApp('studio'); else render(); toast('Owner console locked.'); }
 function openAccount(){ document.getElementById('acctMenu').style.display='none'; openApp('studio'); S.step.studio='account'; render(); }
 
 /* ---------- routing & workspace frame ---------- */
 function openApp(id){ if(id==='control' && !S.owner){ ownerGate(); return; } S.route=id; if(id==='studio'){ S.step.studio='empty'; } else if(!S.step[id]) S.step[id]=defaultStep(id); render(); var v=document.getElementById('view'); if(v) v.scrollTop=0; }
 function openLauncher(){ openApp('studio'); S.step.studio='apps'; render(); }
-function defaultStep(id){ return ({studio:'empty', design:'model', generate:'create', materials:'library', mold:'draft', print:'setup', manufacture:'orders', project:'tasks', convert:'convert', cnc:'ops', optimise:'study', repair:'checks', reverse:'import', split:'model', texture:'maps', mesh:'inspect', inspect:'deviation', vault:'assets', platform:'registry', stress:'setup', control:'accounts'})[id]||'main'; }
+function defaultStep(id){ return ({studio:'empty', design:'model', generate:'create', materials:'library', mold:'draft', print:'setup', manufacture:'orders', project:'tasks', convert:'convert', cnc:'ops', optimise:'study', repair:'checks', reverse:'import', split:'model', texture:'maps', mesh:'inspect', inspect:'deviation', vault:'assets', platform:'registry', stress:'setup', control:'dashboard'})[id]||'main'; }
 function setStep(app, step){ S.step[app]=step; render(); }
 function statusStrip(extra){ var p=proj(); return '<div class="statusstrip"><span>Project <b>'+esc(p.name)+'</b></span><span>Rev <b>'+p.rev+'</b></span><span>Units <b>'+p.units+'</b></span><span>Frame <b>'+p.frame+'</b></span><span>Material <b>'+matById(p.material).name+'</b></span><span>Sync <b>'+(S.sync?'on':'OFF — changes held locally')+'</b></span><span>Role <b>'+(S.owner?'owner (Paul)':'customer')+'</b></span>'+(extra||'')+'</div>'; }
 function wsFrame(app, railGroups, centerHTML, inspHTML, bottomHTML){
@@ -693,6 +693,7 @@ function render(){
   var v=document.getElementById('view'); disposeViewports();
   var id=S.route, app=appById(id);
   if(id==='studio') v.innerHTML = viewStudio();
+  else if(id!=='control' && typeof appEntitled==='function' && typeof viewAppUnavailable==='function' && !appEntitled(id)) v.innerHTML = viewAppUnavailable(app);
   else if(RENDER[id]) v.innerHTML = RENDER[id](app);
   else v.innerHTML = viewStudio();
   mountViewports();
@@ -788,7 +789,7 @@ var VP_BUILD={};
 "use strict";
 var RENDER={};
 /* ================= PF3DStudio — suite home ================= */
-function appCard(a){ return '<button class="appcard" onclick="openApp(\''+a.id+'\')"><span class="top">'+tileOrIcon(a,'tic')+'<span><h3>'+a.name+'</h3><span class="tiny mut">'+a.cat+' · Wave '+a.wave+'</span></span><span class="fav '+(S.favs[a.id]?'on':'')+'" title="Favourite" onclick="event.stopPropagation();toggleFav(\''+a.id+'\')">'+(S.favs[a.id]?'★':'☆')+'</span></span><p>'+a.desc+'</p><span class="row"><span class="chip st-'+a.status+'">'+a.status+'</span>'+(S.favs[a.id]?'<span class="chip">Favourite</span>':'')+'</span></button>'; }
+function appCard(a){ var ent=(typeof appEntitled==='function')?appEntitled(a.id):true; return '<button class="appcard" '+(ent?'':'style="opacity:.72" ')+'onclick="openApp(\''+a.id+'\')"><span class="top">'+tileOrIcon(a,'tic')+'<span><h3>'+a.name+'</h3><span class="tiny mut">'+a.cat+' · Wave '+a.wave+'</span></span><span class="fav '+(S.favs[a.id]?'on':'')+'" title="Favourite" onclick="event.stopPropagation();toggleFav(\''+a.id+'\')">'+(S.favs[a.id]?'★':'☆')+'</span></span><p>'+a.desc+'</p><span class="row"><span class="chip st-'+a.status+'">'+a.status+'</span>'+(ent?'<span class="chip">Entitled</span>':'<span class="chip" style="border-color:var(--bad);color:var(--bad)">Not on your licence</span>')+(S.favs[a.id]?'<span class="chip">Favourite</span>':'')+'</span></button>'; }
 function toggleFav(id){ S.favs[id]=!S.favs[id]; logEvent('Workspace.FavouriteChanged', appById(id).name+(S.favs[id]?' favourited':' unfavourited')); render(); }
 function qsFilter(q){ q=(q||'').toLowerCase(); var el=document.getElementById('qsResults'); if(!el) return;
   var list=customerApps().filter(function(a){ return !q || (a.name+' '+a.cat+' '+a.desc).toLowerCase().indexOf(q)>=0; });
@@ -824,11 +825,13 @@ function viewStudio(){
   }
   else if(step==='account'){
     var tileOrderNow=(typeof QUICK_IDS!=='undefined'?QUICK_IDS:[]), tileSavedLabel=(typeof profileTileUpdatedLabel==='function'?profileTileUpdatedLabel():'—'), tileCustom=(typeof isCustomTileOrder==='function'?isCustomTileOrder():false);
-    center='<h2 style="font-size:19px;margin-bottom:4px">My account</h2><p class="mut" style="margin-top:0">Customer self-service lives here in PF3DStudio — profile, your licences, your devices, your usage. (Platform-wide account administration is PF3DControl, owner-only.)</p>'+
-    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">Paul Hesketh</dd><dt>Email</dt><dd>paulhesketh76@gmail.com</dd><dt>Plan</dt><dd>PF3D Studio — Full Suite</dd><dt>Role</dt><dd>customer'+(S.owner?' + owner session active':'')+'</dd><dt>Tile layout</dt><dd>'+(tileCustom?'Custom — saved in profile':'Default order')+'</dd><dt>Layout saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl></div>'+
-    '<div class="card"><h3>My licences</h3><table><tbody><tr><td>PF3D Studio suite (19 apps)</td><td class="ok">Active</td></tr><tr><td>Seat</td><td class="mono">1 of 1 (personal)</td></tr><tr><td>Renewal</dt><td class="mono">1 Dec 2027</td></tr></tbody></table></div>'+
-    '<div class="card"><h3>My devices</h3><table><tbody><tr><td>This browser</td><td class="ok">Current session</td></tr><tr><td>Windows PC (build machine)</td><td class="mut">Due 4 Dec 2026 — not yet registered</td></tr></tbody></table></div>'+
-    '<div class="card"><h3>Usage this month</h3><dl class="kv"><dt>Projects</dt><dd>'+S.projects.length+'</dd><dt>Event records</dt><dd>'+S.events.length+'</dd><dt>Exports</dt><dd>session only</dd></dl><p class="tiny mut">Local demo model — no real account backend is connected in this build.</p></div></div>'+
+    var acctLic=[], acctDev=[], acctUse=0, acctBal='—', acctEnt='—';
+    if(typeof CTL!=='undefined' && CTL){ var _me=ctlUser('u1'); acctLic=CTL.licences.filter(function(l){ return (l.holderType==='user'&&l.holder==='u1')||(l.holderType==='organisation'&&_me&&l.holder===_me.org); }); acctDev=CTL.devices.filter(function(d){return d.user==='u1';}); acctUse=CTL.tokens.ledger.filter(function(e){return e.user==='u1'&&e.amt<0;}).reduce(function(s,e){return s-e.amt;},0); acctBal=CTL.tokens.balance.toLocaleString(); acctEnt=ctlEntitledCount('u1')+' of '+customerApps().length; }
+    center='<h2 style="font-size:19px;margin-bottom:4px">My account</h2><p class="mut" style="margin-top:0">Customer self-service lives here in PF3DStudio — profile, your licences, your devices, your usage. These records are read live from PF3DControl, the suite\u2019s single licensing authority. (Platform-wide account administration is PF3DControl, owner-only.)</p>'+
+    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">'+esc((typeof CTL!=='undefined'&&CTL&&ctlUser('u1'))?ctlUser('u1').name:'Paul Hesketh')+'</dd><dt>Email</dt><dd>paulhesketh76@gmail.com</dd><dt>Plan</dt><dd>PF3D Studio — Full Suite</dd><dt>Role</dt><dd>customer'+(S.owner?' + owner session active':'')+'</dd><dt>Apps entitled</dt><dd>'+acctEnt+'</dd><dt>Tile layout</dt><dd>'+(tileCustom?'Custom — saved in profile':'Default order')+'</dd><dt>Layout saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl></div>'+
+    '<div class="card"><h3>My licences</h3><table><tbody>'+(acctLic.length?acctLic.map(function(l){ return '<tr><td>'+esc(l.product)+'</td><td>'+(l.status==='Active'?'<span class="ok">Active</span>':'<span class="warn">'+esc(l.status)+'</span>')+'</td><td class="mono">'+esc(l.expires)+'</td></tr>'; }).join(''):'<tr><td class="mut">No licences on record.</td></tr>')+'</tbody></table><p class="tiny mut" style="margin-top:6px">Held in PF3DControl — this page keeps no licence data of its own.</p></div>'+
+    '<div class="card"><h3>My devices</h3><table><tbody>'+(acctDev.length?acctDev.map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+(d.status==='Active'?'<span class="ok">Active</span>':'<span class="bad">'+esc(d.status)+'</span>')+'</td></tr>'; }).join(''):'<tr><td class="mut">No devices activated.</td></tr>')+'</tbody></table></div>'+
+    '<div class="card"><h3>Usage</h3><dl class="kv"><dt>Tokens used (ledger)</dt><dd>'+acctUse.toLocaleString()+'</dd><dt>Token balance</dt><dd>'+acctBal+'</dd><dt>Projects</dt><dd>'+S.projects.length+'</dd><dt>Event records</dt><dd>'+S.events.length+'</dd></dl><p class="tiny mut">Token figures come from the PF3DControl ledger. Local model — no real account backend is connected in this build.</p></div></div>'+
     '<div class="card" style="margin-top:12px"><div class="spread"><h3 style="margin:0">Quick launch layout — saved in your profile</h3><span class="chip'+(tileCustom?' st-Tested':'')+'">'+(tileCustom?'Custom order':'Default order')+' · '+tileOrderNow.length+' tiles</span></div><p class="small" style="color:var(--ink2)">Drag tiles in the quick launch dock or the Applications panel to arrange them how you want — the order is written to your profile straight away and restored from your profile every time PF3D Studio opens, in both the dock and the Applications panel.</p><div class="row" style="gap:6px">'+tileOrderNow.map(function(id,i){ return '<span class="chip"><span class="mono" style="color:var(--mut)">'+(i+1)+'</span> '+esc(appById(id).name)+'</span>'; }).join('')+'</div><dl class="kv" style="margin-top:10px;max-width:520px"><dt>Saved for</dt><dd>paulhesketh76@gmail.com</dd><dt>Last saved</dt><dd>'+esc(tileSavedLabel)+'</dd></dl><div class="row" style="margin-top:10px"><button class="small" onclick="resetTileOrder()">Reset to default order</button><button class="small" onclick="exportTileLayout()">Download layout (JSON)</button></div><p class="tiny mut" style="margin-top:8px">In this web build the profile is held on this device under your profile name — rearranging on this device is remembered here; a production build syncs the same profile record to your account.</p></div>';
     insp=inspSection('Boundary','<p class="small">This page is the <b>only</b> customer-facing account surface. There is no path from here — or from the launcher, Quick Select or any menu — into PF3DControl.</p>')+inspSection('Tile layout','<p class="small">Your tile order is part of your <b>profile</b>, not a loose browser setting: reorder in the dock or the Applications panel and it is saved to the profile and restored on the next visit.</p>');
   }
@@ -847,9 +850,9 @@ RENDER.platform=function(app){
   var step=S.step.platform;
   var rail=[{title:'PFStudio services',items:[{id:'registry',label:'App registry',n:20},{id:'events',label:'Event bus'},{id:'sync',label:'Sync service'},{id:'versions',label:'API & versions'}]}];
   var center='', insp='';
-  if(step==='registry'){ center='<h2 style="font-size:17px;margin-bottom:8px">Application registry</h2><p class="small mut">All 20 registered modules. PF3DControl is registered as owner-only and is excluded from customer discovery surfaces.</p><div style="overflow:auto"><table><thead><tr><th>#</th><th>Application</th><th>Category</th><th>Wave</th><th>Visibility</th><th>Status</th><th></th></tr></thead><tbody>'+
-    APPS.map(function(a){ return '<tr><td class="mono">'+a.n+'</td><td><b>'+a.name+'</b></td><td>'+a.cat+'</td><td>'+a.wave+'</td><td>'+(a.ownerOnly?'<span class="warn">Owner only</span>':'Customer')+'</td><td><span class="chip st-'+a.status+'">'+a.status+'</span></td><td>'+(a.ownerOnly?'<button class="small" onclick="openApp(\'control\')">Owner sign-in</button>':'<button class="small" onclick="openApp(\''+a.id+'\')">Open</button>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
-    insp=inspSection('Registry rules','<p class="small mut">No hidden cross-app database coupling: modules integrate through versioned APIs and event records only.</p>'); }
+  if(step==='registry'){ center='<h2 style="font-size:17px;margin-bottom:8px">Application registry</h2><p class="small mut">All 21 registered modules. PF3DControl is registered as owner-only and is excluded from customer discovery surfaces. The Entitlement column is read live from PF3DControl — the suite\u2019s single licensing authority; no app keeps its own licence database.</p><div style="overflow:auto"><table><thead><tr><th>#</th><th>Application</th><th>Category</th><th>Wave</th><th>Visibility</th><th>Your entitlement</th><th>Status</th><th></th></tr></thead><tbody>'+
+    APPS.map(function(a){ var ent=a.ownerOnly?null:((typeof appEntitled==='function')?appEntitled(a.id):true); return '<tr><td class="mono">'+a.n+'</td><td><b>'+a.name+'</b></td><td>'+a.cat+'</td><td>'+a.wave+'</td><td>'+(a.ownerOnly?'<span class="warn">Owner only</span>':'Customer')+'</td><td>'+(ent===null?'<span class="mut">Owner session</span>':ent?'<span class="ok">Entitled</span>':'<span class="bad">Not entitled</span>')+'</td><td><span class="chip st-'+a.status+'">'+a.status+'</span></td><td>'+(a.ownerOnly?'<button class="small" onclick="openApp(\'control\')">Owner sign-in</button>':'<button class="small" onclick="openApp(\''+a.id+'\')">Open</button>')+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    insp=inspSection('Registry rules','<p class="small mut">No hidden cross-app database coupling: modules integrate through versioned APIs and event records only. Entitlements integrate the same way — one authority (PF3DControl), read by every app.</p>'); }
   else if(step==='events'){ center='<h2 style="font-size:17px;margin-bottom:8px">Event bus — live</h2><p class="small mut">Versioned event records emitted by every app in this session. Do something in any app, then come back — its event is here.</p><div class="card"><div class="log">'+(S.events.length?S.events.map(evtRow).join(''):'<div>No events yet this session.</div>')+'</div></div>';
     insp=inspSection('Event types','<p class="small mono">AssetRevisionCreated<br>GeometryUpdated<br>MaterialChanged<br>AnalysisCompleted<br>InspectionCompleted<br>TaskStatusChanged<br>EntitlementChanged</p>'); }
   else if(step==='sync'){ center='<h2 style="font-size:17px;margin-bottom:8px">Synchronisation</h2><div class="card"><div class="spread"><div><b>Sync is '+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b><p class="small mut" style="margin:4px 0 0">Explicit control, per the brief — never silent. The top-bar switch is the same control. When off, records are held on this device and labelled “held (sync off)” in the event bus.</p></div><button class="primary" onclick="document.getElementById(\'syncToggle\').click()">Toggle sync</button></div></div><div class="note" style="margin-top:12px">This web build is local-first with no backend: “sync” state is modelled honestly as a control and a label on every event record, not a real network service.</div>';
@@ -915,30 +918,492 @@ function matRows(q,cat){ return MATERIALS.filter(function(m){ return (!q || m.na
 function matFilter(q){ var c=document.getElementById('matCat'); document.getElementById('matRows').innerHTML=matRows(q, c?c.value:''); }
 function assignMat(){ var m=matById(matSel); var old=proj().material; proj().material=matSel; pushUndo('Material change', function(u){ proj().material=u?old:matSel; render(); }); logEvent('MaterialChanged', proj().name+' → '+m.name); toast(m.name+' assigned to '+proj().name+'. Dependent Stress/Print results should be re-run.'); render(); }
 
-/* ================= PF3DControl — OWNER ONLY ================= */
+/* ================= PF3DControl — OWNER ONLY · full admin console (v2.9) =================
+   Paul's private admin console: identity, licensing, tokens, seats,
+   security and administration for PF3D Studio (and PF3D Motorsport).
+   It is the suite's single licensing authority: PFStudio and every app
+   read entitlement state from this model — no app keeps its own licence
+   database. HONEST SCOPE: this is a local model. All state lives in this
+   browser (localStorage, key pf3d-control-v1). There is NO real
+   authentication, licensing or token service behind it yet, nothing here
+   is real security, and no passwords or secrets are ever stored — API
+   keys are shown masked, exactly as a production service would. */
+var CTL_KEY='pf3d-control-v1';
+var CTL=null;
+var CTL_ROLES={'owner':'Owner','administrator':'Administrator','seat-manager':'Seat manager','standard':'Standard user'};
+var CTL_FEATURES=[{id:'ai',label:'AI generation (PF3DGenerate)'},{id:'batch',label:'Batch conversion (PF3DConvert)'},{id:'offline',label:'Offline use within grace'},{id:'farm',label:'Printer farm (PF3DPrint)'},{id:'api',label:'API access'}];
+function ctlNow(){ var d=new Date(), M=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec']; return d.getDate()+' '+M[d.getMonth()]+' '+d.getFullYear()+' '+nowT(); }
+function ctlSeed(){
+  var c={
+   users:[
+    {id:'u1',name:'Paul Hesketh',email:'paulhesketh76@gmail.com',role:'owner',status:'Active',org:'org1',mfa:true,last:'Today',sample:false},
+    {id:'u2',name:'Alex Mercer',email:'alex.mercer@3dprintforge.example',role:'administrator',status:'Active',org:'org1',mfa:true,last:'2 Dec 2026',sample:true},
+    {id:'u3',name:'Priya Shah',email:'priya.shah@3dprintforge.example',role:'seat-manager',status:'Active',org:'org1',mfa:false,last:'1 Dec 2026',sample:true},
+    {id:'u4',name:'Demo Customer',email:'demo.customer@example.com',role:'standard',status:'Active',org:null,mfa:false,last:'28 Nov 2026',sample:true},
+    {id:'u5',name:'Tom Ellery',email:'tom.ellery@3dprintforge.example',role:'standard',status:'Active',org:'org1',mfa:false,last:'30 Nov 2026',sample:true},
+    {id:'u6',name:'Workshop Guest',email:'guest@3dprintforge.example',role:'standard',status:'Disabled',org:'org1',mfa:false,last:'14 Nov 2026',sample:true}
+   ],
+   orgs:[{id:'org1',name:'3D Print Forge Ltd',plan:'PF3D Studio — Full Suite',contact:'paulhesketh76@gmail.com',since:'Nov 2026',status:'Active'}],
+   licences:[
+    {id:'lic1',product:'PF3D Studio — Full Suite',holderType:'organisation',holder:'org1',seats:6,expires:'1 Dec 2027',status:'Active',key:'PF3D-····-····-7Q2X'},
+    {id:'lic2',product:'PF3D Studio — Full Suite (personal)',holderType:'user',holder:'u4',seats:2,expires:'14 Feb 2027',status:'Active',key:'PF3D-····-····-3M8D'},
+    {id:'lic3',product:'PF3D Motorsport — Full Suite',holderType:'organisation',holder:'org1',seats:4,expires:'—',status:'Planned — suite not yet released',key:'—'}
+   ],
+   seats:[
+    {id:'s1',lic:'lic1',user:'u1',since:'26 Nov 2026'},{id:'s2',lic:'lic1',user:'u2',since:'26 Nov 2026'},{id:'s3',lic:'lic1',user:'u3',since:'27 Nov 2026'},{id:'s4',lic:'lic1',user:'u5',since:'28 Nov 2026'},{id:'s5',lic:'lic1',user:null,since:''},{id:'s6',lic:'lic1',user:null,since:''},
+    {id:'s7',lic:'lic2',user:'u4',since:'20 Nov 2026'},{id:'s8',lic:'lic2',user:null,since:''}
+   ],
+   ent:{}, featEnt:{},
+   tokens:{balance:12480, monthUsed:7520, monthLimit:20000, renews:'1 Jan 2027',
+    ledger:[
+     {id:'TX-1042',when:'3 Dec 2026 08:41',user:'u1',app:'PF3DGenerate',action:'Image-to-3D generation',amt:-240,flag:''},
+     {id:'TX-1041',when:'3 Dec 2026 08:03',user:'u4',app:'PF3DGenerate',action:'Text-to-3D generation ×212 (burst)',amt:-5088,flag:'Abuse flag — burst consumption; auto-throttled at the rate limit'},
+     {id:'TX-1036',when:'2 Dec 2026 17:22',user:'u1',app:'PF3DOptimise',action:'Parameter study (48 evaluations)',amt:-480,flag:''},
+     {id:'TX-1031',when:'2 Dec 2026 11:05',user:'u5',app:'PF3DGenerate',action:'Text-to-3D generation',amt:-120,flag:''},
+     {id:'TX-1027',when:'1 Dec 2026 15:48',user:'u1',app:'PF3DConvert',action:'Batch conversion (14 files)',amt:-140,flag:''},
+     {id:'TX-1020',when:'1 Dec 2026 09:00',user:'u1',app:'—',action:'Monthly grant — Full Suite allowance',amt:20000,flag:''},
+     {id:'TX-1014',when:'30 Nov 2026 14:31',user:'u3',app:'PF3DGenerate',action:'AI texturing (PBR set)',amt:-360,flag:''},
+     {id:'TX-1009',when:'29 Nov 2026 10:12',user:'u4',app:'PF3DGenerate',action:'Image-to-3D generation',amt:-240,flag:''},
+     {id:'TX-1003',when:'28 Nov 2026 09:44',user:'u1',app:'PF3DOptimise',action:'Parameter study (20 evaluations)',amt:-200,flag:''}
+    ],
+    keys:[
+     {id:'pf3d_key_7f2…a91c',scope:'read',when:'18 Nov 2026',status:'Active'},
+     {id:'pf3d_key_3bd…77e0',scope:'write',when:'29 Nov 2026',status:'Active'},
+     {id:'pf3d_key_9c1…04aa',scope:'release',when:'2 Nov 2026',status:'Revoked'}
+    ]},
+   devices:[
+    {id:'d1',name:'Windows PC — build machine',user:'u1',type:'Desktop',act:'26 Nov 2026',last:'Today',status:'Active'},
+    {id:'d2',name:'Android phone',user:'u1',type:'Mobile',act:'26 Nov 2026',last:'Today',status:'Active'},
+    {id:'d3',name:'Workshop PC',user:'u5',type:'Desktop',act:'28 Nov 2026',last:'30 Nov 2026',status:'Active'},
+    {id:'d4',name:'Demo laptop',user:'u4',type:'Laptop',act:'20 Nov 2026',last:'28 Nov 2026',status:'Active'},
+    {id:'d5',name:'Retired laptop',user:'u1',type:'Laptop',act:'26 Nov 2026',last:'19 Nov 2026',status:'Deactivated'}
+   ],
+   alerts:[
+    {id:'AL-3',when:'3 Dec 2026 07:58',sev:'High',text:'Token burst flagged on the Demo Customer account — 212 generation requests in 10 minutes; auto-throttle applied at the modelled rate limit.',status:'Open'},
+    {id:'AL-2',when:'2 Dec 2026 21:14',sev:'Medium',text:'Two failed owner access attempts at the sign-in check (owner key not recognised). Both attempts are in the audit trail.',status:'Open'},
+    {id:'AL-1',when:'30 Nov 2026 16:40',sev:'Low',text:'Licence PF3D-····-····-3M8D (Demo Customer, personal) expires in under 90 days — 14 Feb 2027.',status:'Acknowledged'}
+   ],
+   policies:{concurrent:1, offlineGraceDays:7, sessionHours:12, ratePerMin:60, deviceLimit:3, requireMfaAdmins:true},
+   audit:[
+    {t:'3 Dec 2026 09:12',who:'paulhesketh76@gmail.com',cat:'Sign-in',what:'Owner signed in (access check passed)'},
+    {t:'3 Dec 2026 08:03',who:'system (model)',cat:'Security',what:'Token burst auto-throttled — Demo Customer, 212 generation requests in 10 min (alert AL-3)'},
+    {t:'2 Dec 2026 21:14',who:'unknown',cat:'Security',what:'FAILED owner access attempt — owner key not recognised'},
+    {t:'2 Dec 2026 17:22',who:'paulhesketh76@gmail.com',cat:'Token',what:'Token consumption recorded — PF3DOptimise study, 480 tokens'},
+    {t:'1 Dec 2026 09:00',who:'system (model)',cat:'Token',what:'Monthly token grant applied — 20,000 tokens (Full Suite allowance)'},
+    {t:'29 Nov 2026 10:02',who:'paulhesketh76@gmail.com',cat:'Entitlement',what:'Entitlement changed — Demo Customer: PF3DCNC set to not entitled'},
+    {t:'28 Nov 2026 09:15',who:'priya.shah@3dprintforge.example',cat:'Seat',what:'Seat assigned — Tom Ellery to PF3D Studio — Full Suite (seat 4 of 6)'},
+    {t:'28 Nov 2026 09:02',who:'paulhesketh76@gmail.com',cat:'Device',what:'Device activated — Workshop PC (Tom Ellery)'},
+    {t:'27 Nov 2026 13:40',who:'paulhesketh76@gmail.com',cat:'Role',what:'Role changed — Priya Shah: standard user → seat manager'},
+    {t:'26 Nov 2026 10:05',who:'paulhesketh76@gmail.com',cat:'Licence',what:'Licence activated — PF3D Studio — Full Suite, 6 seats, expires 1 Dec 2027'},
+    {t:'26 Nov 2026 09:58',who:'paulhesketh76@gmail.com',cat:'Policy',what:'Policies set — concurrent use 1 session per seat · offline grace 7 days · rate limit 60 req/min'}
+   ],
+   dailyUse:[420,380,512,466,590,438,355,610,572,498,530,664,721,752],
+   sel:{user:'u1',org:'org1',lic:'lic1',device:'d1',prodUser:'u1'},
+   auditFilter:'All', auditQ:'', searchQ:'', searchResults:null
+  };
+  customerApps().forEach(function(a){
+    ['u1','u2','u3','u5'].forEach(function(u){ (c.ent[u]=c.ent[u]||{})[a.id]=true; });
+    (c.ent.u4=c.ent.u4||{})[a.id]=['cnc','stress','manufacture'].indexOf(a.id)<0;
+    (c.ent.u6=c.ent.u6||{})[a.id]=true;
+  });
+  ['u1','u2','u3','u5'].forEach(function(u){ c.featEnt[u]={ai:true,batch:true,offline:true,farm:true,api:true}; });
+  c.featEnt.u4={ai:true,batch:false,offline:true,farm:false,api:false};
+  c.featEnt.u6={ai:true,batch:true,offline:true,farm:true,api:true};
+  return c;
+}
+function ctlSave(){ try{ localStorage.setItem(CTL_KEY, JSON.stringify(CTL)); }catch(e){} }
+function ctlLoad(){
+  try{ var raw=localStorage.getItem(CTL_KEY); if(raw){ var p=JSON.parse(raw); if(p && p.users && p.licences && p.tokens){ CTL=p; } } }catch(e){}
+  if(!CTL){ CTL=ctlSeed(); ctlSave(); return; }
+  /* backfill: apps added to the suite after this store was seeded default to entitled */
+  CTL.users.forEach(function(u){ CTL.ent[u.id]=CTL.ent[u.id]||{}; CTL.featEnt[u.id]=CTL.featEnt[u.id]||{}; customerApps().forEach(function(a){ if(CTL.ent[u.id][a.id]==null) CTL.ent[u.id][a.id]=true; }); CTL_FEATURES.forEach(function(f){ if(CTL.featEnt[u.id][f.id]==null) CTL.featEnt[u.id][f.id]=true; }); });
+  CTL.sel=CTL.sel||{user:'u1',org:'org1',lic:'lic1',device:'d1',prodUser:'u1'};
+}
+ctlLoad();
+function ctlUser(id){ for(var i=0;i<CTL.users.length;i++) if(CTL.users[i].id===id) return CTL.users[i]; return null; }
+function ctlOrg(id){ for(var i=0;i<CTL.orgs.length;i++) if(CTL.orgs[i].id===id) return CTL.orgs[i]; return null; }
+function ctlLic(id){ for(var i=0;i<CTL.licences.length;i++) if(CTL.licences[i].id===id) return CTL.licences[i]; return null; }
+function ctlDev(id){ for(var i=0;i<CTL.devices.length;i++) if(CTL.devices[i].id===id) return CTL.devices[i]; return null; }
+function ctlHolderName(l){ if(l.holderType==='organisation'){ var o=ctlOrg(l.holder); return o?o.name:'—'; } var u=ctlUser(l.holder); return u?u.name:'—'; }
+function ctlSeatsUsed(licId){ return CTL.seats.filter(function(s){ return s.lic===licId && s.user; }).length; }
+function ctlAudit(cat, what, who){
+  CTL.audit.unshift({t:ctlNow(), who:who||'paulhesketh76@gmail.com', cat:cat, what:what});
+  if(CTL.audit.length>240) CTL.audit.length=240;
+  ctlSave();
+}
+/* ---- the suite-wide entitlement read: PFStudio and every app call this ---- */
+function appEntitled(appId){
+  if(appId==='studio'||appId==='platform'||appId==='control') return true;
+  try{
+    var u=ctlUser('u1'); if(!u) return true;
+    if(u.status!=='Active') return false;
+    if(!CTL.ent.u1) return true;
+    return CTL.ent.u1[appId]!==false;
+  }catch(e){ return true; }
+}
+function featEntitled(f){ try{ var u=ctlUser('u1'); if(!u||u.status!=='Active') return false; return !!(CTL.featEnt.u1 && CTL.featEnt.u1[f]); }catch(e){ return true; } }
+function ctlEntitledCount(uid){ var n=0; customerApps().forEach(function(a){ if(CTL.ent[uid] && CTL.ent[uid][a.id]) n++; }); return n; }
+/* ---- confirmation gate for sensitive actions ---- */
+var ctlPending=null;
+function ctlConfirm(title, body, okLabel, fn){ ctlPending=fn; modal('<h2>'+title+'</h2><p class="small">'+body+'</p><p class="tiny mut">This action is written to the audit trail.</p><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ctlDoConfirm()">'+okLabel+'</button></div>'); }
+function ctlDoConfirm(){ var f=ctlPending; ctlPending=null; closeModal(); if(f) f(); }
+/* ---- shared chrome: honesty banner, global status, search ---- */
+function ctlHead(){
+  var open=CTL.alerts.filter(function(a){return a.status==='Open';}).length;
+  var seatsUsed=CTL.seats.filter(function(s){return s.user;}).length;
+  return '<div class="note" style="margin-bottom:12px"><b>Local model — read this first.</b> PF3DControl here runs entirely in this browser: all console state is held in local storage on this device. There is <b>no real authentication, licensing or token service</b> behind it yet, nothing on these screens is real security, and no passwords or secrets are stored (keys are masked). It models the production console so the suite can be run and entitlement behaviour proven end-to-end.</div>'+
+  '<div class="row" style="margin-bottom:12px"><span class="chip st-Tested">Owner session · Paul Hesketh</span><span class="chip">Licences active: '+CTL.licences.filter(function(l){return l.status==='Active';}).length+' of '+CTL.licences.length+'</span><span class="chip">Seats: '+seatsUsed+' assigned</span><span class="chip">Token balance: '+CTL.tokens.balance.toLocaleString()+'</span>'+(open?'<span class="chip" style="border-color:var(--bad);color:var(--bad)">'+open+' open security alert'+(open>1?'s':'')+'</span>':'<span class="chip st-Tested">No open alerts</span>')+'<span style="flex:1"></span><input id="ctlQ" type="search" placeholder="Search users, organisations, devices, licences…" value="'+esc(CTL.searchQ||'')+'" style="min-width:230px;flex:0 1 320px" onkeydown="if(event.key===\'Enter\')ctlSearch()"><button class="primary small" onclick="ctlSearch()">Search</button></div>';
+}
+function ctlSearch(){
+  var el=document.getElementById('ctlQ'); var q=(el?el.value:CTL.searchQ||'').trim().toLowerCase(); CTL.searchQ=q;
+  if(!q){ CTL.searchResults=null; render(); return; }
+  var res=[];
+  CTL.users.forEach(function(u){ if((u.name+' '+u.email+' '+CTL_ROLES[u.role]).toLowerCase().indexOf(q)>=0) res.push({kind:'User',id:u.id,label:u.name+' — '+u.email}); });
+  CTL.orgs.forEach(function(o){ if(o.name.toLowerCase().indexOf(q)>=0) res.push({kind:'Organisation',id:o.id,label:o.name+' — '+o.plan}); });
+  CTL.devices.forEach(function(d){ if((d.name+' '+d.type).toLowerCase().indexOf(q)>=0) res.push({kind:'Device',id:d.id,label:d.name+' — '+d.status}); });
+  CTL.licences.forEach(function(l){ if((l.product+' '+l.key).toLowerCase().indexOf(q)>=0) res.push({kind:'Licence',id:l.id,label:l.product+' — '+ctlHolderName(l)}); });
+  CTL.searchResults=res; ctlSave(); S.step.control='search'; render();
+}
+function ctlBarChart(vals, labels, color){
+  var max=1; vals.forEach(function(v){ if(v>max) max=v; });
+  var W=560,H=150,bw=W/vals.length;
+  var bars=vals.map(function(v,i){ var h=Math.round((H-28)*v/max); return '<rect x="'+(i*bw+5)+'" y="'+(H-20-h)+'" width="'+(bw-10)+'" height="'+h+'" rx="3" fill="'+(color||'#ff7a1a')+'"><title>'+labels[i]+': '+v+'</title></rect><text x="'+(i*bw+bw/2)+'" y="'+(H-6)+'" fill="#8a919c" font-size="9.5" text-anchor="middle">'+labels[i]+'</text><text x="'+(i*bw+bw/2)+'" y="'+(H-24-h)+'" fill="#cfd4da" font-size="9.5" text-anchor="middle">'+v+'</text>'; }).join('');
+  return '<svg viewBox="0 0 '+W+' '+H+'" style="width:100%;height:auto;display:block" role="img" aria-label="Bar chart">'+bars+'</svg>';
+}
+function ctlStatusChip(st){ return st==='Active'?'<span class="ok">Active</span>':(st==='Disabled'||st==='Deactivated'||st==='Revoked'||st==='Suspended'?'<span class="bad">'+st+'</span>':'<span class="warn">'+esc(st)+'</span>'); }
+
+/* ================= the console ================= */
 RENDER.control=function(app){
   if(!S.owner){ return '<div class="wrap"><div class="note">PF3DControl is owner-only. Use the owner access check in the account menu.</div></div>'; }
   var step=S.step.control;
-  var rail=[{title:'PF3DControl · owner',items:[{id:'accounts',label:'Accounts'},{id:'licences',label:'Licences & seats'},{id:'tokens',label:'Tokens'},{id:'security',label:'Security'},{id:'audit',label:'Audit log'}]}];
-  var center='', insp='';
-  var accts=[['paulhesketh76@gmail.com','Paul Hesketh','Owner / admin','Active','This browser'],['— demo customer —','Demo Customer','Customer','Active','—'],['— demo customer —','Workshop User','Customer','Suspended','—']];
-  if(step==='accounts'){ center='<h2 style="font-size:17px;margin-bottom:8px">Accounts (platform-wide)</h2><p class="small mut">Owner console — this is platform administration, not customer self-service. Customer-facing account features live in PF3DStudio → My account.</p><table><thead><tr><th>Email</th><th>Name</th><th>Role</th><th>Status</th><th>Session</th></tr></thead><tbody>'+accts.map(function(a){return '<tr><td class="mono">'+a[0]+'</td><td>'+a[1]+'</td><td>'+a[2]+'</td><td>'+a[3]+'</td><td>'+a[4]+'</td></tr>';}).join('')+'</tbody></table>';
-    insp=inspSection('Access model','<p class="small mut">This console exists only in an owner session. It is absent from the launcher, Quick Select and all customer navigation. Demo data — no real identity service is connected.</p>'); }
-  else if(step==='licences'){ center='<h2 style="font-size:17px;margin-bottom:8px">Licences & seats</h2><table><thead><tr><th>Licence</th><th>Holder</th><th>Seats</th><th>Expires</th><th></th></tr></thead><tbody><tr><td>PF3D Studio — Full Suite</td><td>Paul Hesketh</td><td class="mono">1 / 1</td><td class="mono">1 Dec 2027</td><td><button class="small" onclick="seatAdd()">Add seat (demo)</button></td></tr><tr><td>PF3D Studio — Full Suite</td><td>Demo Customer</td><td class="mono" id="seatCell">'+seatDemo+' / 2</td><td class="mono">14 Feb 2027</td><td></td></tr></tbody></table>';
-    insp=inspSection('Entitlements','<p class="small mut">Entitlement changes emit <span class="mono">EntitlementChanged</span> events and are written to the audit log.</p>'); }
-  else if(step==='tokens'){ center='<h2 style="font-size:17px;margin-bottom:8px">API tokens</h2><table><thead><tr><th>Token</th><th>Scope</th><th>Created</th><th></th></tr></thead><tbody id="tokRows">'+tokRows()+'</tbody></table><div class="row" style="margin-top:10px"><button class="primary" onclick="tokNew()">Issue token</button></div><p class="tiny mut">Demo tokens are shown in full only in this local model; a production service shows a token once, at issue.</p>';
-    insp=inspSection('Scopes','<p class="small mut">Tokens are scoped (read / write / release) and revocable. Revocation is immediate and audited.</p>'); }
-  else if(step==='security'){ center='<h2 style="font-size:17px;margin-bottom:8px">Security</h2>'+kv([['Owner access check','Email + owner key (demo model)'],['Customer path into Control','None — by design'],['Launcher / Quick Select','Control excluded'],['Failed attempts','Logged to audit (see Audit log)'],['Session','Owner session locks from the account menu']])+'<div class="row" style="margin-top:12px"><button onclick="ownerOut()">Lock owner console now</button></div>';
-    insp=inspSection('Honest note','<p class="small mut">No real authentication, MFA or licensing backend exists in this build. This screen models the policy; it does not enforce it against a server.</p>'); }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Audit log</h2><div class="card"><div class="log">'+(S.audit.length?S.audit.map(function(a){return '<div><span class="t">'+a.t+'</span> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'</div>';}).join(''):'<div>No audit entries yet — try a failed owner sign-in to see one land here.</div>')+'</div></div>';
-    insp=inspSection('Retention','<p class="small mut">Audit entries cover owner access, entitlement changes and token issue/revoke.</p>'); }
+  var openAlerts=CTL.alerts.filter(function(a){return a.status==='Open';}).length;
+  var rail=[
+   {title:'PF3DControl · owner',items:[
+    {id:'dashboard',label:'Dashboard'},
+    {id:'users',label:'Users',n:CTL.users.length},
+    {id:'orgs',label:'Organisations',n:CTL.orgs.length},
+    {id:'roles',label:'Roles'},
+    {id:'products',label:'Products & entitlements'},
+    {id:'licences',label:'Licences',n:CTL.licences.length},
+    {id:'tokens',label:'Tokens'},
+    {id:'seats',label:'Seats'},
+    {id:'devices',label:'Devices',n:CTL.devices.filter(function(d){return d.status==='Active';}).length},
+    {id:'security',label:'Security',n:openAlerts||''},
+    {id:'audit',label:'Audit',n:CTL.audit.length},
+    {id:'policies',label:'Policies'}]},
+   {title:'Self-service',items:[{id:'self',label:'My account (Paul)'}]}
+  ];
+  var center=ctlHead(), insp='';
+  var H=function(t){ return '<h2 style="font-size:17px;margin-bottom:8px">'+t+'</h2>'; };
+
+  if(step==='search'){
+    var res=CTL.searchResults||[];
+    center+=H('Search — “'+esc(CTL.searchQ)+'”')+(res.length? '<table><thead><tr><th>Type</th><th>Match</th><th></th></tr></thead><tbody>'+res.map(function(r,i){ return '<tr><td>'+r.kind+'</td><td>'+esc(r.label)+'</td><td><button class="small" onclick="ctlGoResult('+i+')">Open</button></td></tr>'; }).join('')+'</tbody></table>' : '<p class="mut">No users, organisations, devices or licences match. Try a name, an email or part of a licence key.</p>');
+    insp=inspSection('Search scope','<p class="small mut">Search covers console records only — users, organisations, devices and licences. Project and asset search lives in PF3DStudio and PFVault.</p>');
+  }
+  else if(step==='users'){
+    center+=H('Users')+'<p class="small mut" style="margin-top:0">Account lifecycle: add, edit, disable and re-enable. Disabling a user ends their entitlement immediately — every app checks this state — and is confirmed and audited. Sample accounts are marked; only Paul\u2019s is real.</p>'+
+    '<div style="overflow:auto"><table><thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Organisation</th><th>Status</th><th>Last seen</th></tr></thead><tbody>'+
+    CTL.users.map(function(u){ return '<tr class="'+(CTL.sel.user===u.id?'sel':'')+' clickable" onclick="CTL.sel.user=\''+u.id+'\';ctlSave();render()"><td><b>'+esc(u.name)+'</b>'+(u.sample?' <span class="chip">sample</span>':'')+'</td><td class="mono">'+esc(u.email)+'</td><td>'+CTL_ROLES[u.role]+'</td><td>'+(u.org?(ctlOrg(u.org)||{}).name||'—':'Personal')+'</td><td>'+ctlStatusChip(u.status)+'</td><td class="mono">'+esc(u.last)+'</td></tr>'; }).join('')+
+    '</tbody></table></div><div class="row" style="margin-top:10px"><button class="primary" onclick="ctlUserForm(null)">Add user</button></div>';
+    var u=ctlUser(CTL.sel.user)||CTL.users[0];
+    insp=inspSection('Selected user', kv([['Name',esc(u.name)],['Email',esc(u.email)],['Role',CTL_ROLES[u.role]],['Status',u.status],['Organisation',u.org?(ctlOrg(u.org)||{}).name||'—':'Personal'],['MFA (modelled)',u.mfa?'On':'Off'],['Entitled apps',ctlEntitledCount(u.id)+' of '+customerApps().length],['Devices',CTL.devices.filter(function(d){return d.user===u.id;}).length],['Seat',CTL.seats.some(function(s){return s.user===u.id;})?'Assigned':'None']]))+
+    '<div class="row" style="margin-top:8px"><button class="small" onclick="ctlUserForm(\''+u.id+'\')">Edit</button>'+(u.id!=='u1'?(u.status==='Disabled'?'<button class="small" onclick="ctlUserEnable(\''+u.id+'\')">Re-enable</button>':'<button class="small" onclick="ctlUserDisable(\''+u.id+'\')">Disable</button>'):'')+'</div>'+
+    inspSection('Role','<div class="field"><label>Change role</label><select id="cuRoleSel">'+Object.keys(CTL_ROLES).map(function(r){ return '<option value="'+r+'"'+(u.role===r?' selected':'')+'>'+CTL_ROLES[r]+'</option>'; }).join('')+'</select></div><button class="small" onclick="ctlRoleChange(\''+u.id+'\')">Apply role change</button><p class="tiny mut" style="margin-top:6px">Role changes are confirmed and written to the audit trail.</p>');
+  }
+  else if(step==='orgs'){
+    center+=H('Organisations & teams')+'<p class="small mut" style="margin-top:0">Organisations hold licences and seat pools; their members inherit the organisation\u2019s product entitlements unless a per-user override says otherwise.</p>'+
+    CTL.orgs.map(function(o){ var members=CTL.users.filter(function(x){return x.org===o.id;}); return '<div class="card" style="margin-bottom:12px"><div class="spread"><h3 style="margin:0">'+esc(o.name)+'</h3>'+ctlStatusChip(o.status)+'</div><dl class="kv" style="margin-top:8px;max-width:560px"><dt>Plan</dt><dd style="font-family:var(--sans);text-align:left">'+esc(o.plan)+'</dd><dt>Contact</dt><dd>'+esc(o.contact)+'</dd><dt>Customer since</dt><dd>'+esc(o.since)+'</dd><dt>Members</dt><dd>'+members.length+'</dd></dl><h4 style="font-size:12.5px;margin:12px 0 6px">Members</h4><table><thead><tr><th>Name</th><th>Role</th><th>Status</th><th>Seat</th></tr></thead><tbody>'+members.map(function(m){ return '<tr><td><b>'+esc(m.name)+'</b></td><td>'+CTL_ROLES[m.role]+'</td><td>'+ctlStatusChip(m.status)+'</td><td>'+(CTL.seats.some(function(s){return s.user===m.id;})?'Assigned':'—')+'</td></tr>'; }).join('')+'</tbody></table></div>'; }).join('')+
+    '<div class="card"><h3>Personal licence holders</h3><p class="small mut">Users without an organisation hold personal licences directly.</p><table><tbody>'+CTL.users.filter(function(x){return !x.org;}).map(function(m){ return '<tr><td><b>'+esc(m.name)+'</b></td><td class="mono">'+esc(m.email)+'</td><td>'+ctlStatusChip(m.status)+'</td></tr>'; }).join('')+'</tbody></table></div>';
+    insp=inspSection('Seat pools','<p class="small mut">Organisation licences pool their seats: any member can be assigned any free seat in the pool, and the Seats section enforces the pool size. Concurrent use is limited by policy (currently '+CTL.policies.concurrent+' session per seat).</p>')+inspSection('Teams','<p class="small mut">Teams are modelled as role groups inside the organisation — owner, administrators, seat managers and standard users (see Roles). A production service adds per-team project scoping here.</p>');
+  }
+  else if(step==='roles'){
+    var caps=[['Administer the console','owner','administrator'],['Manage users (add / edit / disable)','owner','administrator'],['Manage licences, seats & devices','owner','administrator','seat-manager'],['Change entitlements','owner','administrator'],['Manage tokens & API keys','owner','administrator'],['View the audit trail','owner','administrator','seat-manager'],['Change policies','owner'],['Use entitled apps','owner','administrator','seat-manager','standard']];
+    center+=H('Roles & access')+'<p class="small mut" style="margin-top:0">Four roles. A user\u2019s role decides what they can administer; their licence decides which apps they can use. The owner role exists once — Paul.</p>'+
+    '<div style="overflow:auto"><table><thead><tr><th>Capability</th>'+Object.keys(CTL_ROLES).map(function(r){return '<th>'+CTL_ROLES[r]+'</th>';}).join('')+'</tr></thead><tbody>'+
+    caps.map(function(c){ return '<tr><td>'+c[0]+'</td>'+Object.keys(CTL_ROLES).map(function(r){ return '<td>'+(c.indexOf(r)>=0?'<span class="ok">Yes</span>':'<span class="mut">—</span>')+'</td>'; }).join('')+'</tr>'; }).join('')+
+    '</tbody></table></div><h3 style="font-size:14px;margin:16px 0 6px">Who holds what</h3><table><thead><tr><th>Role</th><th>Users</th></tr></thead><tbody>'+
+    Object.keys(CTL_ROLES).map(function(r){ var us=CTL.users.filter(function(x){return x.role===r;}); return '<tr><td><b>'+CTL_ROLES[r]+'</b></td><td>'+(us.length?us.map(function(x){return esc(x.name)+(x.status!=='Active'?' ('+x.status.toLowerCase()+')':'');}).join(', '):'<span class="mut">none</span>')+'</td></tr>'; }).join('')+'</tbody></table>';
+    insp=inspSection('Enforcement note','<p class="small mut">In this local model the console is only reachable inside an owner session, so role enforcement for the other roles is shown as policy, not enforced against a server. Entitlement enforcement (which apps a user can open) <b>is</b> live — see Products.</p>');
+  }
+  else if(step==='products'){
+    var pu=ctlUser(CTL.sel.prodUser)||CTL.users[0];
+    center+=H('Products & entitlement matrix')+'<p class="small mut" style="margin-top:0">This matrix is the suite\u2019s single source of truth. PFStudio\u2019s registry and every app read it live: switch an app off for the signed-in user (Paul) and it becomes unavailable across the suite, with an explanation — never a dead end. Changes are audited.</p>'+
+    '<div class="row" style="margin-bottom:10px"><span class="small mut">Entitlements for</span><select onchange="CTL.sel.prodUser=this.value;ctlSave();render()">'+CTL.users.map(function(x){ return '<option value="'+x.id+'"'+(pu.id===x.id?' selected':'')+'>'+esc(x.name)+' ('+CTL_ROLES[x.role]+')'+(x.id==='u1'?' — signed in':'')+'</option>'; }).join('')+'</select>'+(pu.status!=='Active'?'<span class="chip" style="border-color:var(--bad);color:var(--bad)">Account '+pu.status.toLowerCase()+' — nothing is available to this user</span>':'')+'</div>'+
+    '<div style="overflow:auto"><table><thead><tr><th>Application</th><th>Suite</th><th>Entitled</th><th></th></tr></thead><tbody>'+
+    customerApps().map(function(a){ var on=!!(CTL.ent[pu.id]&&CTL.ent[pu.id][a.id]); return '<tr><td><b>'+a.name+'</b></td><td>PF3D Studio</td><td>'+(on?'<span class="ok">Entitled</span>':'<span class="bad">Not entitled</span>')+'</td><td><button class="small" onclick="ctlEntToggle(\''+pu.id+'\',\''+a.id+'\')">'+(on?'Switch off':'Switch on')+'</button></td></tr>'; }).join('')+
+    '<tr><td><b>PF3D Motorsport apps</b></td><td>PF3D Motorsport</td><td colspan="2"><span class="warn">Covered by licence “PF3D Motorsport — Full Suite” — the Motorsport suite is not part of this build, so its apps have no screens here; entitlement is held at product level until the suite ships.</span></td></tr>'+
+    '</tbody></table></div>'+
+    '<h3 style="font-size:14px;margin:16px 0 6px">Feature entitlements — '+esc(pu.name)+'</h3><table><thead><tr><th>Feature</th><th>Entitled</th><th></th></tr></thead><tbody>'+
+    CTL_FEATURES.map(function(f){ var on=!!(CTL.featEnt[pu.id]&&CTL.featEnt[pu.id][f.id]); return '<tr><td>'+f.label+'</td><td>'+(on?'<span class="ok">Entitled</span>':'<span class="bad">Not entitled</span>')+'</td><td><button class="small" onclick="ctlFeatToggle(\''+pu.id+'\',\''+f.id+'\')">'+(on?'Switch off':'Switch on')+'</button></td></tr>'; }).join('')+'</tbody></table>';
+    insp=inspSection('How apps consume this','<p class="small mut">Every app calls the same entitlement check when it opens and shows its state on its launcher card and in PFStudio\u2019s registry. An app the signed-in user is not entitled to opens an explanation page naming the licence that includes it. There is no second licence database anywhere in the suite.</p>')+inspSection('Signed-in user','<p class="small">Paul currently has <b>'+ctlEntitledCount('u1')+' of '+customerApps().length+'</b> apps entitled. Switch one off above (with “Entitlements for” set to Paul) and try opening it from the launcher.</p>');
+  }
+  else if(step==='licences'){
+    center+=H('Licences')+'<p class="small mut" style="margin-top:0">Licence keys are stored and shown masked — the full key is never kept in this model, and a production service would show it once, at issue.</p>'+
+    '<div style="overflow:auto"><table><thead><tr><th>Product</th><th>Holder</th><th>Key</th><th>Seats</th><th>Expires</th><th>Status</th><th></th></tr></thead><tbody>'+
+    CTL.licences.map(function(l){ return '<tr class="'+(CTL.sel.lic===l.id?'sel':'')+' clickable" onclick="CTL.sel.lic=\''+l.id+'\';ctlSave();render()"><td><b>'+esc(l.product)+'</b></td><td>'+esc(ctlHolderName(l))+'</td><td class="mono">'+esc(l.key)+'</td><td class="mono">'+ctlSeatsUsed(l.id)+' / '+l.seats+'</td><td class="mono">'+esc(l.expires)+'</td><td>'+ctlStatusChip(l.status)+'</td><td><button class="small" onclick="event.stopPropagation();CTL.sel.lic=\''+l.id+'\';ctlSave();setStep(\'control\',\'seats\')">Seats</button></td></tr>'; }).join('')+
+    '</tbody></table></div>';
+    var l=ctlLic(CTL.sel.lic)||CTL.licences[0];
+    insp=inspSection('Selected licence', kv([['Product',esc(l.product)],['Holder',esc(ctlHolderName(l))],['Key (masked)',esc(l.key)],['Seats',ctlSeatsUsed(l.id)+' assigned of '+l.seats],['Expires',esc(l.expires)],['Status',l.status]]))+
+    '<div class="row" style="margin-top:8px">'+(l.status==='Active'?'<button class="small" onclick="ctlLicenceAddSeat(\''+l.id+'\')">Add a seat</button><button class="small" onclick="ctlLicenceRenew(\''+l.id+'\')">Renew +12 months</button><button class="small" onclick="ctlLicenceSuspend(\''+l.id+'\')">Suspend</button>':(l.status==='Suspended'?'<button class="small" onclick="ctlLicenceReinstate(\''+l.id+'\')">Reinstate</button>':''))+'</div><p class="tiny mut" style="margin-top:6px">Suspending a licence is a sensitive action: it asks for confirmation and is audited. (In this model it does not cascade to app availability, which follows the entitlement matrix.)</p>';
+  }
+
+  else if(step==='tokens'){
+    var T=CTL.tokens, pct=Math.min(100,Math.round(T.monthUsed/T.monthLimit*100));
+    var byApp={}; T.ledger.forEach(function(e){ if(e.amt<0) byApp[e.app]=(byApp[e.app]||0)-e.amt; });
+    var appNames=Object.keys(byApp).sort(function(a,b){return byApp[b]-byApp[a];});
+    center+=H('Tokens')+'<p class="small mut" style="margin-top:0">Token accounting for metered work (AI generation, studies, batch jobs): one balance, a monthly limit, a full consumption ledger, renewal date and abuse flags. Nothing is charged anywhere — tokens are the suite\u2019s internal meter.</p>'+
+    '<div class="grid g3"><div class="card"><div class="small mut">Balance</div><b class="mono" style="font-size:22px">'+T.balance.toLocaleString()+'</b><div class="tiny mut">tokens available</div></div>'+
+    '<div class="card"><div class="small mut">Used this month</div><b class="mono" style="font-size:22px">'+T.monthUsed.toLocaleString()+' / '+T.monthLimit.toLocaleString()+'</b><div class="bar" style="margin-top:6px"><i class="'+(pct>85?'bad':pct>60?'warn':'ok')+'" style="width:'+pct+'%"></i></div><div class="tiny mut">'+pct+'% of the monthly limit</div></div>'+
+    '<div class="card"><div class="small mut">Renewal</div><b class="mono" style="font-size:22px">'+esc(T.renews)+'</b><div class="tiny mut">monthly grant of '+T.monthLimit.toLocaleString()+' lands then; unused balance carries over in this model</div></div></div>'+
+    '<h3 style="font-size:14px;margin:16px 0 6px">Consumption by app (ledger total)</h3>'+ctlBarChart(appNames.map(function(a){return byApp[a];}), appNames.map(function(a){return a.replace('PF3D','').replace('PF','');}), '#7fb4c7')+
+    '<h3 style="font-size:14px;margin:16px 0 6px">Ledger</h3><div style="overflow:auto"><table><thead><tr><th>Ref</th><th>When</th><th>User</th><th>App</th><th>Action</th><th style="text-align:right">Tokens</th><th></th></tr></thead><tbody>'+
+    T.ledger.map(function(e,i){ var eu=ctlUser(e.user); return '<tr><td class="mono">'+e.id+'</td><td class="mono">'+esc(e.when)+'</td><td>'+(eu?esc(eu.name):'—')+'</td><td>'+esc(e.app)+'</td><td>'+esc(e.action)+(e.flag?'<br><span class="bad">'+esc(e.flag)+'</span>':'')+'</td><td class="mono" style="text-align:right;color:'+(e.amt<0?'var(--bad)':'var(--ok)')+'">'+(e.amt>0?'+':'')+e.amt.toLocaleString()+'</td><td>'+(e.flag?'<button class="small" onclick="ctlFlagClear('+i+')">Clear flag</button>':'')+'</td></tr>'; }).join('')+
+    '</tbody></table></div>'+
+    '<div class="row" style="margin-top:10px"><button class="primary" onclick="ctlAdjustForm()">Adjust balance</button><button onclick="ctlConsumeForm()">Record consumption</button></div>'+
+    '<h3 style="font-size:14px;margin:18px 0 6px">API keys</h3><p class="small mut">Keys are scoped and revocable; revocation is immediate in this model and audited. Keys are shown masked — a full key is displayed once, at issue, and never stored in plain text.</p><table><thead><tr><th>Key</th><th>Scope</th><th>Issued</th><th>Status</th><th></th></tr></thead><tbody>'+
+    T.keys.map(function(k,i){ return '<tr><td class="mono">'+k.id+'</td><td>'+k.scope+'</td><td class="mono">'+k.when+'</td><td>'+ctlStatusChip(k.status)+'</td><td>'+(k.status==='Active'?'<button class="small" onclick="ctlKeyRevoke('+i+')">Revoke</button>':'')+'</td></tr>'; }).join('')+
+    '</tbody></table><div class="row" style="margin-top:10px"><button onclick="ctlKeyIssue()">Issue API key</button></div>';
+    insp=inspSection('Limits & abuse','<p class="small mut">Monthly limit <b class="mono">'+T.monthLimit.toLocaleString()+'</b> tokens (policy). Consumption above the modelled rate limit ('+CTL.policies.ratePerMin+' requests/min) is auto-throttled and flagged in the ledger — see TX-1041 and alert AL-3. Flags are cleared by an administrator here, and clearing is audited.</p>')+inspSection('Expiry','<p class="small mut">The monthly allowance renews on '+esc(T.renews)+'. Licence expiry is separate and lives under Licences; an expired licence stops entitlement at renewal check in a production service — here it is shown as a date and a Security alert when it falls inside 90 days.</p>');
+  }
+  else if(step==='seats'){
+    center+=H('Seats')+'<p class="small mut" style="margin-top:0">Assign, reassign and revoke seats. A seat is what lets one named user run the suite under a licence; revoking frees the seat immediately and is confirmed and audited. Concurrent use: '+CTL.policies.concurrent+' active session per seat (Policies).</p>'+
+    CTL.licences.filter(function(l){return l.seats>0 && l.id!=='lic3';}).map(function(l){
+      var ls=CTL.seats.filter(function(s){return s.lic===l.id;});
+      return '<div class="card" style="margin-bottom:12px"><div class="spread"><h3 style="margin:0">'+esc(l.product)+' — '+esc(ctlHolderName(l))+'</h3><span class="chip">'+ctlSeatsUsed(l.id)+' / '+l.seats+' assigned</span></div><table style="margin-top:8px"><thead><tr><th>Seat</th><th>Assigned to</th><th>Since</th><th></th></tr></thead><tbody>'+
+      ls.map(function(s,i){ var su=s.user?ctlUser(s.user):null; return '<tr><td class="mono">Seat '+(i+1)+'</td><td>'+(su?'<b>'+esc(su.name)+'</b> <span class="mono tiny mut">'+esc(su.email)+'</span>':'<span class="mut">Free</span>')+'</td><td class="mono">'+esc(s.since||'—')+'</td><td><div class="row">'+(su?'<button class="small" onclick="ctlSeatAssignForm(\''+s.id+'\')">Reassign</button><button class="small" onclick="ctlSeatRevoke(\''+s.id+'\')">Revoke</button>':'<button class="small primary" onclick="ctlSeatAssignForm(\''+s.id+'\')">Assign</button>')+'</div></td></tr>'; }).join('')+
+      '</tbody></table></div>'; }).join('');
+    insp=inspSection('Concurrent-use policy','<p class="small mut">Each seat allows <b>'+CTL.policies.concurrent+' concurrent session</b>. A second sign-in on the same seat is refused in the production model; here the policy is displayed and enforced only as far as this local model can — it cannot see other browsers. Change it under Policies.</p>')+inspSection('Seat rules','<p class="small mut">Only active users can hold a seat. Disabling a user does not silently free their seat — revoke it here so the change is audited.</p>');
+  }
+  else if(step==='devices'){
+    center+=H('Devices')+'<p class="small mut" style="margin-top:0">Device activation ties a seat to named hardware. Deactivating a device ends its access at the next entitlement check and is confirmed and audited. Limit: '+CTL.policies.deviceLimit+' active devices per user (policy).</p>'+
+    '<div style="overflow:auto"><table><thead><tr><th>Device</th><th>Type</th><th>User</th><th>Activated</th><th>Last seen</th><th>Status</th><th></th></tr></thead><tbody>'+
+    CTL.devices.map(function(d){ var du=ctlUser(d.user); return '<tr class="'+(CTL.sel.device===d.id?'sel':'')+' clickable" onclick="CTL.sel.device=\''+d.id+'\';ctlSave();render()"><td><b>'+esc(d.name)+'</b></td><td>'+d.type+'</td><td>'+(du?esc(du.name):'—')+'</td><td class="mono">'+esc(d.act)+'</td><td class="mono">'+esc(d.last)+'</td><td>'+ctlStatusChip(d.status)+'</td><td>'+(d.status==='Active'?'<button class="small" onclick="event.stopPropagation();ctlDeviceDeactivate(\''+d.id+'\')">Deactivate</button>':'<button class="small" onclick="event.stopPropagation();ctlDeviceActivate(\''+d.id+'\')">Reactivate</button>')+'</td></tr>'; }).join('')+
+    '</tbody></table></div><div class="row" style="margin-top:10px"><button class="primary" onclick="ctlDeviceForm()">Activate a device</button></div>';
+    var dv=ctlDev(CTL.sel.device)||CTL.devices[0], dvu=ctlUser(dv.user);
+    insp=inspSection('Selected device', kv([['Device',esc(dv.name)],['Type',dv.type],['User',dvu?esc(dvu.name):'—'],['Activated',esc(dv.act)],['Last seen',esc(dv.last)],['Status',dv.status]]))+inspSection('Offline grace','<p class="small mut">An activated device may keep working offline for <b>'+CTL.policies.offlineGraceDays+' days</b> (policy, modelled) before it must check in. Past grace, apps open read-only in the production model.</p>');
+  }
+  else if(step==='security'){
+    center+=H('Security')+'<p class="small mut" style="margin-top:0">Alerts, rate limits, revocations and suspicious-use flags. This console models the policy and the workflow — it is not itself a security control (see the banner above).</p>'+
+    '<h3 style="font-size:14px;margin:6px 0 6px">Alerts</h3>'+
+    CTL.alerts.map(function(a,i){ return '<div class="card" style="margin-bottom:9px"><div class="spread"><div><b>'+a.id+'</b> <span class="chip" style="'+(a.sev==='High'?'border-color:var(--bad);color:var(--bad)':a.sev==='Medium'?'border-color:var(--warn);color:var(--warn)':'')+'">'+a.sev+'</span> <span class="chip">'+a.status+'</span><div class="small" style="color:var(--ink2);margin-top:4px">'+esc(a.text)+'</div><div class="tiny mut">'+esc(a.when)+'</div></div><div class="row">'+(a.status==='Open'?'<button class="small" onclick="ctlAlertSet('+i+',\'Acknowledged\')">Acknowledge</button>':'')+(a.status!=='Resolved'?'<button class="small" onclick="ctlAlertSet('+i+',\'Resolved\')">Resolve</button>':'')+'</div></div></div>'; }).join('')+
+    '<div class="grid g2" style="margin-top:14px"><div class="card"><h3>Rate limits & session policy</h3>'+kv([['API / generation rate limit',CTL.policies.ratePerMin+' requests / min per user'],['Concurrent sessions',CTL.policies.concurrent+' per seat'],['Session length',CTL.policies.sessionHours+' hours'],['MFA for owner / admin roles',CTL.policies.requireMfaAdmins?'Required (modelled)':'Not required'],['Owner access check','Email + owner key — demo model only'],['Failed attempts','Written to audit; 2+ in an hour raises an alert']])+'<div class="row" style="margin-top:8px"><button class="small" onclick="setStep(\'control\',\'policies\')">Edit in Policies</button><button class="small" onclick="ownerOut()">Lock owner console now</button></div></div>'+
+    '<div class="card"><h3>Revocations in force</h3><table><tbody>'+
+    CTL.tokens.keys.filter(function(k){return k.status==='Revoked';}).map(function(k){ return '<tr><td class="mono">'+k.id+'</td><td>API key · '+k.scope+'</td><td><span class="bad">Revoked</span></td></tr>'; }).join('')+
+    CTL.devices.filter(function(d){return d.status==='Deactivated';}).map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>Device</td><td><span class="bad">Deactivated</span></td></tr>'; }).join('')+
+    CTL.users.filter(function(x){return x.status==='Disabled';}).map(function(x){ return '<tr><td>'+esc(x.name)+'</td><td>Account</td><td><span class="bad">Disabled</span></td></tr>'; }).join('')+
+    '</tbody></table><p class="tiny mut" style="margin-top:6px">Revocation takes effect at the next entitlement check in this model; a production service pushes it to live sessions.</p></div></div>'+
+    '<h3 style="font-size:14px;margin:16px 0 6px">Suspicious use</h3>'+(CTL.tokens.ledger.filter(function(e){return e.flag;}).length? CTL.tokens.ledger.filter(function(e){return e.flag;}).map(function(e){ return '<div class="planline"><b>'+e.id+'</b> — '+esc(e.flag)+' <span class="mut">('+esc(e.when)+')</span></div>'; }).join('') : '<p class="mut">No flagged consumption at present.</p>');
+    insp=inspSection('Honest note','<p class="small mut">No real authentication, MFA or licensing backend exists in this build. The owner access check is a local demo gate. These screens model the policy and record the decisions; enforcement against a server belongs to the production identity service.</p>');
+  }
+  else if(step==='audit'){
+    var cats=['All','Sign-in','Entitlement','Token','Seat','Device','Role','Licence','Security','Policy','User'];
+    var list=CTL.audit.filter(function(a){ return (CTL.auditFilter==='All'||a.cat===CTL.auditFilter) && (!CTL.auditQ || (a.who+' '+a.what).toLowerCase().indexOf(CTL.auditQ.toLowerCase())>=0); });
+    var sess=S.audit.map(function(a){ return {t:a.t, who:a.who, cat:'Session', what:a.what}; });
+    center+=H('Audit trail')+'<p class="small mut" style="margin-top:0">Every significant event: sign-ins, entitlement decisions, token consumption, seat changes, device activation, role changes and security events. Sensitive console actions write here before they complete. Stored locally with the rest of the console state.</p>'+
+    '<div class="row" style="margin-bottom:10px">'+cats.map(function(c){ return '<button class="small'+(CTL.auditFilter===c?' primary':'')+'" onclick="CTL.auditFilter=\''+c+'\';ctlSave();render()">'+c+'</button>'; }).join('')+'<input type="search" placeholder="Filter text, then Enter…" value="'+esc(CTL.auditQ)+'" style="flex:1;min-width:160px" onchange="CTL.auditQ=this.value;ctlSave();render()"></div>'+
+    '<div class="card"><div class="log">'+(list.length? list.map(function(a){ return '<div><span class="t">'+esc(a.t)+'</span> <b style="color:var(--amb)">'+esc(a.cat)+'</b> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'</div>'; }).join('') : '<div>No audit entries match this filter.</div>')+'</div></div>'+
+    (CTL.auditFilter==='All'&&!CTL.auditQ&&sess.length? '<h3 style="font-size:14px;margin:16px 0 6px">This browser session (owner gate)</h3><div class="card"><div class="log">'+sess.map(function(a){ return '<div><span class="t">'+esc(a.t)+'</span> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'</div>'; }).join('')+'</div></div>':'');
+    insp=inspSection('Retention','<p class="small mut">The trail keeps the newest 240 entries in this local model. A production service retains the full trail, tamper-evident, for the life of the account.</p>')+inspSection('What gets recorded','<p class="small mut">Sign-in and failed sign-in · entitlement grants and denials · token grants, consumption and adjustments · seat assign / reassign / revoke · device activate / deactivate · role changes · licence changes · policy changes · security alerts and their resolution.</p>');
+  }
+  else if(step==='policies'){
+    var P=CTL.policies;
+    center+=H('Policies')+'<p class="small mut" style="margin-top:0">The rules the console runs by. Saving writes an audit entry. Offline grace is shown as modelled — this build cannot enforce it on other devices.</p>'+
+    '<div class="grid g2"><div class="card"><h3>Use & concurrency</h3>'+
+    '<div class="field"><label>Concurrent sessions per seat</label><input id="polConc" type="number" min="1" max="8" value="'+P.concurrent+'"></div>'+
+    '<div class="field"><label>Offline grace (days, modelled)</label><input id="polGrace" type="number" min="0" max="30" value="'+P.offlineGraceDays+'"></div>'+
+    '<div class="field"><label>Session length (hours)</label><input id="polSess" type="number" min="1" max="72" value="'+P.sessionHours+'"></div>'+
+    '<div class="field"><label>Active devices per user</label><input id="polDev" type="number" min="1" max="10" value="'+P.deviceLimit+'"></div></div>'+
+    '<div class="card"><h3>Tokens & abuse</h3>'+
+    '<div class="field"><label>Rate limit (requests / min per user)</label><input id="polRate" type="number" min="1" max="600" value="'+P.ratePerMin+'"></div>'+
+    '<div class="field"><label>Monthly token limit (display)</label><input id="polTok" type="number" min="0" step="500" value="'+P.tokenMonthLimit+'"></div>'+
+    '<div class="field"><label>MFA for owner / administrator roles</label><select id="polMfa"><option value="1"'+(P.requireMfaAdmins?' selected':'')+'>Required (modelled)</option><option value="0"'+(P.requireMfaAdmins?'':' selected')+'>Not required</option></select></div>'+
+    '<p class="small mut">Passwords are never stored by this console — there is no password field anywhere in the model. A production service delegates credentials to the identity provider.</p></div></div>'+
+    '<div class="row" style="margin-top:12px"><button class="primary" onclick="ctlPoliciesSave()">Save policies</button></div>';
+    insp=inspSection('Offline grace — modelled','<p class="small mut">Policy: an activated device may work offline for <b>'+P.offlineGraceDays+' days</b>. In the production design the device carries a signed entitlement with an expiry; past grace, apps open read-only until the device checks in. In this web build there is no device service, so the policy is displayed and recorded, not enforced.</p>');
+  }
+  else if(step==='self'){
+    var me=ctlUser('u1');
+    var myLic=CTL.licences.filter(function(l){ return (l.holderType==='user'&&l.holder==='u1')||(l.holderType==='organisation'&&l.holder===me.org); });
+    var myDev=CTL.devices.filter(function(d){return d.user==='u1';});
+    var myUse=CTL.tokens.ledger.filter(function(e){return e.user==='u1'&&e.amt<0;}).reduce(function(s,e){return s-e.amt;},0);
+    center+=H('My account — self-service')+'<p class="small mut" style="margin-top:0">Your own corner of the console: profile, licences, devices and usage — the same records the admin sections manage, and the same data shown in PF3DStudio → My account. One record, two views.</p>'+
+    '<div class="grid g2"><div class="card"><h3>Profile</h3><dl class="kv"><dt>Name</dt><dd style="font-family:var(--sans)">'+esc(me.name)+'</dd><dt>Email</dt><dd>'+esc(me.email)+'</dd><dt>Role</dt><dd>'+CTL_ROLES[me.role]+'</dd><dt>Organisation</dt><dd style="font-family:var(--sans)">'+(me.org?(ctlOrg(me.org)||{}).name:'—')+'</dd><dt>MFA (modelled)</dt><dd>'+(me.mfa?'On':'Off')+'</dd><dt>Status</dt><dd>'+me.status+'</dd></dl><div class="field" style="margin-top:10px"><label>Display name</label><input id="selfName" value="'+esc(me.name)+'"></div><button class="small primary" onclick="ctlSelfNameSave()">Save name</button></div>'+
+    '<div class="card"><h3>My licences</h3><table><tbody>'+myLic.map(function(l){ return '<tr><td>'+esc(l.product)+'</td><td>'+ctlStatusChip(l.status)+'</td><td class="mono">'+esc(l.expires)+'</td></tr>'; }).join('')+'</tbody></table><p class="small" style="margin-top:8px">Apps entitled: <b>'+ctlEntitledCount('u1')+' of '+customerApps().length+'</b> · Features: '+CTL_FEATURES.filter(function(f){return CTL.featEnt.u1&&CTL.featEnt.u1[f.id];}).map(function(f){return f.label.split(' (')[0];}).join(', ')+'</p><button class="small" onclick="setStep(\'control\',\'products\')">View entitlement matrix</button></div>'+
+    '<div class="card"><h3>My devices</h3><table><tbody>'+myDev.map(function(d){ return '<tr><td>'+esc(d.name)+'</td><td>'+ctlStatusChip(d.status)+'</td><td>'+(d.status==='Active'?'<button class="small" onclick="ctlDeviceDeactivate(\''+d.id+'\')">Deactivate</button>':'<button class="small" onclick="ctlDeviceActivate(\''+d.id+'\')">Reactivate</button>')+'</td></tr>'; }).join('')+'</tbody></table></div>'+
+    '<div class="card"><h3>My usage</h3><dl class="kv"><dt>Tokens used (ledger)</dt><dd>'+myUse.toLocaleString()+'</dd><dt>Suite token balance</dt><dd>'+CTL.tokens.balance.toLocaleString()+'</dd><dt>Active project</dt><dd style="font-family:var(--sans)">'+esc(proj().name)+'</dd><dt>Event records this session</dt><dd>'+S.events.length+'</dd></dl><button class="small" style="margin-top:8px" onclick="setStep(\'control\',\'tokens\')">Open token ledger</button></div></div>';
+    insp=inspSection('One record','<p class="small mut">Self-service and administration read and write the same console state. Rename yourself here and the Users table shows it; deactivate a device here and the Devices table agrees. PF3DStudio\u2019s My account page reads these same records.</p>');
+  }
+  else { /* dashboard */
+    var seatsUsed=CTL.seats.filter(function(s){return s.user;}).length, seatsTotal=CTL.seats.length;
+    var labels=CTL.dailyUse.map(function(_,i){ return i===CTL.dailyUse.length-1?'today':'-'+(CTL.dailyUse.length-1-i)+'d'; });
+    center+=H('Dashboard')+
+    '<div class="grid g3">'+
+    '<div class="card"><div class="small mut">Users</div><b class="mono" style="font-size:22px">'+CTL.users.filter(function(x){return x.status==='Active';}).length+' active</b><div class="tiny mut">'+CTL.users.length+' total · '+CTL.users.filter(function(x){return x.status!=='Active';}).length+' disabled / invited</div></div>'+
+    '<div class="card"><div class="small mut">Seats</div><b class="mono" style="font-size:22px">'+seatsUsed+' / '+seatsTotal+'</b><div class="bar" style="margin-top:6px"><i style="width:'+Math.round(seatsUsed/seatsTotal*100)+'%"></i></div><div class="tiny mut">assigned across '+CTL.licences.length+' licences</div></div>'+
+    '<div class="card"><div class="small mut">Token balance</div><b class="mono" style="font-size:22px">'+CTL.tokens.balance.toLocaleString()+'</b><div class="tiny mut">'+CTL.tokens.monthUsed.toLocaleString()+' used this month · renews '+esc(CTL.tokens.renews)+'</div></div>'+
+    '<div class="card"><div class="small mut">Devices</div><b class="mono" style="font-size:22px">'+CTL.devices.filter(function(d){return d.status==='Active';}).length+' active</b><div class="tiny mut">'+CTL.devices.filter(function(d){return d.status!=='Active';}).length+' deactivated</div></div>'+
+    '<div class="card"><div class="small mut">Security</div><b class="mono" style="font-size:22px">'+(openAlerts?openAlerts+' open alert'+(openAlerts>1?'s':''):'Clear')+'</b><div class="tiny mut">'+CTL.alerts.length+' alerts on record</div></div>'+
+    '<div class="card"><div class="small mut">Entitlements (you)</div><b class="mono" style="font-size:22px">'+ctlEntitledCount('u1')+' / '+customerApps().length+'</b><div class="tiny mut">apps entitled for the signed-in user</div></div></div>'+
+    '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Token consumption — last 14 days</h3>'+ctlBarChart(CTL.dailyUse, labels)+'</div>'+
+    '<div class="card"><h3>Seats by licence</h3>'+CTL.licences.map(function(l){ var u2=ctlSeatsUsed(l.id); return '<div style="margin-bottom:10px"><div class="spread"><span class="small">'+esc(l.product)+'</span><span class="mono small">'+u2+' / '+l.seats+'</span></div><div class="bar" style="margin-top:4px"><i class="'+(u2>=l.seats?'warn':'ok')+'" style="width:'+(l.seats?Math.round(u2/l.seats*100):0)+'%"></i></div></div>'; }).join('')+'<h3 style="margin-top:14px">Users by role</h3>'+Object.keys(CTL_ROLES).map(function(r){ var n=CTL.users.filter(function(x){return x.role===r;}).length; return '<div class="spread" style="margin-bottom:4px"><span class="small">'+CTL_ROLES[r]+'</span><b class="mono">'+n+'</b></div>'; }).join('')+'</div></div>'+
+    '<div class="card" style="margin-top:12px"><h3>Recent audit activity</h3><div class="log">'+CTL.audit.slice(0,6).map(function(a){ return '<div><span class="t">'+esc(a.t)+'</span> <b style="color:var(--amb)">'+esc(a.cat)+'</b> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'</div>'; }).join('')+'</div><div class="row" style="margin-top:8px"><button class="small" onclick="setStep(\'control\',\'audit\')">Open audit trail</button>'+(openAlerts?'<button class="small" onclick="setStep(\'control\',\'security\')">Review '+openAlerts+' open alert'+(openAlerts>1?'s':'')+'</button>':'')+'</div></div>';
+    insp=inspSection('Console status', kv([['Console','PF3DControl — build v2.9'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. The identity, licensing and token <i>services</i> are not: there is no server behind this console yet, and it does not pretend otherwise.</p>');
+  }
   return wsFrame(app, rail, center, insp);
 };
-var seatDemo=1, tokens=[{id:'pf3d_tok_7f2…a91c', scope:'read', when:'18 Nov 2026'}];
-function tokRows(){ return tokens.map(function(t,i){ return '<tr><td class="mono">'+t.id+'</td><td>'+t.scope+'</td><td class="mono">'+t.when+'</td><td><button class="small" onclick="tokRevoke('+i+')">Revoke</button></td></tr>'; }).join(''); }
-function tokNew(){ var id='pf3d_tok_'+Math.random().toString(16).slice(2,5)+'…'+Math.random().toString(16).slice(2,6); tokens.unshift({id:id, scope:'write', when:'today'}); S.audit.unshift({t:nowT(), who:'paulhesketh76@gmail.com', what:'Token issued ('+id+', write)'}); logEvent('EntitlementChanged','API token issued'); render(); }
-function tokRevoke(i){ var t=tokens[i]; tokens.splice(i,1); S.audit.unshift({t:nowT(), who:'paulhesketh76@gmail.com', what:'Token revoked ('+t.id+')'}); logEvent('EntitlementChanged','API token revoked'); render(); }
-function seatAdd(){ seatDemo=Math.min(2,seatDemo+1); S.audit.unshift({t:nowT(), who:'paulhesketh76@gmail.com', what:'Seat count changed (demo licence)'}); logEvent('EntitlementChanged','Demo licence seats → '+seatDemo+'/2'); render(); }
+function ctlGoResult(i){ var r=(CTL.searchResults||[])[i]; if(!r) return;
+  if(r.kind==='User'){ CTL.sel.user=r.id; S.step.control='users'; }
+  else if(r.kind==='Organisation'){ CTL.sel.org=r.id; S.step.control='orgs'; }
+  else if(r.kind==='Device'){ CTL.sel.device=r.id; S.step.control='devices'; }
+  else if(r.kind==='Licence'){ CTL.sel.lic=r.id; S.step.control='licences'; }
+  ctlSave(); render(); }
+
+/* ================= console actions (all audited) ================= */
+function ctlUserForm(id){
+  var u=id?ctlUser(id):null;
+  modal('<h2>'+(u?'Edit user':'Add user')+'</h2>'+
+  '<div class="field"><label>Full name</label><input id="cuName" value="'+(u?esc(u.name):'')+'" placeholder="Full name"></div>'+
+  '<div class="field"><label>Email</label><input id="cuEmail" type="email" value="'+(u?esc(u.email):'')+'" placeholder="name@example.com"></div>'+
+  '<div class="field"><label>Role</label><select id="cuRole">'+Object.keys(CTL_ROLES).map(function(r){ return '<option value="'+r+'"'+(u&&u.role===r?' selected':'')+'>'+CTL_ROLES[r]+'</option>'; }).join('')+'</select></div>'+
+  '<div class="field"><label>Organisation</label><select id="cuOrg"><option value="">Personal (no organisation)</option>'+CTL.orgs.map(function(o){ return '<option value="'+o.id+'"'+(u&&u.org===o.id?' selected':'')+'>'+esc(o.name)+'</option>'; }).join('')+'</select></div>'+
+  '<p class="tiny mut">No password is set or stored here — sign-in belongs to the identity service in production; this model records the account only. New users start as “Invited”.</p><div id="cuErr" class="small bad"></div>'+
+  '<div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ctlUserSave('+(u?'\''+u.id+'\'':'null')+')">'+(u?'Save changes':'Add user')+'</button></div>');
+}
+function ctlUserSave(id){
+  var name=document.getElementById('cuName').value.trim(), email=document.getElementById('cuEmail').value.trim().toLowerCase(), role=document.getElementById('cuRole').value, org=document.getElementById('cuOrg').value||null;
+  var err=document.getElementById('cuErr');
+  if(!name||email.indexOf('@')<1){ err.textContent='A name and a valid email are required.'; return; }
+  var clash=CTL.users.some(function(x){ return x.email===email && x.id!==id; });
+  if(clash){ err.textContent='That email already belongs to another user.'; return; }
+  if(id){ var u=ctlUser(id); var changes=[]; if(u.name!==name)changes.push('name'); if(u.email!==email)changes.push('email'); if(u.org!==org)changes.push('organisation'); u.name=name; u.email=email; u.org=org;
+    if(u.role!==role){ u.role=role; ctlAudit('Role','Role changed — '+name+': '+CTL_ROLES[role]); }
+    ctlAudit('User','User edited — '+name+(changes.length?' ('+changes.join(', ')+' updated)':'')); }
+  else { var nid='u'+Date.now().toString(36); CTL.users.push({id:nid,name:name,email:email,role:role,status:'Invited',org:org,mfa:false,last:'—',sample:false});
+    CTL.ent[nid]={}; customerApps().forEach(function(a){ CTL.ent[nid][a.id]=true; }); CTL.featEnt[nid]={}; CTL_FEATURES.forEach(function(f){ CTL.featEnt[nid][f.id]=true; });
+    CTL.sel.user=nid; ctlAudit('User','User added — '+name+' ('+email+', '+CTL_ROLES[role]+', invited)'); }
+  ctlSave(); closeModal(); logEvent('EntitlementChanged','Control: user '+(id?'updated':'added')+' — '+name); toast(id?'User updated.':'User added and invited (modelled — no email is sent by this build).'); render();
+}
+function ctlUserDisable(id){ var u=ctlUser(id); if(!u) return;
+  ctlConfirm('Disable this user?', 'Disable <b>'+esc(u.name)+'</b>? Their entitlement ends immediately across the suite, and their seat stays assigned until you revoke it in Seats. The account is kept — you can re-enable it at any time.', 'Disable user', function(){
+    u.status='Disabled'; ctlAudit('User','User disabled — '+u.name+' ('+u.email+')'); ctlSave(); logEvent('EntitlementChanged','Control: user disabled — '+u.name); toast(u.name+' disabled.'); render(); });
+}
+function ctlUserEnable(id){ var u=ctlUser(id); if(!u) return; u.status='Active'; ctlAudit('User','User re-enabled — '+u.name); ctlSave(); toast(u.name+' re-enabled.'); render(); }
+function ctlRoleChange(id){ var u=ctlUser(id); var sel=document.getElementById('cuRoleSel'); if(!u||!sel||sel.value===u.role) return;
+  var from=CTL_ROLES[u.role], to=CTL_ROLES[sel.value];
+  ctlConfirm('Change role?', 'Change <b>'+esc(u.name)+'</b> from '+from+' to <b>'+to+'</b>? This decides what they can administer across the platform.', 'Change role', function(){
+    u.role=sel.value; ctlAudit('Role','Role changed — '+u.name+': '+from+' → '+to); ctlSave(); logEvent('EntitlementChanged','Control: role changed — '+u.name); toast('Role updated.'); render(); });
+}
+function ctlEntToggle(uid, appId){ var u=ctlUser(uid); if(!u) return; CTL.ent[uid]=CTL.ent[uid]||{}; var now=!CTL.ent[uid][appId]; CTL.ent[uid][appId]=now;
+  ctlAudit('Entitlement','Entitlement '+(now?'granted':'removed')+' — '+u.name+': '+appById(appId).name+(now?'':' (app now unavailable to this user)'));
+  logEvent('EntitlementChanged', u.name+': '+appById(appId).name+' → '+(now?'entitled':'not entitled')); ctlSave(); render(); }
+function ctlFeatToggle(uid, fid){ var u=ctlUser(uid); if(!u) return; CTL.featEnt[uid]=CTL.featEnt[uid]||{}; var now=!CTL.featEnt[uid][fid]; CTL.featEnt[uid][fid]=now;
+  var f=CTL_FEATURES.filter(function(x){return x.id===fid;})[0];
+  ctlAudit('Entitlement','Feature entitlement '+(now?'granted':'removed')+' — '+u.name+': '+(f?f.label:fid)); ctlSave(); render(); }
+function ctlLicenceAddSeat(id){ var l=ctlLic(id); if(!l) return;
+  ctlConfirm('Add a seat?', 'Add one seat to <b>'+esc(l.product)+'</b> ('+esc(ctlHolderName(l))+')? The pool grows from '+l.seats+' to '+(l.seats+1)+' seats.', 'Add seat', function(){
+    l.seats++; CTL.seats.push({id:'s'+Date.now().toString(36), lic:l.id, user:null, since:''});
+    ctlAudit('Licence','Seat added — '+l.product+' now has '+l.seats+' seats'); ctlSave(); logEvent('EntitlementChanged','Control: seat added to '+l.product); toast('Seat added.'); render(); });
+}
+function ctlLicenceRenew(id){ var l=ctlLic(id); if(!l||l.expires==='—') return;
+  ctlConfirm('Renew licence?', 'Renew <b>'+esc(l.product)+'</b> for 12 months beyond '+esc(l.expires)+'? (Modelled — no payment is taken in this build.)', 'Renew +12 months', function(){
+    var m=l.expires.match(/(\d+) (\w+) (\d+)/); if(m){ l.expires=m[1]+' '+m[2]+' '+(Number(m[3])+1); }
+    ctlAudit('Licence','Licence renewed — '+l.product+', new expiry '+l.expires); ctlSave(); toast('Licence renewed to '+l.expires+'.'); render(); });
+}
+function ctlLicenceSuspend(id){ var l=ctlLic(id); if(!l) return;
+  ctlConfirm('Suspend this licence?', 'Suspend <b>'+esc(l.product)+'</b> ('+esc(ctlHolderName(l))+')? Suspension is recorded and reversible; in the production service it stops entitlement checks passing for its holders.', 'Suspend licence', function(){
+    l.status='Suspended'; ctlAudit('Licence','Licence SUSPENDED — '+l.product+' ('+ctlHolderName(l)+')'); ctlSave(); logEvent('EntitlementChanged','Control: licence suspended — '+l.product); toast('Licence suspended.'); render(); });
+}
+function ctlLicenceReinstate(id){ var l=ctlLic(id); if(!l) return; l.status='Active'; ctlAudit('Licence','Licence reinstated — '+l.product); ctlSave(); toast('Licence reinstated.'); render(); }
+function ctlNextTx(){ var n=1043; CTL.tokens.ledger.forEach(function(e){ var m=e.id.match(/TX-(\d+)/); if(m&&Number(m[1])>=n) n=Number(m[1])+1; }); return 'TX-'+n; }
+function ctlAdjustForm(){
+  modal('<h2>Adjust token balance</h2><div class="field"><label>Amount (negative removes tokens)</label><input id="taAmt" type="number" value="1000"></div><div class="field"><label>Reason (goes in the ledger)</label><input id="taWhy" placeholder="e.g. goodwill credit — failed generation batch"></div><div id="taErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ctlAdjustSave()">Apply adjustment</button></div>');
+}
+function ctlAdjustSave(){ var amt=Math.round(Number(document.getElementById('taAmt').value)), why=document.getElementById('taWhy').value.trim();
+  if(!amt||!why){ document.getElementById('taErr').textContent='An amount and a reason are both required — adjustments are never anonymous.'; return; }
+  if(CTL.tokens.balance+amt<0){ document.getElementById('taErr').textContent='That would take the balance below zero.'; return; }
+  CTL.tokens.balance+=amt; if(amt<0) CTL.tokens.monthUsed+=-amt;
+  CTL.tokens.ledger.unshift({id:ctlNextTx(), when:ctlNow(), user:'u1', app:'—', action:'Manual adjustment — '+why, amt:amt, flag:''});
+  ctlAudit('Token','Token balance adjusted by '+(amt>0?'+':'')+amt.toLocaleString()+' — '+why+' (balance now '+CTL.tokens.balance.toLocaleString()+')');
+  ctlSave(); closeModal(); logEvent('EntitlementChanged','Control: token balance adjusted'); toast('Balance adjusted.'); render(); }
+function ctlConsumeForm(){
+  modal('<h2>Record consumption</h2><p class="small mut">Meter work done outside the apps (a scripted batch, a partner integration) against the balance.</p><div class="field"><label>Application</label><select id="tcApp">'+customerApps().map(function(a){ return '<option>'+a.name+'</option>'; }).join('')+'</select></div><div class="field"><label>Tokens used</label><input id="tcAmt" type="number" value="120" min="1"></div><div class="field"><label>What for</label><input id="tcWhy" placeholder="e.g. overnight batch render"></div><div id="tcErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ctlConsumeSave()">Record</button></div>');
+}
+function ctlConsumeSave(){ var app=document.getElementById('tcApp').value, amt=Math.round(Number(document.getElementById('tcAmt').value)), why=document.getElementById('tcWhy').value.trim();
+  if(!amt||amt<1||!why){ document.getElementById('tcErr').textContent='Tokens used and a description are required.'; return; }
+  if(amt>CTL.tokens.balance){ document.getElementById('tcErr').textContent='That exceeds the current balance ('+CTL.tokens.balance.toLocaleString()+').'; return; }
+  CTL.tokens.balance-=amt; CTL.tokens.monthUsed+=amt;
+  CTL.tokens.ledger.unshift({id:ctlNextTx(), when:ctlNow(), user:'u1', app:app, action:why, amt:-amt, flag:''});
+  ctlAudit('Token','Token consumption recorded — '+app+': '+why+', '+amt.toLocaleString()+' tokens');
+  ctlSave(); closeModal(); toast('Consumption recorded.'); render(); }
+function ctlFlagClear(i){ var e=CTL.tokens.ledger[i]; if(!e) return;
+  ctlConfirm('Clear this flag?', 'Clear the abuse flag on <b>'+e.id+'</b> ('+esc(e.action)+')? The ledger entry stays; only the flag is removed, and clearing it is audited.', 'Clear flag', function(){
+    var f=e.flag; e.flag=''; ctlAudit('Security','Abuse flag cleared — '+e.id+': '+f); ctlSave(); toast('Flag cleared.'); render(); });
+}
+function ctlKeyIssue(){ var id='pf3d_key_'+Math.random().toString(16).slice(2,5)+'…'+Math.random().toString(16).slice(2,6);
+  CTL.tokens.keys.unshift({id:id, scope:'write', when:'today', status:'Active'});
+  ctlAudit('Security','API key issued — '+id+' (write scope, shown masked)'); ctlSave(); logEvent('EntitlementChanged','Control: API key issued'); toast('API key issued (shown masked — the full key is never stored).'); render(); }
+function ctlKeyRevoke(i){ var k=CTL.tokens.keys[i]; if(!k) return;
+  ctlConfirm('Revoke this API key?', 'Revoke <b class="mono">'+k.id+'</b> ('+k.scope+' scope)? Anything using it stops at the next check. This cannot be undone — a replacement key can be issued.', 'Revoke key', function(){
+    k.status='Revoked'; ctlAudit('Security','API key REVOKED — '+k.id+' ('+k.scope+')'); ctlSave(); logEvent('EntitlementChanged','Control: API key revoked'); toast('Key revoked.'); render(); });
+}
+function ctlSeatAssignForm(seatId){
+  var seat=null; CTL.seats.forEach(function(s){ if(s.id===seatId) seat=s; }); if(!seat) return;
+  var l=ctlLic(seat.lic); var cur=seat.user?ctlUser(seat.user):null;
+  var free=CTL.users.filter(function(x){ return x.status==='Active' && !CTL.seats.some(function(s){ return s.user===x.id && s.lic===seat.lic; }); });
+  modal('<h2>'+(cur?'Reassign seat':'Assign seat')+' — '+esc(l?l.product:'')+'</h2>'+(cur?'<p class="small mut">Currently held by '+esc(cur.name)+'.</p>':'')+'<div class="field"><label>Assign to</label><select id="saUser">'+(free.length?free.map(function(x){ return '<option value="'+x.id+'">'+esc(x.name)+' — '+esc(x.email)+'</option>'; }).join(''):'<option value="">No eligible users (all active users already hold a seat on this licence)</option>')+'</select></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" '+(free.length?'':'disabled')+' onclick="ctlSeatAssignSave(\''+seatId+'\')">Assign seat</button></div>');
+}
+function ctlSeatAssignSave(seatId){ var seat=null; CTL.seats.forEach(function(s){ if(s.id===seatId) seat=s; }); var uid=document.getElementById('saUser').value; if(!seat||!uid) return;
+  var l=ctlLic(seat.lic), nu=ctlUser(uid), old=seat.user?ctlUser(seat.user):null;
+  seat.user=uid; seat.since=ctlNow().split(' ').slice(0,3).join(' ');
+  ctlAudit('Seat','Seat '+(old?'reassigned':'assigned')+' — '+nu.name+' on '+(l?l.product:'licence')+(old?' (was '+old.name+')':''));
+  ctlSave(); closeModal(); logEvent('EntitlementChanged','Control: seat '+(old?'reassigned':'assigned')+' — '+nu.name); toast('Seat assigned to '+nu.name+'.'); render(); }
+function ctlSeatRevoke(seatId){ var seat=null; CTL.seats.forEach(function(s){ if(s.id===seatId) seat=s; }); if(!seat||!seat.user) return;
+  var u=ctlUser(seat.user), l=ctlLic(seat.lic);
+  ctlConfirm('Revoke this seat?', 'Revoke the seat held by <b>'+esc(u?u.name:'')+'</b> on '+esc(l?l.product:'')+'? The seat returns to the pool immediately and the user loses access under this licence.', 'Revoke seat', function(){
+    seat.user=null; seat.since=''; ctlAudit('Seat','Seat REVOKED — '+(u?u.name:'')+' on '+(l?l.product:'')); ctlSave(); logEvent('EntitlementChanged','Control: seat revoked — '+(u?u.name:'')); toast('Seat revoked.'); render(); });
+}
+function ctlDeviceForm(){
+  modal('<h2>Activate a device</h2><div class="field"><label>Device name</label><input id="dvName" placeholder="e.g. Laptop — studio desk"></div><div class="field"><label>Type</label><select id="dvType"><option>Desktop</option><option>Laptop</option><option>Mobile</option><option>Tablet</option></select></div><div class="field"><label>User</label><select id="dvUser">'+CTL.users.filter(function(x){return x.status==='Active';}).map(function(x){ return '<option value="'+x.id+'">'+esc(x.name)+'</option>'; }).join('')+'</select></div><div id="dvErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="ctlDeviceSave()">Activate device</button></div>');
+}
+function ctlDeviceSave(){ var name=document.getElementById('dvName').value.trim(), type=document.getElementById('dvType').value, uid=document.getElementById('dvUser').value;
+  if(!name){ document.getElementById('dvErr').textContent='Give the device a name.'; return; }
+  var n=CTL.devices.filter(function(d){ return d.user===uid&&d.status==='Active'; }).length;
+  if(n>=CTL.policies.deviceLimit){ document.getElementById('dvErr').textContent='That user already has '+n+' active devices — the policy limit is '+CTL.policies.deviceLimit+'. Deactivate one first.'; return; }
+  var nd={id:'d'+Date.now().toString(36), name:name, user:uid, type:type, act:ctlNow().split(' ').slice(0,3).join(' '), last:'Today', status:'Active'};
+  CTL.devices.push(nd); CTL.sel.device=nd.id;
+  ctlAudit('Device','Device activated — '+name+' ('+type+') for '+(ctlUser(uid)||{}).name); ctlSave(); closeModal(); toast('Device activated.'); render(); }
+function ctlDeviceDeactivate(id){ var d=ctlDev(id); if(!d) return;
+  ctlConfirm('Deactivate this device?', 'Deactivate <b>'+esc(d.name)+'</b>? It loses access at the next entitlement check. The record is kept and the device can be reactivated.', 'Deactivate device', function(){
+    d.status='Deactivated'; ctlAudit('Device','Device deactivated — '+d.name+' ('+(ctlUser(d.user)||{}).name+')'); ctlSave(); logEvent('EntitlementChanged','Control: device deactivated — '+d.name); toast('Device deactivated.'); render(); });
+}
+function ctlDeviceActivate(id){ var d=ctlDev(id); if(!d) return; d.status='Active'; d.last='Today'; ctlAudit('Device','Device reactivated — '+d.name); ctlSave(); toast('Device reactivated.'); render(); }
+function ctlAlertSet(i, st){ var a=CTL.alerts[i]; if(!a) return; a.status=st; ctlAudit('Security','Alert '+a.id+' marked '+st.toLowerCase()+' — '+a.text.slice(0,80)+'…'); ctlSave(); toast('Alert '+a.id+' '+st.toLowerCase()+'.'); render(); }
+function ctlPoliciesSave(){
+  var g=function(id, min, max, dflt){ var v=Math.round(Number(document.getElementById(id).value)); return isNaN(v)?dflt:Math.max(min,Math.min(max,v)); };
+  var P=CTL.policies, before=JSON.stringify(P);
+  P.concurrent=g('polConc',1,8,P.concurrent); P.offlineGraceDays=g('polGrace',0,30,P.offlineGraceDays); P.sessionHours=g('polSess',1,72,P.sessionHours); P.deviceLimit=g('polDev',1,10,P.deviceLimit); P.ratePerMin=g('polRate',1,600,P.ratePerMin); P.tokenMonthLimit=g('polTok',0,1000000,P.tokenMonthLimit);
+  P.requireMfaAdmins=document.getElementById('polMfa').value==='1';
+  CTL.tokens.monthLimit=P.tokenMonthLimit;
+  if(JSON.stringify(P)!==before){ ctlAudit('Policy','Policies updated — concurrent '+P.concurrent+'/seat · offline grace '+P.offlineGraceDays+'d · session '+P.sessionHours+'h · devices '+P.deviceLimit+'/user · rate '+P.ratePerMin+'/min · token limit '+P.tokenMonthLimit.toLocaleString()+' · MFA admins '+(P.requireMfaAdmins?'required':'not required')); logEvent('EntitlementChanged','Control: policies updated'); }
+  ctlSave(); toast('Policies saved.'); render();
+}
+function ctlSelfNameSave(){ var v=document.getElementById('selfName').value.trim(); var me=ctlUser('u1'); if(!v||!me||v===me.name) return;
+  ctlAudit('User','Profile updated — display name "'+me.name+'" → "'+v+'" (self-service)'); me.name=v; ctlSave(); toast('Display name saved.'); render(); }
+/* ---- what a non-entitled app shows: an explanation, never a dead end ---- */
+var ctlDenyLog={};
+function viewAppUnavailable(app){
+  var key=app.id, now=Date.now();
+  if(!ctlDenyLog[key] || now-ctlDenyLog[key]>60000){ ctlDenyLog[key]=now; ctlAudit('Entitlement','Entitlement decision — access to '+app.name+' DENIED for Paul Hesketh (not on licence)'); }
+  var me=ctlUser('u1');
+  var reason=me&&me.status!=='Active' ? 'Your account is currently '+me.status.toLowerCase()+' in PF3DControl, so no applications are available until it is re-enabled.' : 'Your current licence does not include this application. Entitlements are held centrally in PF3DControl and checked by every app when it opens.';
+  var rail=[{title:'Licence',items:[{id:'why',label:'Why am I seeing this?'}]}];
+  var center='<h2 style="font-size:19px;margin-bottom:6px">'+app.name+' is not on your licence</h2><p style="color:var(--ink2);max-width:640px">'+reason+'</p>'+
+  '<div class="card" style="max-width:640px;margin-top:12px"><h3>Included in</h3><p class="small" style="color:var(--ink2)">PF3D Studio — Full Suite — the licence administered in PF3DControl → Products & entitlements. You currently have '+ctlEntitledCount('u1')+' of '+customerApps().length+' applications entitled.</p><div class="row" style="margin-top:10px"><button class="primary" onclick="openApp(\'studio\')">Back to suite home</button><button onclick="openAccount()">View my licences</button>'+(S.owner?'<button onclick="openApp(\'control\')">Open PF3DControl</button>':'')+'</div></div>'+
+  '<p class="small mut" style="margin-top:12px;max-width:640px">This decision has been written to the PF3DControl audit trail. If you believe it is wrong, the licence holder can change it in the entitlement matrix — the change takes effect immediately, everywhere.</p>';
+  var insp=inspSection('Entitlement state','<p class="small">This app: <b class="bad">not entitled</b><br>Checked against: PF3DControl (sole licensing authority)<br>Your entitled apps: '+ctlEntitledCount('u1')+' of '+customerApps().length+'</p>');
+  return wsFrame(app, rail, center, insp);
+}
 </script>
 <script>
 "use strict";
@@ -3942,7 +4407,7 @@ function exportTileLayout(){ var rec={profile:'paulhesketh76@gmail.com', tileOrd
 var DOCK_CHEV_L='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14.5 5.5-6.5 6.5 6.5 6.5"/></svg>';
 var DOCK_CHEV_R='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9.5 5.5 6.5 6.5-6.5 6.5"/></svg>';
 function renderDock(){ var d=document.getElementById('quickDock'); if(!d) return;
-  var tiles=QUICK_IDS.map(function(id){ var a=appById(id); return '<button class="qtile'+(S.route===id?' on':'')+'" data-app="'+id+'" onclick="dockTileClick(this)" title="'+a.name+' — click to open · drag within the dock to reorder · drag out of the dock to work on it on another screen (top bar only there)" aria-label="Open '+a.name+'">'+tileOrIcon(a,'timg')+'</button>'; }).join('');
+  var tiles=QUICK_IDS.map(function(id){ var a=appById(id); var ent=(typeof appEntitled==='function')?appEntitled(id):true; return '<button class="qtile'+(S.route===id?' on':'')+'" data-app="'+id+'" '+(ent?'':'style="opacity:.45" ')+'onclick="dockTileClick(this)" title="'+a.name+(ent?'':' — not on your licence (opens an explanation)')+' — click to open · drag within the dock to reorder · drag out of the dock to work on it on another screen (top bar only there)" aria-label="Open '+a.name+'">'+tileOrIcon(a,'timg')+'</button>'; }).join('');
   d.innerHTML='<button type="button" class="dock-arrow" id="dockPrev" onclick="scrollDock(-1)" aria-label="Scroll quick launch left" hidden>'+DOCK_CHEV_L+'</button><div id="dockScroll"><div id="dockTrack">'+tiles+'</div></div><button type="button" class="dock-arrow" id="dockNext" onclick="scrollDock(1)" aria-label="Scroll quick launch right" hidden>'+DOCK_CHEV_R+'</button>';
   var s=document.getElementById('dockScroll'); if(s) s.addEventListener('scroll', updateDockArrows, {passive:true});
   document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); updateDockArrows(); }
