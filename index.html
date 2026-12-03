@@ -142,6 +142,16 @@ tbody tr{cursor:default} tbody tr.clickable{cursor:pointer} tbody tr.clickable:h
 .vp .vptools button{background:rgba(20,22,26,.88)}
 .vp .vphint{position:absolute;bottom:8px;left:10px;color:var(--mut);font-size:11px;z-index:3}
 .vp .vpfallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);padding:20px;text-align:center}
+.spldims{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
+.spldim{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.spldim span{display:block;font-size:11px;color:var(--mut);letter-spacing:.04em}
+.spldim b{font-size:23px;font-family:var(--mono);color:var(--ink)}
+.spldim small{display:block;color:var(--mut);font-size:11px;margin-top:2px}
+.isobar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--pap);background:rgba(255,122,26,.1);border-radius:10px;padding:9px 12px;margin-bottom:10px;font-size:13px}
+.partno{display:inline-block;background:var(--pap);color:#16181c;font-weight:700;border-radius:6px;padding:1px 7px;font-family:var(--mono);font-size:11.5px;white-space:nowrap}
+tr.spliso td{background:rgba(255,122,26,.13)}
+.planline{border:1px solid var(--line);border-radius:9px;padding:8px 11px;margin:6px 0;background:var(--panel2);font-size:12.5px}
+@media(max-width:640px){.spldims{grid-template-columns:1fr 1fr 1fr;gap:6px}.spldim b{font-size:17px}}
 .field{margin-bottom:10px} .field label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
 .field input,.field select{width:100%}
 input[type=range]{width:100%}
@@ -2209,7 +2219,9 @@ function cadRoundTripCheck(){ var p=cadParams(), solids=cadSolids(p); var el=doc
    geometry, not estimates. Curved seam tools draw their true path in the
    viewport and convert to a plane for the piece solve — stated in the UI,
    never hidden. */
-var SPL={ mode:'advanced', scale:300, printer:'Forge One', px:300, py:300, pz:300, margin:5,
+var SPL={ mode:'advanced', scale:300, printer:'corexy220', px:300, py:300, pz:300, margin:5,
+  useManual:false, maxX:180, maxY:180, maxZ:180, plan:null, isolated:-1,
+  connOn:true, partNums:true, numStyle:'Embossed (raised tag)',
   tool:'plane', cuts:[], cutN:0, seam:'Flat', kerf:0.4, gap:6,
   band:{h:50, tension:60}, rope:{w:8, drop:40}, line:{face:'Top', ang:0, off:0}, paintBand:{axis:'X', pos:50, width:18, brush:14},
   cyl:{r:62, axis:'Z'}, spline:{h:55, bow:26}, batch:{spacing:40, n:3},
@@ -2221,12 +2233,45 @@ var SPL={ mode:'advanced', scale:300, printer:'Forge One', px:300, py:300, pz:30
   pieces:null, piecesKey:'', preflight:null, pack:null,
   explode:26, asmStep:0, asmTimer:null, verified:{}, checkpoints:[], autoExpl:'',
   pieceMat:{} };
-var SPL_PRINTERS=[{name:'Forge One', x:220, y:220, z:250},{name:'Forge Pro', x:350, y:350, z:400},{name:'Forge Resin 12K', x:192, y:120, z:200},{name:'Forge Max', x:500, y:500, z:500}];
 var SPL_TOOLS=[['plane','Plane'],['multi','Multi-plane'],['auto','Auto multi-plane'],['band','Band / elastic loop'],['rope','Rope'],['line','Line'],['paint','Paint-to-cut'],['cyl','Cylindrical'],['spline','Spline / Bézier'],['custom','Custom profile (stepped)'],['batch','Batch pattern']];
 var SPL_PIECE_COLS=[0xc9ced4,0x9fb6c9,0xd8b28a,0x9fd8ae,0xc79fd8,0x8ad0d8,0xd88a9f,0xb8c98a];
 var SPL_PALETTE=[['Papaya','#ff7a1a'],['Forge red','#c93b2e'],['Signal yellow','#e8b71a'],['Leaf green','#4d9e57'],['Sky blue','#3f7fc4'],['Violet','#7a4fc0'],['Teal','#1f9e8f'],['Silver','#c9ced4'],['Charcoal','#3a3f47'],['White','#e8e9eb']];
-function splPrinter(){ if(SPL.printer==='Custom') return {name:'Custom', x:SPL.px, y:SPL.py, z:SPL.pz};
-  var f=SPL_PRINTERS.filter(function(p){ return p.name===SPL.printer; }); return f[0]||SPL_PRINTERS[0]; }
+/* Split's printer picker uses the SAME six validated machine profiles as
+   PF3DPrint (PRT_MACHINES — FDM, resin MSLA, SLS, MJF, DMLS) so picking a
+   printer sets the max print size from its real build volume. PRT_MACHINES
+   is declared in the Print script block, which has loaded by the time any
+   Split function runs. */
+function splPrinter(){ if(SPL.printer==='Custom') return {id:'custom', name:'Custom build volume', process:'Custom', x:SPL.px, y:SPL.py, z:SPL.pz, note:'Your own build volume, entered below'};
+  var list=(typeof PRT_MACHINES!=='undefined' && PRT_MACHINES && PRT_MACHINES.length)? PRT_MACHINES : [{id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], note:''}];
+  var m=null; list.forEach(function(x){ if(x.id===SPL.printer || x.name===SPL.printer) m=x; });
+  if(!m) m=list[0];
+  return {id:m.id, name:m.name, process:m.process, x:m.vol[0], y:m.vol[1], z:m.vol[2], note:m.note||'', validated:m.validated||''}; }
+function splMachines(){ return (typeof PRT_MACHINES!=='undefined' && PRT_MACHINES)? PRT_MACHINES : [{id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], note:''}]; }
+/* Effective per-axis limit for a finished piece: the printer's usable volume
+   (build volume minus the safety margin on both sides), further capped by
+   Paul's manual max-piece size when that option is on. */
+function splLimits(){ var prof=splPrinter();
+  var usable=[prof.x-2*SPL.margin, prof.y-2*SPL.margin, prof.z-2*SPL.margin];
+  var manual=[Math.max(10,SPL.maxX||10), Math.max(10,SPL.maxY||10), Math.max(10,SPL.maxZ||10)];
+  var eff=usable.map(function(u,i){ return SPL.useManual? Math.min(u, manual[i]) : u; });
+  return {prof:prof, usable:usable, manual:manual, eff:eff}; }
+/* The cut planner: from the object's REAL measured size and the effective
+   limits, work out how many sections each axis needs, how many cuts that
+   is, and exactly where each cut falls — in mm from the low edge and as a
+   percentage (the unit the operation stack stores). Pure: no side effects,
+   so the UI can show the plan before anything is applied. */
+function splPlanCalc(){ var dims=splScaledParams().dims, lim=splLimits(), axes=[];
+  var totalPieces=1, totalCuts=0;
+  ['X','Y','Z'].forEach(function(axn, i){ var sections=Math.max(1, Math.ceil(dims[i]/lim.eff[i]-1e-9));
+    var cuts=[];
+    for(var k=1;k<sections;k++){ var mm=dims[i]*k/sections; cuts.push({mm:mm, pct:Math.round(100*k/sections*10)/10, fromEdge:axn==='Z'? mm : mm, label:(axn==='Z'? fmt(mm,1)+' mm up from the build plate' : fmt(mm,1)+' mm from the '+(axn==='X'?'left':'front')+' edge')}); }
+    totalPieces*=sections; totalCuts+=cuts.length;
+    axes.push({axis:axn, size:dims[i], limit:lim.eff[i], sections:sections, cuts:cuts}); });
+  return {axes:axes, totalPieces:totalPieces, totalCuts:totalCuts, dims:dims, eff:lim.eff, usable:lim.usable, prof:lim.prof, manualOn:SPL.useManual}; }
+function splIsolate(i){ SPL.isolated=i; var pc=SPL.pieces && SPL.pieces[i];
+  logEvent('TaskStatusChanged','Split: inspecting '+(pc? (pc.partNo? pc.partNo+' — ':'')+pc.name : 'piece')+' alone — all other pieces hidden');
+  render(); if(pc) toast('Viewing '+(pc.partNo? pc.partNo+' · ':'')+pc.name+' alone — drag to orbit, scroll to zoom. Use “Show all pieces” to restore.'); }
+function splShowAll(){ SPL.isolated=-1; logEvent('TaskStatusChanged','Split: isolate cleared — all pieces shown'); render(); }
 function splScaledParams(){ var p=designParams(), sc=SPL.scale/100;
   return {p:p, sc:sc, dims:[p.w*sc, p.d*sc, (p.t+p.bossH)*sc]}; }
 function splModelSolids(){ var p=designParams(); var solids=cadSolids(p); if(!solids) return null;
@@ -2236,7 +2281,7 @@ function splModelTris(){ var solids=splModelSolids(); if(!solids) return null;
   var tris=[]; solids.forEach(function(s){ s.tris.forEach(function(t){ tris.push(t); }); }); return tris; }
 function splFullStats(){ var tris=splModelTris(); if(!tris) return null;
   var flat=new Float32Array(tris.length*9); tris.forEach(function(t,ti){ t.forEach(function(v,vi){ flat[ti*9+vi*3]=v[0]; flat[ti*9+vi*3+1]=v[1]; flat[ti*9+vi*3+2]=v[2]; }); });
-  var st=geoStats(flat), cl=geoOpenEdges(flat); return {tris:st.tris, vol:st.vol, area:st.area, closed:cl?cl.closed:null, badEdges:cl?cl.badEdges:0, openEdges:cl?cl.openEdges:0, nonManifold:cl?cl.nonManifold:0}; }
+  var st=geoStats(flat), cl=geoOpenEdges(flat); return {tris:st.tris, vol:st.vol, area:st.area, mn:st.mn, mx:st.mx, dims:[st.mx[0]-st.mn[0], st.mx[1]-st.mn[1], st.mx[2]-st.mn[2]], closed:cl?cl.closed:null, badEdges:cl?cl.badEdges:0, openEdges:cl?cl.openEdges:0, nonManifold:cl?cl.nonManifold:0}; }
 /* ---- real plane-cut solver: clip triangles, cap from section segments ---- */
 function splClipPoly(poly, ax, c, keepAbove){ var out=[];
   function inside(p){ return keepAbove? p[ax]>=c-1e-9 : p[ax]<=c+1e-9; }
@@ -2287,9 +2332,9 @@ function splCap(segsIn, ax, c, wantDir){ if(!segsIn.length || !window.THREE || !
         tris.push(tri); } }catch(e){} });
   return tris; }
 function splGeomKey(){ var p=designParams();
-  return [p.w,p.d,p.t,p.holeDia,p.boreDia,p.cboreDia,p.bossDia,p.bossH,p.domeR,SPL.scale,
+  return [p.w,p.d,p.t,p.holeDia,p.boreDia,p.cboreDia,p.bossDia,p.bossH,p.domeR,SPL.scale,SPL.printer,SPL.useManual,SPL.maxX,SPL.maxY,SPL.maxZ,
     SPL.cuts.map(function(c){ return c.on? c.tool+c.axis+c.pos : '-'; }).join('|'),
-    SPL.conn.type, SPL.conn.dia, SPL.conn.clear, SPL.hollow.on, SPL.hollow.wall].join('/'); }
+    SPL.connOn, SPL.partNums, SPL.conn.type, SPL.conn.dia, SPL.conn.clear, SPL.hollow.on, SPL.hollow.wall].join('/'); }
 function splComputePieces(){ var solids=splModelSolids(); if(!solids) return null;
   var sp=splScaledParams(), dims=sp.dims;
   // clip and cap each source solid independently — a section through several
@@ -2311,7 +2356,7 @@ function splComputePieces(){ var solids=splModelSolids(); if(!solids) return nul
       pieces=next; }); });
   pieces.forEach(function(pc){ pc.tris=[]; pc.parts.forEach(function(part){ part.forEach(function(t){ pc.tris.push(t); }); }); });
   var prof=splPrinter();
-  pieces.forEach(function(pc, i){ pc.name='Piece '+splPieceName(i);
+  pieces.forEach(function(pc, i){ pc.name='Piece '+splPieceName(i); pc.partNo='P'+(i+1); pc.label=pc.partNo+' · '+pc.name;
     var flat=new Float32Array(pc.tris.length*9);
     pc.tris.forEach(function(t,ti){ t.forEach(function(v,vi){ flat[ti*9+vi*3]=v[0]; flat[ti*9+vi*3+1]=v[1]; flat[ti*9+vi*3+2]=v[2]; }); });
     pc.flat=flat; var st=geoStats(flat); pc.vol=st.vol; pc.area=st.area; pc.mn=st.mn; pc.mx=st.mx;
@@ -2319,8 +2364,9 @@ function splComputePieces(){ var solids=splModelSolids(); if(!solids) return nul
     pc.centroid=[(st.mn[0]+st.mx[0])/2, (st.mn[1]+st.mx[1])/2, (st.mn[2]+st.mx[2])/2];
     var cl=geoOpenEdges(flat); pc.closed=cl?cl.closed:null; pc.badEdges=cl?cl.badEdges:0; pc.openEdges=cl?cl.openEdges:0; pc.contactEdges=cl?cl.contactEdges:0; pc.nonManifold=cl?cl.nonManifold:0;
     pc.fits=splFits(pc.dims, prof, SPL.margin); pc.fitsRot=splFitsRot(pc.dims, prof, SPL.margin); });
-  if(SPL.inlay.on) pieces.push({name:'Inlay insert — '+SPL.inlay.zone, tris:[], flat:new Float32Array(0), vol:0, area:0, mn:[0,0,0], mx:[0,0,0], dims:[0,0,0], centroid:[0,0,0], closed:null, badEdges:0, fits:true, fitsRot:true, inlay:true});
+  if(SPL.inlay.on) pieces.push({name:'Inlay insert — '+SPL.inlay.zone, partNo:'P'+(pieces.length+1), label:'P'+(pieces.length+1)+' · Inlay insert — '+SPL.inlay.zone, tris:[], flat:new Float32Array(0), vol:0, area:0, mn:[0,0,0], mx:[0,0,0], dims:[0,0,0], centroid:[0,0,0], closed:null, badEdges:0, fits:true, fitsRot:true, inlay:true});
   SPL.pieces=pieces; SPL.piecesKey=splGeomKey(); SPL.preflight=null; SPL.pack=null;
+  if(SPL.isolated>=pieces.length) SPL.isolated=-1;
   logEvent('GeometryUpdated','Split: piece solve complete — '+pieces.length+' piece(s) from '+SPL.cuts.filter(function(c){ return c.on; }).length+' active cut(s), volumes measured from the clipped geometry');
   return pieces; }
 function splPieceName(i){ return i<26? String.fromCharCode(65+i) : 'A'+String.fromCharCode(65+(i-26)); }
@@ -2331,15 +2377,20 @@ function splAddCut(tool, axis, pos){ SPL.cutN++; var c={id:'C'+SPL.cutN, tool:to
   SPL.cuts.push(c); SPL.pieces=null; logEvent('GeometryUpdated','Split: cut added — '+tool+' on '+c.axis+' at '+c.pos+'%'); return c; }
 function splDelCut(id){ SPL.cuts=SPL.cuts.filter(function(c){ return c.id!==id; }); SPL.pieces=null; render(); }
 function splCutSet(id, key, v){ SPL.cuts.forEach(function(c){ if(c.id===id) c[key]=key==='pos'? Number(v) : v; }); SPL.pieces=null; render(); }
-function splAutoPlan(){ var sp=splScaledParams(), prof=splPrinter(), dims=sp.dims;
-  var usable=[prof.x-2*SPL.margin, prof.y-2*SPL.margin, prof.z-2*SPL.margin], added=[], expl=[];
-  ['X','Y','Z'].forEach(function(axn, i){ var need=Math.ceil(dims[i]/usable[i]);
-    if(need>1){ for(var k=1;k<need;k++) added.push({axis:axn, pos:Math.round(100*k/need)});
-      expl.push(axn+' is '+fmt(dims[i],0)+' mm against '+fmt(usable[i],0)+' mm usable — '+need+' sections'); } });
-  if(!added.length){ toast('The model at '+SPL.scale+'% already fits the '+prof.name+' build volume ('+prof.x+' × '+prof.y+' × '+prof.z+') — no cuts needed.'); return; }
-  added.forEach(function(a){ splAddCut('auto', a.axis, a.pos); });
-  SPL.autoExpl='Auto multi-plane plan (fewest parts): '+expl.join(' · ')+'. '+added.length+' cut(s) added to the operation stack — nothing was applied silently; review, then Preview split.';
-  logEvent('AnalysisCompleted','Split auto-plan: '+SPL.autoExpl); render(); }
+function splAutoPlan(solveNow){ var plan=splPlanCalc(); SPL.plan=plan;
+  // replace any previous auto-plan cuts — re-planning never stacks duplicates
+  SPL.cuts=SPL.cuts.filter(function(c){ return c.tool!=='auto'; });
+  var added=[];
+  plan.axes.forEach(function(ax){ ax.cuts.forEach(function(ct){ SPL.cutN++; var c={id:'C'+SPL.cutN, tool:'auto', axis:ax.axis, pos:ct.pct, on:true}; SPL.cuts.push(c); added.push(ax.axis+' @ '+ct.label+' ('+ct.pct+'%)'); }); });
+  SPL.pieces=null; SPL.isolated=-1;
+  if(!added.length){ SPL.autoExpl='Cut plan: the object at '+SPL.scale+'% ('+plan.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm) already fits inside the effective limit of '+plan.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm per piece — no cuts needed, it prints as one piece.';
+    logEvent('AnalysisCompleted','Split cut plan: no cuts needed — object fits the effective per-piece limit'); }
+  else { SPL.autoExpl='Cut plan worked out from the real size '+plan.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm against a per-piece limit of '+plan.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm: '+plan.totalCuts+' cut(s) → '+plan.totalPieces+' pieces. Cuts: '+added.join(' · ')+'.';
+    logEvent('AnalysisCompleted','Split cut plan: '+SPL.autoExpl); }
+  if(solveNow){ splComputePieces();
+    if(SPL.pieces) toast(added.length? 'Plan applied and solved — '+SPL.pieces.length+' pieces. Click any piece in the 3D view to inspect it alone.' : 'No cuts needed — solved as a single piece.');
+    else toast('Plan cuts added — the piece solve needs the 3D library, which has not loaded. Check your connection and press Preview split.'); }
+  render(); }
 function splSeamArea(){ var sp=splScaledParams(), d=sp.dims; var c=SPL.cuts.filter(function(x){ return x.on; })[0];
   if(!c) return d[1]*d[2]; var ax='XYZ'.indexOf(c.axis); return ax===0? d[1]*d[2] : ax===1? d[0]*d[2] : d[0]*d[1]; }
 function splConnAutoDia(){ return Math.max(3, Math.min(12, Math.round(Math.sqrt(splSeamArea()/Math.PI)/3))); }
@@ -2356,19 +2407,65 @@ function splZoneOf(x, y, z){ var p=designParams(), sc=SPL.scale/100, t=p.t*sc;
   return 'Plate sides'; }
 function splZoneColor(zone){ var nm=SPL.paint[zone]||'Silver'; var f=SPL_PALETTE.filter(function(c){ return c[0]===nm; })[0];
   var hex=f? f[1] : '#c9ced4'; return [parseInt(hex.slice(1,3),16)/255, parseInt(hex.slice(3,5),16)/255, parseInt(hex.slice(5,7),16)/255]; }
-VP_BUILD.split=function(vp){ var step=S.step.split, sp=splScaledParams(), p=sp.p, sc=sp.sc;
+/* Frame the camera so the WHOLE object (or the isolated piece) is in view —
+   the old fixed camera cropped the 300%-scale model, which is why Paul
+   could not see the full size of the object. */
+function splFrameCamera(vp, size, target){ var r=0.5*Math.sqrt(size[0]*size[0]+size[1]*size[1]+size[2]*size[2]);
+  var dist=Math.max(170, r/Math.sin(21*Math.PI/180)*1.02);
+  var dir=new THREE.Vector3(0.85,0.78,0.62).normalize();
+  vp.controls.target.set(target[0], target[1], target[2]);
+  vp.camera.position.set(target[0]+dir.x*dist, target[1]+dir.y*dist, target[2]+dir.z*dist);
+  vp.camera.near=Math.max(0.5, dist/200); vp.camera.far=dist*8+4000; vp.camera.updateProjectionMatrix(); vp.controls.update(); }
+/* The printer's build volume, drawn around the model: green wire box when
+   the object fits, red when it does not, with a translucent bed plate. */
+function splVPBuildVolume(vp, prof, dims){ var fits=splFits(dims, prof, SPL.margin);
+  var box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(prof.x, prof.y, prof.z)),
+    new THREE.LineBasicMaterial({color: fits? 0x35c37d : 0xff5f57, transparent:true, opacity:.95}));
+  box.position.set(0,0,prof.z/2); vp.scene.add(box);
+  var bed=new THREE.Mesh(new THREE.PlaneGeometry(prof.x, prof.y), new THREE.MeshBasicMaterial({color: fits? 0x35c37d : 0xff5f57, transparent:true, opacity:.06, side:THREE.DoubleSide}));
+  bed.position.set(0,0,0.3); vp.scene.add(bed);
+  var lim=splLimits();
+  if(SPL.useManual){ var mb=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(lim.eff[0], lim.eff[1], lim.eff[2])),
+      new THREE.LineBasicMaterial({color:0xffb03a, transparent:true, opacity:.55}));
+    mb.position.set(-prof.x/2+lim.eff[0]/2+SPL.margin, -prof.y/2+lim.eff[1]/2+SPL.margin, lim.eff[2]/2); vp.scene.add(mb); } }
+/* A part-number tag that rides on the piece — the on-screen twin of the
+   number written into the exported file, the labels sheet and the guide. */
+function splTagSprite(text, big){ var cv=document.createElement('canvas'); cv.width=256; cv.height=84; var x=cv.getContext('2d');
+  x.fillStyle='rgba(10,11,13,0.9)'; x.fillRect(0,0,256,84); x.strokeStyle='#ff7a1a'; x.lineWidth=5; x.strokeRect(3,3,250,78);
+  x.fillStyle='#ffb37a'; x.font='bold 46px system-ui, sans-serif'; x.textAlign='center'; x.textBaseline='middle'; x.fillText(text,128,44);
+  var tex=new THREE.CanvasTexture(cv); tex.minFilter=THREE.LinearFilter;
+  var spr=new THREE.Sprite(new THREE.SpriteMaterial({map:tex, transparent:true, depthTest:false})); spr.renderOrder=5;
+  var w=big? 74 : 52; spr.scale.set(w, w*84/256, 1); return spr; }
+/* Click-to-inspect: a tap/click (not an orbit drag) raycasts the piece
+   meshes; the hit piece becomes the only one shown. */
+function splVPAttachPicking(vp, meshes){ var el=vp.renderer.domElement, down=null;
+  el.addEventListener('pointerdown', function(e){ down={x:e.clientX, y:e.clientY, t:Date.now()}; });
+  el.addEventListener('pointerup', function(e){ if(!down) return;
+    var dx=e.clientX-down.x, dy=e.clientY-down.y, quick=(Date.now()-down.t)<700; down=null;
+    if(!quick || dx*dx+dy*dy>36) return;
+    var r=el.getBoundingClientRect(); if(!r.width) return;
+    var rc=new THREE.Raycaster(); rc.setFromCamera(new THREE.Vector2(((e.clientX-r.left)/r.width)*2-1, -((e.clientY-r.top)/r.height)*2+1), vp.camera);
+    var hits=rc.intersectObjects(meshes, false);
+    if(hits.length && hits[0].object.userData && hits[0].object.userData.splPiece!=null){ var idx=hits[0].object.userData.splPiece;
+      if(SPL.isolated!==idx) splIsolate(idx); } }); }
+VP_BUILD.split=function(vp){ var step=S.step.split, sp=splScaledParams(), p=sp.p, sc=sp.sc, prof=splPrinter();
   var showPieces=SPL.pieces && ['cut','joints','colour','prepare','assembly','export'].indexOf(step)>=0;
   function paintMesh(mesh, overhang){ colorizeGroup(mesh, function(x,y,z){ return splZoneColor(splZoneOf(x,y,z)); }); }
-  if(showPieces){ var centre=[0,0,sp.dims[2]/2];
+  splVPBuildVolume(vp, prof, sp.dims);
+  var pickMeshes=[];
+  if(showPieces){ var centre=[0,0,sp.dims[2]/2], iso=SPL.isolated, isoPc=(iso>=0 && SPL.pieces[iso] && !SPL.pieces[iso].inlay)? SPL.pieces[iso] : null;
     SPL.pieces.forEach(function(pc, i){ if(pc.inlay || !pc.flat || !pc.flat.length) return;
+      if(isoPc && i!==iso) return; /* isolate: every other piece is hidden */
       var geo=new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pc.flat,3)); geo.computeVertexNormals();
       var pmat=matStd(SPL_PIECE_COLS[i%SPL_PIECE_COLS.length], .5, .3); pmat.side=THREE.DoubleSide;
-      var mesh=new THREE.Mesh(geo, pmat);
+      var mesh=new THREE.Mesh(geo, pmat); mesh.userData.splPiece=i; pickMeshes.push(mesh);
       var grp=new THREE.Group(); grp.add(mesh);
       if(step==='colour') paintMesh(grp);
       if(step==='prepare' && SPL.showOverhang){ grp.traverse(function(o){ if(!o.isMesh) return; var g2=o.geometry, pos=g2.attributes.position, nor=g2.attributes.normal, col=new Float32Array(pos.count*3);
           for(var vi=0;vi<pos.count;vi++){ var nz=nor.getZ(vi); var c=nz<-0.55? [0.92,0.25,0.15] : nz<0? [0.95,0.7,0.2] : [0.62,0.66,0.7]; col[vi*3]=c[0]; col[vi*3+1]=c[1]; col[vi*3+2]=c[2]; }
           g2.setAttribute('color', new THREE.BufferAttribute(col,3)); o.material=new THREE.MeshStandardMaterial({vertexColors:true, roughness:.6, metalness:.15}); }); }
+      if(SPL.partNums){ var tag=splTagSprite(pc.partNo+' · '+pc.name, !!isoPc); tag.position.set(pc.centroid[0], pc.centroid[1], pc.mx[2]+(isoPc? 16 : 10)); grp.add(tag); }
+      if(isoPc){ grp.position.set(-pc.centroid[0], -pc.centroid[1], -pc.mn[2]); vp.scene.add(grp); return; }
       var dir=[pc.centroid[0]-centre[0], pc.centroid[1]-centre[1], (pc.centroid[2]-centre[2])*0.5];
       var dl=Math.sqrt(dir[0]*dir[0]+dir[1]*dir[1]+dir[2]*dir[2])||1; dir=[dir[0]/dl, dir[1]/dl, dir[2]/dl];
       var ex=step==='assembly'? SPL.explode : SPL.gap;
@@ -2381,10 +2478,14 @@ VP_BUILD.split=function(vp){ var step=S.step.split, sp=splScaledParams(), p=sp.p
           if(ax===0) pivot.rotation.y=ang; else pivot.rotation.x=ang;
           pivot.add(grp); vp.scene.add(pivot); return; } }
       vp.scene.add(grp); });
-    if(step==='joints') splVPConnectors(vp, sp);
+    if(SPL.connOn && !isoPc && (step==='joints' || step==='cut')) splVPConnectors(vp, sp);
+    if(isoPc) splFrameCamera(vp, isoPc.dims, [0,0,isoPc.dims[2]/2]);
+    else splFrameCamera(vp, [Math.max(sp.dims[0], prof.x), Math.max(sp.dims[1], prof.y), Math.max(sp.dims[2], prof.z)], [0,0,Math.max(sp.dims[2], prof.z)/2]);
   } else { var g=bracketGroup({w:p.w*sc, d:p.d*sc, t:p.t*sc, holeDia:p.holeDia*sc, boreDia:p.boreDia*sc, cboreDia:p.cboreDia*sc, cboreDepth:p.cboreDepth*sc, bossDia:p.bossDia*sc, bossH:p.bossH*sc, domeR:p.domeR*sc, holeInset:p.holeInset*sc}, 0xc9ced4);
     if(step==='colour') paintMesh(g);
-    vp.scene.add(g); splVPCutGuides(vp, sp); }
+    vp.scene.add(g); splVPCutGuides(vp, sp);
+    splFrameCamera(vp, [Math.max(sp.dims[0], prof.x), Math.max(sp.dims[1], prof.y), Math.max(sp.dims[2], prof.z)], [0,0,Math.max(sp.dims[2], prof.z)/2]); }
+  if(pickMeshes.length) splVPAttachPicking(vp, pickMeshes);
 };
 function splVPConnectors(vp, sp){ var fc=SPL.cuts.filter(function(c){ return c.on && (c.tool==='plane'||c.tool==='multi'||c.tool==='auto'); })[0]; if(!fc) return;
   var ax='XYZ'.indexOf(fc.axis), mn=ax===2?0:-sp.dims[ax]/2, cpos=mn+sp.dims[ax]*fc.pos/100;
@@ -2487,13 +2588,15 @@ function splRecommendations(){ var recs=[], sp=splScaledParams(), prof=splPrinte
   if(!recs.length) recs.push({t:'No open recommendations', why:'Fit, seam placement, connector sizing and material use are all within the current rules. Recommendations are rule-based explanations, not silent changes — nothing here applies itself.', act:'', btn:''});
   return recs; }
 /* ---- exports ---- */
-function splTrisToSTL(tris){ var buf=new ArrayBuffer(84+(tris.length/9)*50), dv=new DataView(buf); dv.setUint32(80, tris.length/9, true); var o=84;
+function splTrisToSTL(tris, header){ var buf=new ArrayBuffer(84+(tris.length/9)*50), dv=new DataView(buf);
+  if(header){ var hb=new TextEncoder().encode(String(header).slice(0,78)); for(var hi=0;hi<hb.length;hi++) dv.setUint8(hi, hb[hi]); }
+  dv.setUint32(80, tris.length/9, true); var o=84;
   for(var i=0;i<tris.length;i+=9){ dv.setFloat32(o,0,true); dv.setFloat32(o+4,0,true); dv.setFloat32(o+8,1,true); o+=12;
     for(var j=0;j<9;j++){ dv.setFloat32(o,tris[i+j],true); o+=4; } dv.setUint16(o,0,true); o+=2; }
   return new Uint8Array(buf); }
 function splPieceSTL(i){ var pc=SPL.pieces && SPL.pieces[i]; if(!pc || !pc.flat || !pc.flat.length){ toast('That piece has no solved geometry.'); return; }
-  download('pfsplit-'+pc.name.replace(/\s+/g,'-').toLowerCase()+'.stl', splTrisToSTL(pc.flat));
-  logEvent('AssetRevisionCreated','Split: '+pc.name+' exported as STL ('+(pc.flat.length/9).toLocaleString()+' triangles, measured from the solve)'); }
+  download('pfsplit-'+(pc.partNo? pc.partNo.toLowerCase()+'-':'')+pc.name.replace(/\s+/g,'-').toLowerCase()+'.stl', splTrisToSTL(pc.flat, SPL.partNums? ('PF3DSplit part '+pc.partNo+' — '+pc.name+' — project '+proj().code+' — joints J1-J'+(SPL.connOn? splConnCount():0)) : 'PF3DSplit — '+pc.name));
+  logEvent('AssetRevisionCreated','Split: '+(pc.partNo? pc.partNo+' — ':'')+pc.name+' exported as STL ('+(pc.flat.length/9).toLocaleString()+' triangles, measured from the solve; part number written into the file header)'); }
 function splPainted3MF(){ var tris=splModelTris(); if(!tris){ toast('three.js unavailable — 3MF export needs the geometry library.'); return; }
   var used=['Silver']; SPL_PALETTE.forEach(function(c){ if(Object.keys(SPL.paint).some(function(z){ return SPL.paint[z]===c[0]; })) used.push(c[0]); });
   var verts=[], vIdx={}, trisOut=[];
@@ -2516,16 +2619,19 @@ function splPainted3MF(){ var tris=splModelTris(); if(!tris){ toast('three.js un
 function splManifest(){ var prof=splPrinter();
   return {format:'PFSplit assembly manifest', api:'pfsplit-api v1', project:proj().id, exportedAt:new Date().toISOString(),
     source:{model:'Design model — '+proj().name+' bracket', scale_pct:SPL.scale, units:'mm', frame:'Z-up, right-handed'},
-    printer:{name:prof.name, build:[prof.x,prof.y,prof.z], margin_mm:SPL.margin},
+    printer:{id:prof.id, name:prof.name, process:prof.process, build:[prof.x,prof.y,prof.z], margin_mm:SPL.margin},
+    limits:{max_piece_mm:splLimits().eff, manual_limit_on:SPL.useManual, manual_max_mm:SPL.useManual? [SPL.maxX,SPL.maxY,SPL.maxZ] : null, plan:SPL.plan? {cuts:SPL.plan.totalCuts, pieces:SPL.plan.totalPieces, axes:SPL.plan.axes.map(function(a){ return {axis:a.axis, size_mm:Math.round(a.size*10)/10, sections:a.sections, cut_positions_mm:a.cuts.map(function(c){ return Math.round(c.mm*10)/10; })}; })} : null},
     cuts:SPL.cuts.map(function(c){ return {id:c.id, tool:c.tool, axis:c.axis, position_pct:c.pos, active:c.on}; }),
     seam:{style:SPL.seam, kerf_mm:SPL.kerf},
-    connectors:{type:SPL.conn.type, count:splConnCount(), diameter_mm:SPL.conn.auto? splConnAutoDia() : SPL.conn.dia, length_mm:SPL.conn.len, clearance_mm:SPL.conn.clear, fit:SPL.conn.fit},
+    part_numbers:SPL.partNums? {style:SPL.numStyle, note:'Part number shown as a tag on the piece in the viewport, printed on the labels sheet and guide, and written into each STL file header'} : null,
+    connectors:SPL.connOn? {type:SPL.conn.type, count:splConnCount(), diameter_mm:SPL.conn.auto? splConnAutoDia() : SPL.conn.dia, length_mm:SPL.conn.len, clearance_mm:SPL.conn.clear, fit:SPL.conn.fit} : null,
     joint:SPL.joint.type==='None'? null : {type:SPL.joint.type, swing_deg:SPL.joint.angle, pin_mm:SPL.joint.pin, clearance_mm:SPL.joint.clear},
     paint:SPL.paint, inlay:SPL.inlay.on? SPL.inlay : null, hollow:SPL.hollow.on? SPL.hollow : null,
-    pieces:(SPL.pieces||[]).map(function(pc){ return {name:pc.name, dims_mm:pc.dims? pc.dims.map(function(d){ return Math.round(d*10)/10; }) : [], volume_cm3:pc.vol? Math.round(pc.vol/10)/100 : 0, closed:pc.closed, fits:pc.fits, material:SPL.pieceMat[pc.name]||proj().material}; }),
+    pieces:(SPL.pieces||[]).map(function(pc){ return {part_no:pc.partNo||'', name:pc.name, dims_mm:pc.dims? pc.dims.map(function(d){ return Math.round(d*10)/10; }) : [], volume_cm3:pc.vol? Math.round(pc.vol/10)/100 : 0, closed:pc.closed, fits:pc.fits, material:SPL.pieceMat[pc.name]||proj().material}; }),
     hardware:splBOM().map(function(b){ return b[0]+' × '+b[1]; }),
     sequence:splSequence() }; }
-function splBOM(){ var n=splConnCount(), rows=[];
+function splBOM(){ var n=SPL.connOn? splConnCount() : 0, rows=[];
+  if(!SPL.connOn){ rows.push(['No connectors — plain butt seams (connectors switched off in Split)','—']); rows.push(['2-part epoxy (structural seams)','as needed']); return rows; }
   if(SPL.conn.type==='Loose tenons') rows.push(['Loose tenon (printed)',''+n]);
   else if(SPL.conn.type==='Magnet sockets') rows.push(['Magnet Ø'+(SPL.conn.auto? splConnAutoDia() : SPL.conn.dia)+' × 3 mm, polarity-marked',''+n*2]);
   else if(SPL.conn.type==='Dowel pins') rows.push(['Dowel pin Ø'+(SPL.conn.auto? splConnAutoDia() : SPL.conn.dia)+' × '+SPL.conn.len+' mm',''+n]);
@@ -2535,23 +2641,23 @@ function splBOM(){ var n=splConnCount(), rows=[];
   rows.push(['2-part epoxy (structural seams)','as needed']);
   return rows; }
 function splSequence(){ var steps=['Dry-fit all pieces on a flat surface; check seam registration marks align'];
-  (SPL.pieces||[]).forEach(function(pc,i){ if(i===0 || pc.inlay) return; steps.push('Join '+pc.name+' to the assembly — connectors J1–J'+splConnCount()+' on its seam; clamp square'); });
+  (SPL.pieces||[]).forEach(function(pc,i){ if(i===0 || pc.inlay) return; steps.push('Join '+(pc.partNo? pc.partNo+' — ':'')+pc.name+' to the assembly'+(SPL.connOn? ' — connectors J1–J'+splConnCount()+' on its seam' : '')+'; clamp square'); });
   if(SPL.joint.type!=='None') steps.push('Work the '+SPL.joint.type.toLowerCase()+' through its '+SPL.joint.angle+'° swing to free the print-in-place clearance');
   if(SPL.inlay.on) steps.push('Press the '+SPL.inlay.zone+' inlay insert into its recess ('+SPL.inlay.clear+' mm perimeter clearance)');
   steps.push('Verify overall dimensions and seam gaps ≤ 0.3 mm (PFInspect verification mode)');
   return steps; }
 function splGuideHTML(){ var m=splManifest();
-  var rows=m.pieces.map(function(pc){ return '<tr><td>'+pc.name+'</td><td>'+pc.dims_mm.join(' × ')+' mm</td><td>'+pc.volume_cm3+' cm³</td><td>'+(pc.closed?'closed':'open')+'</td></tr>'; }).join('');
+  var rows=m.pieces.map(function(pc){ return '<tr><td><b>'+(pc.part_no? pc.part_no+' — ':'')+pc.name+'</b></td><td>'+pc.dims_mm.join(' × ')+' mm</td><td>'+pc.volume_cm3+' cm³</td><td>'+(pc.closed?'closed':'open')+'</td></tr>'; }).join('');
   var steps=m.sequence.map(function(s,i){ return '<li><b>Step '+(i+1)+'.</b> '+s+'</li>'; }).join('');
   var bom=m.hardware.map(function(h){ return '<li>'+h+'</li>'; }).join('');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>PFSplit assembly guide — '+esc(proj().name)+'</title><style>body{font-family:system-ui,sans-serif;margin:32px;color:#16181c}h1{font-size:22px}table{border-collapse:collapse}td,th{border:1px solid #bbb;padding:5px 10px;text-align:left}li{margin:6px 0}</style></head><body>'
-    +'<h1>Assembly guide — '+esc(proj().name)+'</h1><p>Generated by PF3DSplit · '+new Date().toLocaleString()+' · Printer: '+m.printer.name+' · Scale '+SPL.scale+'% · Seam: '+SPL.seam+', kerf '+SPL.kerf+' mm · Connectors: '+m.connectors.type+' × '+m.connectors.count+', clearance '+m.connectors.clearance_mm+' mm (joint numbers J1–J'+m.connectors.count+' match on both mating faces).</p>'
-    +'<h2>Parts</h2><table><tr><th>Part</th><th>Dimensions</th><th>Volume</th><th>Solid</th></tr>'+rows+'</table>'
+    +'<h1>Assembly guide — '+esc(proj().name)+'</h1><p>Generated by PF3DSplit · '+new Date().toLocaleString()+' · Printer: '+m.printer.name+' ('+m.printer.process+') · Scale '+SPL.scale+'% · Seam: '+SPL.seam+', kerf '+SPL.kerf+' mm · '+(m.connectors? 'Connectors: '+m.connectors.type+' × '+m.connectors.count+', clearance '+m.connectors.clearance_mm+' mm (joint numbers J1–J'+m.connectors.count+' match on both mating faces)' : 'No connectors — plain butt seams')+'.</p>'
+    +'<h2>Parts</h2><table><tr><th>Part № — Part</th><th>Dimensions</th><th>Volume</th><th>Solid</th></tr>'+rows+'</table><p>Match each printed piece by its part number (P1, P2, …) — the same number is tagged on the piece in PF3DSplit, printed on the labels sheet and written into each part file.</p>'
     +'<h2>Sequence</h2><ol>'+steps+'</ol><h2>Hardware</h2><ul>'+bom+'</ul>'
     +'<p>Verify seam gaps ≤ 0.3 mm before adhesive cures. Guide and parts are generated from the same solve — part dimensions above are measured from the exported geometry.</p></body></html>'; }
 function splExportPack(){ if(!SPL.pieces){ toast('Run Preview split first — the pack is built from solved pieces.'); return; }
   var enc=new TextEncoder(), files=[];
-  SPL.pieces.forEach(function(pc){ if(pc.flat && pc.flat.length) files.push({name:'parts/'+pc.name.replace(/\s+/g,'-')+'.stl', data:splTrisToSTL(pc.flat)}); });
+  SPL.pieces.forEach(function(pc){ if(pc.flat && pc.flat.length) files.push({name:'parts/'+(pc.partNo? pc.partNo+'-':'')+pc.name.replace(/\s+/g,'-')+'.stl', data:splTrisToSTL(pc.flat, SPL.partNums? ('PF3DSplit part '+pc.partNo+' — '+pc.name+' — project '+proj().code) : 'PF3DSplit — '+pc.name)}); });
   files.push({name:'assembly-manifest.json', data:enc.encode(JSON.stringify(splManifest(),null,2))});
   files.push({name:'assembly-guide.html', data:enc.encode(splGuideHTML())});
   files.push({name:'preflight-report.json', data:enc.encode(JSON.stringify(SPL.preflight? SPL.preflight.rows : {state:'Not assessed — run preflight before relying on this pack'},null,2))});
@@ -2576,24 +2682,37 @@ RENDER.split=function(app){
   if(simple) railItems=railItems.filter(function(r){ return ['model','cut','joints','prepare','export'].indexOf(r.id)>=0; });
   var rail=[{title:'PF3DSplit — '+(simple?'Simple':'Advanced')+' mode',items:railItems}];
   var center='', insp='';
-  var modeBar='<div class="row" style="margin-bottom:10px"><span class="chip">Source: Design model (live)</span><span class="chip">Scale '+SPL.scale+'%</span><span class="chip">'+prof.name+' · '+prof.x+' × '+prof.y+' × '+prof.z+'</span><span class="chip">'+(SPL.pieces? SPL.pieces.length+' pieces solved' : 'Not solved yet')+'</span><span style="margin-left:auto"><button class="small'+(simple?' on':'')+'" onclick="SPL.mode=\'simple\';render()">Simple</button> <button class="small'+(!simple?' on':'')+'" onclick="SPL.mode=\'advanced\';render()">Advanced</button></span></div>';
-  if(step==='model'){ var st=splFullStats();
-    center=modeBar+'<div class="vp" data-vp="split" style="height:340px"><div class="vphint">The suite bracket at '+SPL.scale+'% — scale it up and it outgrows the build volume, which is what Split is for</div></div>'
-    +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Project setup</h3>'
-    +'<div class="field"><label>Printer profile</label><select onchange="SPL.printer=this.value;render()">'+SPL_PRINTERS.map(function(pr){ return '<option'+(SPL.printer===pr.name?' selected':'')+'>'+pr.name+'</option>'; }).join('')+'<option'+(SPL.printer==='Custom'?' selected':'')+'>Custom</option></select></div>'
-    +(SPL.printer==='Custom'? '<div class="row"><div class="field"><label>Build X (mm)</label><input type="number" value="'+SPL.px+'" onchange="SPL.px=Number(this.value);render()"></div><div class="field"><label>Build Y (mm)</label><input type="number" value="'+SPL.py+'" onchange="SPL.py=Number(this.value);render()"></div><div class="field"><label>Build Z (mm)</label><input type="number" value="'+SPL.pz+'" onchange="SPL.pz=Number(this.value);render()"></div></div>' : '')
-    +'<div class="field"><label>Usable margin (mm) — kept clear on every side</label><input type="number" min="0" max="25" step="1" value="'+SPL.margin+'" onchange="SPL.margin=Number(this.value);render()"></div>'
-    +'<div class="field"><label>Model scale — <b class="mono" style="color:var(--ink)">'+SPL.scale+'%</b> (source stays 100% in Design; scale is a Split project setting)</label><input type="range" min="50" max="500" step="10" value="'+SPL.scale+'" oninput="SPL.scale=Number(this.value);SPL.pieces=null;render()"></div>'
-    +'<p class="small mut">Units are millimetres throughout and are never silently reinterpreted. The imported source is immutable: every cut, connector and modifier is an editable operation on top of it.</p></div>'
-    +'<div class="card"><h3>Model analysis</h3>'+(st? '<dl class="kv"><dt>Dimensions</dt><dd>'+sp.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</dd><dt>Volume</dt><dd>'+fmt(st.vol/1000,1)+' cm³</dd><dt>Surface area</dt><dd>'+fmt(st.area/100,1)+' cm²</dd><dt>Triangles</dt><dd>'+st.tris.toLocaleString()+'</dd><dt>Components</dt><dd>3 solids (plate · boss · dome), 1 assembly</dd><dt>Closed</dt><dd>'+(st.closed?'Yes — watertight (contact edges excluded)':'Open — '+st.openEdges+' open boundary edges')+'</dd><dt>Fits '+prof.name+'</dt><dd>'+(splFits(sp.dims,prof,SPL.margin)? '<span class="ok">Yes, as modelled</span>' : '<span class="warn">No — splitting required</span>')+'</dd></dl>' : '<p class="small mut">Geometry library unavailable.</p>')
-    +'<div class="row" style="margin-top:10px"><button class="primary" onclick="S.step.split=\'cut\';render()">Start splitting</button><button onclick="splAutoPlan()">Auto-plan for this printer</button></div></div></div>';
-    insp=inspSection('Workflow','<p class="small mut">Import → inspect → split → joints → colour → preflight → assembly → export. Every stage is revisable; downstream results invalidate visibly when an upstream operation changes (the brief\'s stale-result rule).</p>')
+  var lim=splLimits(), planNow=splPlanCalc();
+  var isoPc=(SPL.isolated>=0 && SPL.pieces && SPL.pieces[SPL.isolated])? SPL.pieces[SPL.isolated] : null;
+  var isoBar=isoPc? '<div class="isobar"><span>Viewing <span class="partno">'+isoPc.partNo+'</span> <b>'+esc(isoPc.name)+'</b> alone — '+isoPc.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm · all other pieces are hidden. Drag to orbit, scroll to zoom.</span><button class="primary small" onclick="splShowAll()">Show all pieces</button></div>' : '';
+  var planHTML='<div>'+planNow.axes.map(function(ax){ return '<div class="planline"><b>'+ax.axis+' — '+fmt(ax.size,1)+' mm</b> · limit '+fmt(ax.limit,0)+' mm per piece → <b>'+ax.sections+' section'+(ax.sections>1?'s':'')+'</b>'+(ax.cuts.length? ' · cut'+(ax.cuts.length>1?'s':'')+' at '+ax.cuts.map(function(c){ return '<b class="mono">'+c.label+'</b> ('+c.pct+'%)'; }).join(', ') : ' · no cut needed')+'</div>'; }).join('')
+    +'<p class="small" style="margin-top:8px">'+(planNow.totalCuts? '<b>'+planNow.totalCuts+' cut'+(planNow.totalCuts>1?'s':'')+' → '+planNow.totalPieces+' pieces</b>, each no larger than '+planNow.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm.' : '<b>No cuts needed</b> — the whole object fits inside the per-piece limit of '+planNow.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm.')+'</p>'
+    +(SPL.autoExpl? '<p class="small ok" style="margin-top:6px">'+esc(SPL.autoExpl)+'</p>' : '')
+    +'<div class="row" style="margin-top:10px"><button class="primary" onclick="splAutoPlan(true)">Work out cuts &amp; solve split</button><button onclick="splAutoPlan(false)">Add plan cuts only</button><button onclick="S.step.split=\'cut\';render()">Open the Split step</button></div></div>';
+  var modeBar='<div class="row" style="margin-bottom:10px"><span class="chip">Object: <b class="mono">'+sp.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</b></span><span class="chip">Scale '+SPL.scale+'%</span><span class="chip">'+prof.process+' · '+prof.name+' · build '+prof.x+' × '+prof.y+' × '+prof.z+'</span><span class="chip">Max piece: '+lim.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm</span><span class="chip">'+(SPL.pieces? SPL.pieces.length+' pieces solved' : 'Not solved yet')+'</span><span style="margin-left:auto"><button class="small'+(simple?' on':'')+'" onclick="SPL.mode=\'simple\';render()">Simple</button> <button class="small'+(!simple?' on':'')+'" onclick="SPL.mode=\'advanced\';render()">Advanced</button></span></div>';
+  if(step==='model'){ var st=splFullStats(), mdims=st? st.dims : sp.dims, fitsWhole=splFits(mdims, prof, SPL.margin);
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:360px"><div class="vphint">'+(fitsWhole? 'Green box = '+prof.name+' build volume — the whole object fits inside it' : 'Red box = '+prof.name+' build volume '+prof.x+' × '+prof.y+' × '+prof.z+' mm — the object is bigger than the box, which is what Split is for')+(SPL.useManual? ' · amber box = one max-size piece at your limit' : '')+' · drag to orbit</div></div>'
+    +'<div class="card" style="margin-top:12px"><h3>Your object — full size, measured from the model</h3>'
+    +'<div class="spldims"><div class="spldim"><span>WIDTH · X</span><b>'+fmt(mdims[0],1)+' mm</b><small>left to right</small></div><div class="spldim"><span>DEPTH · Y</span><b>'+fmt(mdims[1],1)+' mm</b><small>front to back</small></div><div class="spldim"><span>HEIGHT · Z</span><b>'+fmt(mdims[2],1)+' mm</b><small>build plate to top</small></div></div>'
+    +(st? '<dl class="kv"><dt>Full size (X × Y × Z)</dt><dd>'+mdims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</dd><dt>Volume</dt><dd>'+fmt(st.vol/1000,1)+' cm³</dd><dt>Surface area</dt><dd>'+fmt(st.area/100,1)+' cm²</dd><dt>Triangles</dt><dd>'+st.tris.toLocaleString()+'</dd><dt>Components</dt><dd>3 solids (plate · boss · dome), 1 assembly</dd><dt>Closed</dt><dd>'+(st.closed?'Yes — watertight (contact edges excluded)':'Open — '+st.openEdges+' open boundary edges')+'</dd><dt>Fits '+prof.name+' whole</dt><dd>'+(fitsWhole? '<span class="ok">Yes, as modelled</span>' : '<span class="warn">No — splitting required (see the cut plan below)</span>')+'</dd></dl>' : '<p class="small mut">Geometry library unavailable.</p>')
+    +'<div class="field" style="margin-top:10px"><label>Model scale — <b class="mono" style="color:var(--ink)">'+SPL.scale+'%</b> (the size above updates live; the source stays 100% in Design)</label><input type="range" min="50" max="500" step="10" value="'+SPL.scale+'" oninput="SPL.scale=Number(this.value);SPL.pieces=null;SPL.plan=null;SPL.autoExpl=\'\';render()"></div></div>'
+    +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Your printer — sets the max print size</h3>'
+    +'<div class="field"><label>Printer — the same validated profiles as PF3DPrint; picking one sets the build volume</label><select onchange="SPL.printer=this.value;SPL.plan=null;SPL.autoExpl=\'\';render()">'+splMachines().map(function(mc){ return '<option value="'+mc.id+'"'+(SPL.printer===mc.id?' selected':'')+'>'+mc.name+' · '+mc.process+' · '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm</option>'; }).join('')+'<option value="Custom"'+(SPL.printer==='Custom'?' selected':'')+'>Custom — enter my own build volume</option></select></div>'
+    +(SPL.printer==='Custom'? '<div class="row"><div class="field"><label>Build X (mm)</label><input type="number" value="'+SPL.px+'" onchange="SPL.px=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Build Y (mm)</label><input type="number" value="'+SPL.py+'" onchange="SPL.py=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Build Z (mm)</label><input type="number" value="'+SPL.pz+'" onchange="SPL.pz=Number(this.value);SPL.plan=null;render()"></div></div>' : '<p class="small mut">'+esc(prof.note||'')+(prof.validated? ' · '+esc(prof.validated) : '')+'</p>')
+    +'<dl class="kv"><dt>Build volume</dt><dd>'+prof.x+' × '+prof.y+' × '+prof.z+' mm</dd><dt>Usable after margin</dt><dd>'+lim.usable.map(function(d){ return fmt(d,0); }).join(' × ')+' mm</dd></dl>'
+    +'<div class="field"><label>Safety margin (mm) — kept clear on every side of the build volume</label><input type="number" min="0" max="25" step="1" value="'+SPL.margin+'" onchange="SPL.margin=Number(this.value);SPL.plan=null;render()"></div></div>'
+    +'<div class="card"><h3>Max size per piece — your choice</h3>'
+    +'<div class="row"><button class="small'+(!SPL.useManual?' on':'')+'" onclick="SPL.useManual=false;SPL.plan=null;render()">Use the printer size</button><button class="small'+(SPL.useManual?' on':'')+'" onclick="SPL.useManual=true;SPL.plan=null;render()">I\'ll set the max piece size</button></div>'
+    +(SPL.useManual? '<div class="row" style="margin-top:9px"><div class="field"><label>Max piece X (mm)</label><input type="number" min="10" max="1000" value="'+SPL.maxX+'" onchange="SPL.maxX=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Max piece Y (mm)</label><input type="number" min="10" max="1000" value="'+SPL.maxY+'" onchange="SPL.maxY=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Max piece Z (mm)</label><input type="number" min="10" max="1000" value="'+SPL.maxZ+'" onchange="SPL.maxZ=Number(this.value);SPL.plan=null;render()"></div></div><p class="small mut">No finished piece will exceed these sizes. If a size is bigger than the printer can print, the printer size wins — the effective limit is shown below.</p>' : '<p class="small mut" style="margin-top:8px">Pieces are limited only by the printer\'s usable volume. Switch on the manual limit to force smaller pieces — handy for a smaller printer later, or pieces you want to handle and glue easily.</p>')
+    +'<dl class="kv" style="margin-top:6px"><dt>Effective max piece size</dt><dd>'+lim.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm</dd></dl></div></div>'
+    +'<div class="card" style="margin-top:12px"><h3>Cut plan — worked out from the real size</h3><p class="small mut" style="margin-bottom:6px">Split compares the object\'s measured size with the max piece size and works out how many cuts are needed and exactly where each one goes:</p>'+planHTML+'</div>';
+    insp=inspSection('How this step works','<p class="small mut">1 · The object\'s full size is measured from its geometry and shown above the printer settings. 2 · Pick your printer and its real build volume becomes the ceiling. 3 · Optionally cap the piece size yourself. 4 · The cut plan states the number of cuts and each cut\'s position in millimetres — applying it adds those cuts to the Split step, where you can still adjust or delete any of them.</p>')
       +inspSection('Source protection','<p class="small mut">The source model is the live PF3DDesign part. Split never writes back to it — derived pieces are new, traceable outputs, and checkpoints restore Split settings without touching geometry.</p>'); }
   else if(step==='cut'){ var est=splEstimates();
     var toolBtns=SPL_TOOLS.filter(function(t){ return !simple || ['plane','auto'].indexOf(t[0])>=0; }).map(function(t){ return '<button class="qtile'+(SPL.tool===t[0]?' on':'')+'" onclick="SPL.tool=\''+t[0]+'\';render()">'+t[1]+'</button>'; }).join('');
     var params='';
     if(SPL.tool==='plane'||SPL.tool==='multi') params='<div class="row"><button class="primary" onclick="splAddCut(\'plane\',\'X\',50);render()">Add plane cut</button><span class="small mut">Cuts land in the operation stack below — set axis and position per cut.</span></div>';
-    else if(SPL.tool==='auto') params='<p class="small mut">Calculates the fewest plane cuts that fit the <b>'+prof.name+'</b> build volume with '+SPL.margin+' mm margins, and explains itself. Nothing applies without your review.</p><div class="row"><button class="primary" onclick="splAutoPlan()">Calculate plan</button></div>'+(SPL.autoExpl? '<p class="small ok" style="margin-top:8px">'+esc(SPL.autoExpl)+'</p>':'');
+    else if(SPL.tool==='auto') params='<p class="small mut">Works out the fewest plane cuts so every piece stays within the max piece size ('+lim.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm — '+(SPL.useManual? 'your manual limit, capped by the ' : '')+prof.name+'), and states each cut\'s position in millimetres.</p>'+planHTML;
     else if(SPL.tool==='band') params='<div class="field"><label>Band height — <b class="mono" style="color:var(--ink)">'+SPL.band.h+'%</b></label><input type="range" min="5" max="95" value="'+SPL.band.h+'" oninput="SPL.band.h=Number(this.value);render()"></div><div class="field"><label>Loop tension / smoothing — '+SPL.band.tension+'%</label><input type="range" min="0" max="100" value="'+SPL.band.tension+'" oninput="SPL.band.tension=Number(this.value);render()"></div><p class="small mut">The elastic loop is drawn around the part in papaya. Curved seams are previewed as true paths; the piece solve in this build is planar, so convert the loop to a plane at its height to solve pieces from it.</p><button onclick="splAddCut(\'plane\',\'Z\',SPL.band.h);render()">Convert band to plane cut at '+SPL.band.h+'%</button>';
     else if(SPL.tool==='rope') params='<div class="field"><label>Rope width (mm)</label><input type="number" min="2" max="30" value="'+SPL.rope.w+'" onchange="SPL.rope.w=Number(this.value);render()"></div><div class="field"><label>Path drop — '+SPL.rope.drop+'%</label><input type="range" min="0" max="100" value="'+SPL.rope.drop+'" oninput="SPL.rope.drop=Number(this.value);render()"></div><p class="small mut">A freeform through-cut path over the part. Convert its mean height to a plane cut to solve pieces.</p><button onclick="splAddCut(\'plane\',\'Z\',50);render()">Convert rope to plane cut</button>';
     else if(SPL.tool==='line') params='<div class="row"><div class="field"><label>Face</label><select onchange="SPL.line.face=this.value;render()"><option'+(SPL.line.face==='Top'?' selected':'')+'>Top</option><option'+(SPL.line.face==='Front'?' selected':'')+'>Front</option><option'+(SPL.line.face==='Right'?' selected':'')+'>Right</option></select></div><div class="field"><label>Angle (°)</label><input type="number" min="-90" max="90" value="'+SPL.line.ang+'" onchange="SPL.line.ang=Number(this.value);render()"></div><div class="field"><label>Offset (mm)</label><input type="number" value="'+SPL.line.off+'" onchange="SPL.line.off=Number(this.value);render()"></div></div><p class="small mut">A straight cut defined numerically on a face, with snapping to axes. Convert to a plane cut to solve.</p><button onclick="splAddCut(\'plane\',\'X\',50);render()">Convert line to plane cut</button>';
@@ -2604,9 +2723,9 @@ RENDER.split=function(app){
     else if(SPL.tool==='batch') params='<div class="row"><div class="field"><label>Spacing (mm)</label><input type="number" min="10" max="200" value="'+SPL.batch.spacing+'" onchange="SPL.batch.spacing=Number(this.value);render()"></div><div class="field"><label>Count</label><input type="number" min="2" max="8" value="'+SPL.batch.n+'" onchange="SPL.batch.n=Number(this.value);render()"></div></div><button class="primary" onclick="splBatch()">Add batch pattern</button><p class="small mut" style="margin-top:8px">Equal-spaced slab cuts along X — section-based segmentation for stacked or oversized parts.</p>';
     var stack=SPL.cuts.length? '<table><thead><tr><th>Op</th><th>Tool</th><th>Axis</th><th>Position</th><th>State</th><th></th></tr></thead><tbody>'+SPL.cuts.map(function(c){ return '<tr><td class="mono">'+c.id+'</td><td>'+c.tool+'</td><td><select onchange="splCutSet(\''+c.id+'\',\'axis\',this.value)"><option'+(c.axis==='X'?' selected':'')+'>X</option><option'+(c.axis==='Y'?' selected':'')+'>Y</option><option'+(c.axis==='Z'?' selected':'')+'>Z</option></select></td><td><input type="range" min="5" max="95" value="'+c.pos+'" style="width:90px;vertical-align:middle" oninput="splCutSet(\''+c.id+'\',\'pos\',this.value)"> <b class="mono">'+c.pos+'%</b></td><td><button class="small" onclick="splCutSet(\''+c.id+'\',\'on\', '+(c.on?'false':'true')+')">'+(c.on?'Active':'Suppressed')+'</button></td><td><button class="small" onclick="splDelCut(\''+c.id+'\')">Delete</button></td></tr>'; }).join('')+'</tbody></table>'
       : '<p class="small mut">No cuts yet. Add a plane cut, or let the auto planner work out the fewest cuts for the '+prof.name+'.</p>';
-    var pieceList=SPL.pieces? '<table><thead><tr><th>Piece</th><th>Dimensions (mm)</th><th>Volume</th><th>Closed</th><th>Fits '+prof.name+'</th></tr></thead><tbody>'+SPL.pieces.map(function(pc){ return '<tr><td><b>'+pc.name+'</b></td><td class="mono">'+(pc.inlay?'—':pc.dims.map(function(d){ return fmt(d,1); }).join(' × '))+'</td><td class="mono">'+(pc.inlay?'insert':fmt(pc.vol/1000,1)+' cm³')+'</td><td>'+(pc.closed===null?'—':pc.closed?'<span class="ok">Yes</span>':'<span class="warn">Open</span>')+'</td><td>'+(pc.fits?'<span class="ok">Yes</span>':pc.fitsRot?'<span class="warn">Rotated</span>':'<span class="bad">No</span>')+'</td></tr>'; }).join('')+'</tbody></table>'
+    var pieceList=SPL.pieces? '<p class="small mut" style="margin-bottom:6px">Click a piece in the 3D view — or use Inspect — to hide every other piece and look at that one alone.</p><table><thead><tr><th>Part №</th><th>Piece</th><th>Dimensions (mm)</th><th>Volume</th><th>Closed</th><th>Fits</th><th></th></tr></thead><tbody>'+SPL.pieces.map(function(pc, pi){ return '<tr'+(SPL.isolated===pi?' class="spliso"':'')+'><td>'+(SPL.partNums? '<span class="partno">'+pc.partNo+'</span>' : pc.partNo)+'</td><td><b>'+pc.name+'</b></td><td class="mono">'+(pc.inlay?'—':pc.dims.map(function(d){ return fmt(d,1); }).join(' × '))+'</td><td class="mono">'+(pc.inlay?'insert':fmt(pc.vol/1000,1)+' cm³')+'</td><td>'+(pc.closed===null?'—':pc.closed?'<span class="ok">Yes</span>':'<span class="warn">Open</span>')+'</td><td>'+(pc.fits?'<span class="ok">Yes</span>':pc.fitsRot?'<span class="warn">Rotated</span>':'<span class="bad">No</span>')+'</td><td>'+(pc.inlay?'':(SPL.isolated===pi? '<button class="small" onclick="splShowAll()">Show all</button>' : '<button class="small" onclick="splIsolate('+pi+')">Inspect alone</button>'))+'</td></tr>'; }).join('')+'</tbody></table>'
       : '<p class="small mut">Not solved yet — Preview split clips the real model triangles against every active plane and caps each section from its own intersection segments, so the volumes above are measured, not estimated.</p>';
-    center=modeBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">'+(SPL.pieces? 'Solved pieces in part colours — explode gap '+SPL.gap+' mm' : 'Cut guides in papaya — the '+SPL.tool+' tool')+'</div></div>'
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:340px"><div class="vphint">'+(SPL.pieces? (isoPc? 'Viewing '+isoPc.partNo+' · '+isoPc.name+' alone — drag to orbit · scroll to zoom · “Show all pieces” restores the rest' : 'Solved pieces in part colours — click any piece to inspect it alone · build volume box: '+(splFits(sp.dims,prof,SPL.margin)?'green (object fits whole)':'red (object bigger than the printer)')) : 'Cut guides in papaya — the '+SPL.tool+' tool · box = '+prof.name+' build volume')+'</div></div>'
     +'<div class="card" style="margin-top:12px"><h3>Cut tools — ModelSplitter parity set + PFSplit extras</h3><div class="row" style="flex-wrap:wrap;gap:7px">'+toolBtns+'</div><div style="margin-top:12px">'+params+'</div></div>'
     +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Operation stack</h3>'+stack+'<div class="row" style="margin-top:10px"><button class="primary" onclick="splComputePieces();render()">Preview split — solve pieces</button>'+(SPL.pieces? '<button onclick="SPL.pieces=null;render()">Clear solve</button>':'')+'</div>'
     +'<div class="field" style="margin-top:10px"><label>Exploded gap in preview (mm)</label><input type="range" min="0" max="40" value="'+SPL.gap+'" oninput="SPL.gap=Number(this.value);render()"></div></div>'
@@ -2616,9 +2735,13 @@ RENDER.split=function(app){
     +'<h3 style="margin-top:14px">Resulting pieces</h3>'+pieceList+'</div></div>';
     insp=inspSection('Cut validity','<p class="small mut">'+(SPL.pieces? SPL.pieces.filter(function(pc){ return !pc.inlay; }).map(function(pc){ return pc.name+': '+(pc.closed? 'closed solid' : 'OPEN — '+pc.openEdges+' open boundary edges'); }).join('<br>') : 'Solve the split to validate the pieces. A cut that cannot produce closed pieces fails here with the reason, never silently.')+'</p>')
       +inspSection('Non-destructive','<p class="small mut">Cuts are operations, not edits: reorder by deleting and re-adding, suppress to test a plan, restore from a checkpoint on the Project step. The source model is never modified.</p>'); }
-  else if(step==='joints'){ var dia=SPL.conn.auto? splConnAutoDia() : SPL.conn.dia, n=splConnCount();
-    center=modeBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">Connectors in papaya on the first seam'+(SPL.joint.type!=='None'?' · '+SPL.joint.type+' motion preview at '+SPL.motion+'°':'')+'</div></div>'
-    +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Connector system</h3>'
+  else if(step==='joints'){ var dia=SPL.conn.auto? splConnAutoDia() : SPL.conn.dia, n=SPL.connOn? splConnCount() : 0;
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">'+(isoPc? 'Viewing '+isoPc.partNo+' · '+isoPc.name+' alone — “Show all pieces” restores the rest' : SPL.connOn? 'Connectors in papaya on the first seam' : 'Connectors are off — plain seams')+(SPL.joint.type!=='None'?' · '+SPL.joint.type+' motion preview at '+SPL.motion+'°':'')+(SPL.partNums? ' · part-number tags ride on each piece' : '')+'</div></div>'
+    +'<div class="card" style="margin-top:12px"><h3>Reconstruction aids — connectors &amp; part numbers</h3><div class="grid g2"><div><div class="row"><button class="small'+(SPL.connOn?' on':'')+'" onclick="SPL.connOn=true;render()">Connectors on</button><button class="small'+(!SPL.connOn?' on':'')+'" onclick="SPL.connOn=false;render()">Connectors off</button></div><p class="small mut" style="margin-top:7px">On: alignment connectors (J1–J'+splConnCount()+') are placed on the seams, drawn in papaya in the viewport, listed in the hardware BOM and carried into the guide and manifest. Off: plain butt seams, glue only.</p></div>'
+    +'<div><div class="row"><button class="small'+(SPL.partNums?' on':'')+'" onclick="SPL.partNums=true;render()">Part numbers on</button><button class="small'+(!SPL.partNums?' on':'')+'" onclick="SPL.partNums=false;render()">Part numbers off</button></div>'
+    +(SPL.partNums? '<div class="field" style="margin-top:7px"><label>Number style</label><select onchange="SPL.numStyle=this.value;render()">'+['Embossed (raised tag)','Engraved (recessed look)','Printed label'].map(function(t){ return '<option'+(SPL.numStyle===t?' selected':'')+'>'+t+'</option>'; }).join('')+'</select></div>' : '')
+    +'<p class="small mut" style="margin-top:7px">Every piece carries its number — P1, P2, P3… — as a tag on the piece in this viewport, on the printed labels sheet, in the assembly guide, and written into each exported part file\'s header, so a box of printed pieces goes back together without guesswork.</p></div></div></div>'
+    +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Connector system</h3>'+(SPL.connOn? '' : '<p class="small warn">Connectors are switched off above — the settings below apply when you switch them back on.</p>')
     +'<div class="field"><label>Connector family</label><select onchange="SPL.conn.type=this.value;render()">'+['Integrated pins','Loose tenons','Magnet sockets','Dowel pins','Dovetail keys','Tongue-and-groove','Snap-fit clips','Bayonet lock','Threaded inserts','Custom profile'].map(function(t){ return '<option'+(SPL.conn.type===t?' selected':'')+'>'+t+'</option>'; }).join('')+'</select></div>'
     +'<div class="row"><button class="small'+(SPL.conn.auto?' on':'')+'" onclick="SPL.conn.auto=true;render()">Auto-size from seam</button><button class="small'+(!SPL.conn.auto?' on':'')+'" onclick="SPL.conn.auto=false;render()">Manual size</button></div>'
     +(SPL.conn.auto? '<p class="small mut" style="margin-top:8px">Auto sizing: seam area '+fmt(splSeamArea()/100,1)+' cm² → pin Ø <b class="mono" style="color:var(--ink)">'+dia+' mm</b>, '+n+' connectors spaced along the seam. Sizing is a starting point from local geometry, not a strength claim.</p>'
@@ -2636,7 +2759,7 @@ RENDER.split=function(app){
     insp=inspSection('Placement rules','<p class="small mut">Automatic placement respects minimum edge distance (≥ pin Ø), thin-wall avoidance at the seam and equal spacing along the seam\'s long axis. Collisions and impossible insertion paths surface at preflight, not after printing.</p>')
       +inspSection('Hardware preview', kv(splBOM().map(function(b){ return [b[0], b[1]]; }))); }
   else if(step==='colour'){ var zones=['Plate top','Boss','Dome','Plate sides','Base'];
-    center=modeBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">Painted zones — assignments are stored per zone, so they survive every cut</div></div>'
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">'+(isoPc? 'Viewing '+isoPc.partNo+' · '+isoPc.name+' alone' : 'Painted zones — assignments are stored per zone, so they survive every cut · click a piece to inspect it alone')+'</div></div>'
     +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Filament palette</h3><div class="row" style="flex-wrap:wrap;gap:7px">'+SPL_PALETTE.map(function(c){ return '<button class="small" style="'+(SPL.brushCol===c[0]?'border-color:var(--pap);':'')+'" onclick="SPL.brushCol=\''+c[0]+'\';render()"><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+c[1]+';vertical-align:-1px;margin-right:5px"></span>'+c[0]+'</button>'; }).join('')+'</div>'
     +'<h3 style="margin-top:14px">Zones — bucket fill</h3><table><thead><tr><th>Zone</th><th>Assigned</th><th></th></tr></thead><tbody>'+zones.map(function(z){ return '<tr><td>'+z+'</td><td><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:'+(SPL_PALETTE.filter(function(c){ return c[0]===(SPL.paint[z]||'Silver'); })[0]||[])[1]+';vertical-align:-1px;margin-right:5px"></span>'+(SPL.paint[z]||'Silver (original)')+'</td><td><button class="small" onclick="SPL.paint[\''+z+'\']=SPL.brushCol;render()">Fill with '+SPL.brushCol+'</button>'+(SPL.paint[z]? ' <button class="small" onclick="delete SPL.paint[\''+z+'\'];render()">Clear</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>'
     +'<p class="small mut" style="margin-top:8px">Viewport colour here is the actual exported assignment: the painted 3MF writes these colours as base materials with per-triangle property indices, readable by Bambu Studio / OrcaSlicer. STL export drops colour — the Export step says so before you choose it.</p>'
@@ -2649,7 +2772,7 @@ RENDER.split=function(app){
     var pfRows=SPL.preflight? SPL.preflight.rows.map(function(r){ var cls=r.state==='Pass'?'ok':r.state==='Warning'?'warn':r.state==='Fail'?'bad':'mut';
         return '<tr><td>'+r.name+'</td><td><span class="'+cls+'">● '+(stale?'Stale':r.state)+'</span></td><td class="small">'+r.measured+'</td><td class="small">'+r.threshold+'</td><td class="small">'+r.action+'</td></tr>'; }).join('')
       : '<tr><td colspan="5" class="small mut">Not run yet — a project is never marked validated while required checks have not run.</td></tr>';
-    center=modeBar+'<div class="vp" data-vp="split" style="height:300px"><div class="vphint">'+(SPL.showOverhang? 'Overhang map — red faces point down beyond 45° in the current orientation' : 'Prepared pieces')+'</div></div>'
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:300px"><div class="vphint">'+(isoPc? 'Viewing '+isoPc.partNo+' · '+isoPc.name+' alone' : SPL.showOverhang? 'Overhang map — red faces point down beyond 45° in the current orientation' : 'Prepared pieces — click a piece to inspect it alone')+'</div></div>'
     +'<div class="card" style="margin-top:12px"><div class="spread"><h3>Manufacturing preflight</h3><button class="primary" onclick="splPreflightRun()">Run preflight</button></div>'
     +(stale? '<p class="small warn" style="margin-top:6px">Geometry or settings changed since this run ('+SPL.preflight.at+') — results are stale and shown greyed by state name until re-run.</p>' : SPL.preflight? '<p class="tiny mut" style="margin-top:6px">Run at '+SPL.preflight.at+' against the current geometry revision.</p>':'')
     +'<table style="margin-top:8px"><thead><tr><th>Check</th><th>State</th><th>Measured</th><th>Threshold</th><th>Corrective action</th></tr></thead><tbody>'+pfRows+'</tbody></table>'
@@ -2665,18 +2788,18 @@ RENDER.split=function(app){
     +(SPL.pack? '<dl class="kv" style="margin-top:8px"><dt>Plates needed</dt><dd>'+SPL.pack.plates.length+' × '+prof.name+' ('+fmt(SPL.pack.U,0)+' × '+fmt(SPL.pack.V,0)+' mm usable)</dd><dt>Utilisation</dt><dd>'+fmt(SPL.pack.util,0)+'%</dd></dl><table style="margin-top:6px"><thead><tr><th>Piece</th><th>Plate</th><th>Position (mm)</th></tr></thead><tbody>'+SPL.pack.items.map(function(it){ return '<tr><td>'+it.name+'</td><td>'+it.plate+'</td><td class="mono">'+(it.at||'—')+'</td></tr>'; }).join('')+'</tbody></table>' : '<p class="small mut" style="margin-top:8px">Packing is a shelf layout on the usable bed with 4 mm part spacing — solve pieces first, then pack.</p>')+'</div></div>';
     insp=inspSection('Before/after','<p class="small mut">'+(est? 'Solid '+fmt(est.solid/1000,1)+' cm³ → prepared '+fmt(est.eff/1000,1)+' cm³ · '+(SPL.pieces? SPL.pieces.length+' pieces' : 'unsolved')+' · fit '+(SPL.pieces && SPL.pieces.every(function(pc){ return pc.inlay || pc.fits || pc.fitsRot; })? 'achieved' : 'not yet achieved')+' on the '+prof.name+'.' : '—')+'</p>'); }
   else if(step==='assembly'){ var seq=splSequence();
-    center=modeBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">Exploded view — separation '+SPL.explode+' mm along each piece\'s offset direction</div></div>'
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">'+(isoPc? 'Viewing '+isoPc.partNo+' · '+isoPc.name+' alone — click “Show all pieces” to restore the exploded view' : 'Exploded view — separation '+SPL.explode+' mm · click any piece to inspect it alone')+'</div></div>'
     +'<div class="field" style="margin-top:10px;max-width:420px"><label>Explode distance (mm)</label><input type="range" min="0" max="80" value="'+SPL.explode+'" oninput="SPL.explode=Number(this.value);render()"></div>'
     +'<div class="grid g2" style="margin-top:6px"><div class="card"><h3>Animated assembly sequence</h3><div class="row"><button class="primary" onclick="splAsmPlay()">'+(SPL.asmTimer?'Pause':'Play sequence')+'</button><span class="small mut">Step '+Math.min(SPL.asmStep+1, seq.length)+' of '+seq.length+'</span></div>'
     +'<ol class="small" style="line-height:1.9;margin:8px 0">'+seq.map(function(s,i){ return '<li style="'+(i===SPL.asmStep?'color:var(--pap);font-weight:600':'')+'">'+s+'</li>'; }).join('')+'</ol>'
     +'<h3 style="margin-top:12px">Verification mode</h3>'+(SPL.pieces? SPL.pieces.map(function(pc){ var done=!!SPL.verified[pc.name];
-        return '<div class="row" style="justify-content:space-between;margin:3px 0"><span class="small">'+(done?'✓ ':'')+pc.name+' fitted & verified</span><button class="small" onclick="SPL.verified[\''+pc.name+'\']=!SPL.verified[\''+pc.name+'\'];render()">'+(done?'Verified ✓':'Mark fitted')+'</button></div>'; }).join('') : '<p class="small mut">Solve the split to verify pieces.</p>')+'</div>'
-    +'<div class="card"><h3>Numbered joints & hardware BOM</h3><p class="small mut">Joint numbers J1–J'+splConnCount()+' ('+SPL.conn.type+') are printed on both mating faces and match the guide.</p><table style="margin-top:8px"><thead><tr><th>Item</th><th>Qty</th></tr></thead><tbody>'+splBOM().map(function(b){ return '<tr><td>'+b[0]+'</td><td class="mono">'+b[1]+'</td></tr>'; }).join('')+'</tbody></table>'
+        return '<div class="row" style="justify-content:space-between;margin:3px 0"><span class="small">'+(done?'✓ ':'')+(pc.partNo? '<span class="partno">'+pc.partNo+'</span> ':'')+pc.name+' fitted & verified</span><span><button class="small" onclick="splIsolate('+SPL.pieces.indexOf(pc)+')">Inspect alone</button> <button class="small" onclick="SPL.verified[\''+pc.name+'\']=!SPL.verified[\''+pc.name+'\'];render()">'+(done?'Verified ✓':'Mark fitted')+'</button></span></div>'; }).join('') : '<p class="small mut">Solve the split to verify pieces.</p>')+'</div>'
+    +'<div class="card"><h3>Numbered joints & hardware BOM</h3><p class="small mut">'+(SPL.connOn? 'Joint numbers J1–J'+splConnCount()+' ('+SPL.conn.type+') match on both mating faces and in the guide. Part numbers P1… identify every piece.' : 'Connectors are off — plain butt seams. Part numbers P1… still identify every piece in the guide and labels.')+'</p><table style="margin-top:8px"><thead><tr><th>Item</th><th>Qty</th></tr></thead><tbody>'+splBOM().map(function(b){ return '<tr><td>'+b[0]+'</td><td class="mono">'+b[1]+'</td></tr>'; }).join('')+'</tbody></table>'
     +'<div class="row" style="margin-top:10px"><button onclick="download(\'pfsplit-assembly-guide.html\', splGuideHTML(), \'text/html\')">Download assembly guide (HTML)</button><button onclick="download(\'pfsplit-labels.html\', splLabelsHTML(), \'text/html\')">Part labels</button></div>'
     +'<p class="tiny mut" style="margin-top:6px">The guide is a printable HTML document (print it to PDF from the browser) generated from the same solve as the parts — part dimensions in it are measured from the exported geometry.</p></div></div>';
     insp=inspSection('Assembly order logic','<p class="small mut">Order follows joint access and insertion direction: base piece first, then pieces in solve order, articulation freed before final closure, inlay last. Drag-free in this build — the sequence is computed, and verification ticks are recorded against it.</p>'); }
   else if(step==='export'){
-    center=modeBar+'<div class="card"><h3>Parts — per-part export</h3>'+(SPL.pieces? '<table><thead><tr><th>Part</th><th>Dimensions</th><th>Volume</th><th>Material</th><th></th></tr></thead><tbody>'+SPL.pieces.map(function(pc,i){ return '<tr><td><b>'+pc.name+'</b></td><td class="mono">'+(pc.inlay?'insert':pc.dims.map(function(d){ return fmt(d,1); }).join(' × '))+'</td><td class="mono">'+(pc.inlay?'—':fmt(pc.vol/1000,1)+' cm³')+'</td><td>'+(SPL.pieceMat[pc.name]? matById(SPL.pieceMat[pc.name]).name : matById(proj().material).name)+'</td><td>'+(pc.inlay?'':'<button class="small" onclick="splPieceSTL('+i+')">STL</button>')+'</td></tr>'; }).join('')+'</tbody></table><p class="tiny mut" style="margin-top:6px">Per-part STLs are written from the solved, capped piece geometry — the same triangles you see in the viewport.</p>'
+    center=modeBar+isoBar+'<div class="card"><h3>Parts — per-part export</h3>'+(SPL.pieces? '<table><thead><tr><th>Part №</th><th>Part</th><th>Dimensions</th><th>Volume</th><th>Material</th><th></th></tr></thead><tbody>'+SPL.pieces.map(function(pc,i){ return '<tr'+(SPL.isolated===i?' class="spliso"':'')+'><td>'+(pc.partNo? '<span class="partno">'+pc.partNo+'</span>':'')+'</td><td><b>'+pc.name+'</b></td><td class="mono">'+(pc.inlay?'insert':pc.dims.map(function(d){ return fmt(d,1); }).join(' × '))+'</td><td class="mono">'+(pc.inlay?'—':fmt(pc.vol/1000,1)+' cm³')+'</td><td>'+(SPL.pieceMat[pc.name]? matById(SPL.pieceMat[pc.name]).name : matById(proj().material).name)+'</td><td>'+(pc.inlay?'':'<button class="small" onclick="splIsolate('+i+')">Inspect</button> <button class="small" onclick="splPieceSTL('+i+')">STL</button>')+'</td></tr>'; }).join('')+'</tbody></table><p class="tiny mut" style="margin-top:6px">Per-part STLs are written from the solved, capped piece geometry — the same triangles you see in the viewport — with the part number written into each file header and into the file name.</p>'
       : '<p class="small mut">Solve the split first (Split step → Preview split) — exports are generated from the solved pieces.</p>')+'</div>'
     +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Packages & formats</h3><div class="row" style="flex-wrap:wrap;gap:7px"><button class="primary" onclick="splExportPack()">Production pack (ZIP)</button><button onclick="splitExport()">Assembly manifest (JSON)</button><button onclick="splPainted3MF()">Painted 3MF</button><button onclick="download(\'pfsplit-assembly-guide.html\', splGuideHTML(), \'text/html\')">Assembly guide (HTML)</button></div>'
     +'<dl class="kv" style="margin-top:10px"><dt>STL per part</dt><dd>Geometry only — no colour, no units channel (mm by suite convention)</dd><dt>Painted 3MF</dt><dd>Colour assignments + mm units preserved</dd><dt>Production pack</dt><dd>Part STLs + manifest + guide + preflight report + project file, one ZIP</dd><dt>STEP</dt><dd>Not offered for mesh splits — a mesh-to-STEP wrap would not be editable CAD intent (brief §14); use PF3DDesign / PF3DReverse for CAD</dd></dl></div>'
@@ -2703,7 +2826,7 @@ function splMacro(kind){ if(kind==='strong'){ SPL.conn.type='Dovetail keys'; SPL
   else if(kind==='resin'){ SPL.conn.type='Magnet sockets'; SPL.conn.clear=0.1; SPL.conn.fit='Resin fine'; SPL.joint.clear=0.3; }
   else { SPL.conn.type='Integrated pins'; SPL.conn.auto=true; SPL.seam='Flat'; SPL.hollow.on=true; SPL.hollow.density=12; }
   SPL.pieces=null; logEvent('TaskStatusChanged','Split: macro applied — '+kind+' pack (connector, seam, clearance and hollowing presets set together)'); toast('Macro applied: '+kind+' pack.'); render(); }
-function splLabelsHTML(){ var items=(SPL.pieces||[]).map(function(pc){ return '<div class="lbl"><div class="nm">'+pc.name+'</div><div>'+(pc.inlay?'Inlay insert':pc.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm · '+fmt(pc.vol/1000,1)+' cm³')+'</div><div>Project '+proj().code+' · J1–J'+splConnCount()+' · '+splPrinter().name+'</div></div>'; }).join('');
+function splLabelsHTML(){ var items=(SPL.pieces||[]).map(function(pc){ return '<div class="lbl"><div class="nm">'+(pc.partNo? pc.partNo+' — ':'')+pc.name+'</div><div>'+(pc.inlay?'Inlay insert':pc.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm · '+fmt(pc.vol/1000,1)+' cm³')+'</div><div>Project '+proj().code+(SPL.connOn? ' · J1–J'+splConnCount() : ' · no connectors')+' · '+splPrinter().name+'</div></div>'; }).join('');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>PFSplit part labels</title><style>body{font-family:system-ui,sans-serif;margin:24px}.lbl{border:2px solid #16181c;border-radius:8px;padding:12px 14px;margin:0 10px 10px 0;display:inline-block;min-width:210px}.nm{font-size:19px;font-weight:700}</style></head><body><h1>Part labels — '+esc(proj().name)+'</h1>'+(items||'<p>Solve the split first.</p>')+'</body></html>'; }
 function splSendVault(){ S.vault.unshift({name:proj().name+' — PFSplit production pack', type:'PFSplit output', rev:'A', st:'In review', by:'Paul', when:'just now', sum:'c41d…9a02'});
   logEvent('AssetRevisionCreated','Split: production pack filed in PFVault with revision history'); toast('Production pack registered in PFVault.'); }
