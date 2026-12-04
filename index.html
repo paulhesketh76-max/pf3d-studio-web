@@ -6038,15 +6038,18 @@ function mobileQLHeadHTML(open, inBar){
   return '<div class="m-ql-head"><button type="button" class="m-ql-toggle" aria-expanded="'+(open?'true':'false')+'" onclick="mobileToggleQL(this)"><span>Quick launch</span>'+hint+'<span class="m-ql-chev" aria-hidden="true">'+(open?'▾':'▸')+'</span></button><button type="button" class="m-ql-reorder'+(mQLEdit?' on':'')+'" aria-pressed="'+(mQLEdit?'true':'false')+'" onclick="mQLReorderToggle()">'+(mQLEdit?'Done':'Reorder')+'</button></div>';
 }
 function mobileTilesHTML(){
-  var apps=customerApps().slice();
+  /* Tiles temporarily hidden from the mobile Quick Launch grid only.
+     Empty this list to bring them back — the apps themselves are untouched. */
+  var MOBILE_HIDDEN_TILES=['project','manufacture','platform'];
+  var apps=customerApps().slice().filter(function(a){ return MOBILE_HIDDEN_TILES.indexOf(a.id)<0; });
   if(typeof QUICK_IDS!=='undefined') apps.sort(function(x,y){ var ix=QUICK_IDS.indexOf(x.id), iy=QUICK_IDS.indexOf(y.id); return (ix<0?99:ix)-(iy<0?99:iy); });
   return apps.map(function(a,idx){
-    var inner=tileOrIcon(a,'timg')+'<span>'+esc(a.name)+'</span>';
+    var inner=tileOrIcon(a,'timg');
     if(mQLEdit){
       var atTop=idx===0, atEnd=idx===apps.length-1;
       return '<div class="m-tile m-etile" data-app="'+a.id+'">'+inner+'<div class="m-ectl"><button type="button" data-mv="top" aria-label="Move '+esc(a.name)+' to the top"'+(atTop?' disabled':'')+'>Top</button><button type="button" data-mv="-1" aria-label="Move '+esc(a.name)+' up"'+(atTop?' disabled':'')+'>↑</button><button type="button" data-mv="1" aria-label="Move '+esc(a.name)+' down"'+(atEnd?' disabled':'')+'>↓</button></div></div>';
     }
-    return '<button class="m-tile" data-app="'+a.id+'" onclick="openApp(\''+a.id+'\')">'+inner+'</button>';
+    return '<button class="m-tile" data-app="'+a.id+'" aria-label="Open '+esc(a.name)+'" onclick="openApp(\''+a.id+'\')">'+inner+'</button>';
   }).join('');
 }
 function mobileToggleQL(btn){
@@ -6194,7 +6197,7 @@ body.is-mobile .ws-head h1{font-size:15px}
 body.is-mobile .bottom{font-size:11.5px}
 /* quick-launch tile grid on the mobile home */
 body.is-mobile .m-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}
-body.is-mobile .m-tile{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:5px;min-height:92px;padding:8px 4px 7px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+body.is-mobile .m-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:68px;padding:8px 4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
 body.is-mobile .m-tile img{width:52px;height:52px;object-fit:contain;border-radius:9px;display:block;pointer-events:none}
 body.is-mobile .m-tile .ic{color:var(--pap);display:flex;pointer-events:none}
 body.is-mobile .m-tile .ic svg{width:30px;height:30px}
