@@ -765,7 +765,7 @@ function ownerGate(){ document.getElementById('acctMenu').style.display='none';
     : (u && !FB.isOwner)
     ? '<div class="row"><button class="primary" onclick="ownerOut()" style="flex:1">Sign out of '+esc(u.email)+'</button></div>'
     : '<button type="button" class="gbtn" onclick="fbGoogleSignIn()"><svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#FFC107" d="M43.6 20.1H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 13 4 4 13 4 24s9 20 20 20 20-9 20-20c0-1.3-.1-2.6-.4-3.9z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 8 3l5.7-5.7C34.3 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z"/><path fill="#1976D2" d="M43.6 20.1H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C36.9 39.2 44 34 44 24c0-1.3-.1-2.6-.4-3.9z"/></svg><span>Sign in with Google</span></button>';
-  modal('<h2>PF3DControl — owner sign-in</h2><p class="small mut">PF3DControl is Paul\'s private admin console (accounts, licences, tokens, seats, security, audit). It is not part of the customer suite and never appears in the Apps launcher or Quick Select. Customer account self-service lives in <b>My account</b>, inside PF3DStudio.</p>'+statusHtml+actionHtml+'<p class="tiny mut" style="margin-top:12px">Only the owner account — <span class="mono">paulhesketh76@gmail.com</span> — unlocks the console. Any other Google account can sign in, but Control stays locked for it. On a phone, sign-in goes through Google and returns here (a redirect — pop-ups get blocked on mobile); on desktop it opens a Google pop-up and falls back to the redirect if the pop-up is blocked.</p><p class="tiny mut">This sign-in is real, and it is only the front door: PF3DControl\'s licence, token and seat records are still a local model in this browser — the server-side entitlement authority, MFA, signed offline licences and atomic token accounting from the production brief are not built yet.</p><div id="ogErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button></div>'); }
+  modal('<h2>PF3DControl — owner sign-in</h2><p class="small mut">PF3DControl is Paul\'s private admin console (accounts, licences, tokens, seats, security, audit). It is not part of the customer suite and never appears in the Apps launcher or Quick Select. Customer account self-service lives in <b>My account</b>, inside PF3DStudio.</p>'+statusHtml+actionHtml+'<p class="tiny mut" style="margin-top:12px">Only the owner account — <span class="mono">paulhesketh76@gmail.com</span> — unlocks the console. Any other Google account can sign in, but Control stays locked for it. Sign-in opens Google in a pop-up window on phone and desktop alike, and the result comes straight back to this page; only if the pop-up is blocked does it fall back to a full-page Google redirect and return.</p><p class="tiny mut">This sign-in is real, and it is only the front door: PF3DControl\'s licence, token and seat records are still a local model in this browser — the server-side entitlement authority, MFA, signed offline licences and atomic token accounting from the production brief are not built yet.</p><div id="ogErr" class="small bad"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button></div>'); }
 function ownerOut(){ var who=(typeof FB!=='undefined' && FB.user)?FB.user.email:'paulhesketh76@gmail.com'; var wasOwner=S.owner; S.owner=false; S.role='customer'; S.audit.unshift({t:nowT(), who:who, what:wasOwner?'Owner signed out (Google) — console locked':'Signed out (Google)'}); if(typeof ctlAudit==='function') ctlAudit('Sign-in', wasOwner?'Owner signed out (Google) — console locked':'Signed out (Google)', who); if(typeof FB!=='undefined'){ FB.user=null; FB.isOwner=false; if(FB.auth){ try{ FB.auth.signOut().catch(function(){}); }catch(e){} } } buildAccount(); if(S.route==='control') openApp('studio'); else render(); toast(wasOwner?'Signed out. PF3DControl is locked.':'Signed out.'); }
 function openAccount(){ document.getElementById('acctMenu').style.display='none'; openApp('studio'); S.step.studio='account'; render(); }
 
@@ -5421,9 +5421,20 @@ if(mIsMobile()) render();
    Project: pf3d-studio (config below is the public web-app config — the
    apiKey identifies the project to Google; it is not a secret).
    authDomain is the Firebase default, pf3d-studio.firebaseapp.com.
-   - Sign-in: Firebase Authentication with the Google provider. Desktop
-     uses a pop-up and falls back to a full-page redirect if the pop-up is
-     blocked; mobile always uses the redirect (pop-ups get blocked there).
+   - Sign-in: Firebase Authentication with the Google provider. Pop-up
+     first on phone and desktop alike — the pop-up hands the credential
+     straight back to this page; a full-page redirect is only the fallback
+     when the pop-up is blocked or unsupported. The redirect path proved
+     unreliable on phones: Chrome partitions/blocks the storage the
+     firebaseapp.com sign-in handler uses to hand the result back to
+     pf3dstudio.com, so a completed Google sign-in could return here with
+     no user at all (Paul, 4 Dec 2026 — picked the account, carried on,
+     came back not signed in). The return check in fbInit therefore waits
+     for BOTH getRedirectResult and the first auth-state callback, plus a
+     grace window for session restore, before it will call a return empty
+     — the old check read currentUser the instant getRedirectResult
+     resolved and declared failure even while the session was still
+     being restored.
    - PF3DControl unlocks ONLY for the owner account
      (paulhesketh76@gmail.com). Any other signed-in Google account stays
      locked out, with a plain explanation in the gate, the account menu
@@ -5441,7 +5452,7 @@ if(mIsMobile()) render();
      is still not built; the console's own wording keeps saying so. */
 var FB_CFG={apiKey:'AIzaSyC3eDzGwdUabvJggVybjv0i_tjW9C0i7G8',authDomain:'pf3d-studio.firebaseapp.com',projectId:'pf3d-studio',storageBucket:'pf3d-studio.firebasestorage.app',messagingSenderId:'960915918538',appId:'1:960915918538:web:4c3faffb4673c06d086e33'};
 var FB_OWNER_EMAIL='paulhesketh76@gmail.com';
-var FB={auth:null,db:null,user:null,isOwner:false,lastError:null,returnPending:false,profileSource:'local',profileMsg:''};
+var FB={auth:null,db:null,user:null,isOwner:false,lastError:null,returnPending:false,returnAwait:false,profileSource:'local',profileMsg:''};
 /* Redirect round-trip marker: set just before signInWithRedirect leaves the
    page, read (and cleared) on the next load. Without it, a return that
    brings back no user — backed out of the Google screen, interrupted,
@@ -5455,6 +5466,7 @@ function fbErrText(err){ var code=(err&&err.code)||'', msg=(err&&err.message)||'
   if(code==='auth/operation-not-supported-in-this-environment') return 'This browser context does not support Google sign-in (embedded previews and blocked third-party storage can cause this). Try the live site in a normal browser tab.';
   if(code==='auth/network-request-failed') return 'A network problem interrupted Google sign-in. Check the connection and try again.';
   if(code==='auth/internal-error') return 'Google sign-in hit an internal error. Try again in a moment.';
+  if(code==='auth/web-storage-unsupported') return 'This browser is blocking the storage Google sign-in needs (private browsing, an in-app browser, or blocked cookies can cause this). Allow cookies for this site, or open pf3dstudio.com in Chrome itself and sign in there.';
   return msg; }
 function fbGoogleSignIn(){
   if(!FB.auth){ toast('Google sign-in is not available in this browser session — PF3DControl stays locked.'); return; }
@@ -5462,14 +5474,32 @@ function fbGoogleSignIn(){
   var provider=new firebase.auth.GoogleAuthProvider();
   provider.setCustomParameters({prompt:'select_account'});
   closeModal();
-  if(fbIsMobileCtx()){ fbMarkReturn(); FB.auth.signInWithRedirect(provider).catch(function(err){ FB.lastError=fbErrText(err); ownerGate(); }); return; }
-  FB.auth.signInWithPopup(provider).catch(function(err){
-    var code=(err&&err.code)||'';
-    if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'){
-      fbMarkReturn(); FB.auth.signInWithRedirect(provider).catch(function(e2){ FB.lastError=fbErrText(e2); ownerGate(); });
-    } else if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){ /* user backed out — nothing to report */ }
-    else { FB.lastError=fbErrText(err); ownerGate(); }
-  });
+  /* Pop-up FIRST on every device, phone included. The old flow forced the
+     full-page redirect on mobile, and that is the path that loses the
+     sign-in: Google sends the browser to the handler on
+     pf3d-studio.firebaseapp.com, which hands the credential back through
+     browser storage — storage Chrome on Android now partitions/blocks
+     between the two domains, so the return arrived with no user even
+     though the account pick had completed. A pop-up hands the credential
+     directly to this page (postMessage from the handler window), with no
+     cross-domain storage handoff to lose. Persistence is pinned to LOCAL
+     first so the resulting session is written to this device's store
+     before the Google window opens. The redirect remains only as the
+     fallback for a blocked/unsupported pop-up. */
+  function fbStartPopup(){
+    FB.auth.signInWithPopup(provider).catch(function(err){
+      var code=(err&&err.code)||'';
+      if(code==='auth/popup-blocked'||code==='auth/operation-not-supported-in-this-environment'||code==='auth/internal-error'){
+        fbMarkReturn(); FB.auth.signInWithRedirect(provider).catch(function(e2){ FB.lastError=fbErrText(e2); ownerGate(); });
+      } else if(code==='auth/popup-closed-by-user'||code==='auth/cancelled-popup-request'){ /* user closed the Google window — nothing to report */ }
+      else { FB.lastError=fbErrText(err); ownerGate(); }
+    });
+  }
+  try{
+    var pers=null;
+    try{ pers=FB.auth.setPersistence(firebase.auth.Auth.Persistence.LOCAL); }catch(e0){ pers=null; }
+    if(pers && pers.then) pers.then(fbStartPopup).catch(fbStartPopup); else fbStartPopup();
+  }catch(e){ fbStartPopup(); }
 }
 /* Applies a Firebase auth state to the suite: owner unlock, non-owner lock,
    audit entries, account menu, profile load. Also callable by the test
@@ -5477,7 +5507,12 @@ function fbGoogleSignIn(){
    round-trip. */
 function fbApplyUser(user){
   FB.user=user||null;
-  FB.returnPending=false;
+  /* While a redirect return is still being settled (fbInit), a null
+     auth-state callback is not yet proof of "not signed in" — the session
+     may still be restoring. Keep the "Finishing sign-in…" card up until
+     fbInit's settle check resolves it one way or the other. */
+  if(user){ FB.returnPending=false; FB.returnAwait=false; }
+  else if(!FB.returnAwait){ FB.returnPending=false; }
   if(user) FB.lastError=null;
   FB.isOwner=!!(user && String(user.email||'').toLowerCase()===FB_OWNER_EMAIL);
   if(user && FB.isOwner){
@@ -5578,19 +5613,34 @@ if(typeof saveDockOrder==='function'){ var _saveDockOrderFB=saveDockOrder; saveD
     if(!firebase.apps || !firebase.apps.length) firebase.initializeApp(FB_CFG);
     FB.auth=firebase.auth();
     FB.db=firebase.firestore();
-    if(hadReturn){ FB.returnPending=true; render(); }
-    FB.auth.getRedirectResult().then(function(res){
-      FB.returnPending=false;
-      if(res && res.user){ FB.lastError=null; }
-      else if(hadReturn && !FB.auth.currentUser){
-        FB.lastError='You came back from Google without signing in — the sign-in did not finish (you may have backed out of the Google screen, or it was interrupted), so you are not signed in. Tap Sign in to try again.';
+    /* Settling a redirect return takes BOTH channels: getRedirectResult
+       AND the first onAuthStateChanged callback — plus a grace window,
+       because on a phone the session restore from IndexedDB can land
+       after both have reported "nothing". The previous check read
+       FB.auth.currentUser the moment getRedirectResult resolved and
+       branded the return a failure on the spot. */
+    var fbAuthSettled=false, fbRedirectSettled=!hadReturn, fbFailTimer=null;
+    function fbMaybeFailReturn(){
+      if(!hadReturn || FB.user || !FB.returnAwait) return;
+      if(!fbAuthSettled || !fbRedirectSettled || fbFailTimer) return;
+      fbFailTimer=setTimeout(function(){
+        fbFailTimer=null;
+        if(FB.user || (FB.auth && FB.auth.currentUser)) return;
+        FB.returnAwait=false; FB.returnPending=false;
+        FB.lastError='You picked your Google account and carried on, but the sign-in never reached this page, so you are not signed in. The full-page redirect sign-in hands the result back through browser storage on pf3d-studio.firebaseapp.com, and your browser blocked that handoff. Sign-in now opens Google in a pop-up window instead, which passes the result straight to this page — tap Sign in to try that way. If it still fails, open pf3dstudio.com in Chrome itself (not inside another app) and allow cookies for this site.';
         render();
-      }
+      }, 2500);
+    }
+    if(hadReturn){ FB.returnPending=true; FB.returnAwait=true; render(); }
+    FB.auth.getRedirectResult().then(function(res){
+      if(res && res.user){ FB.lastError=null; }
+      fbRedirectSettled=true; fbMaybeFailReturn();
     }).catch(function(err){
-      FB.returnPending=false;
-      if(err){ FB.lastError=fbErrText(err); toast('Google sign-in did not complete: '+FB.lastError); render(); }
+      fbRedirectSettled=true;
+      if(err){ FB.returnAwait=false; FB.returnPending=false; FB.lastError=fbErrText(err); toast('Google sign-in did not complete: '+FB.lastError); render(); }
+      else fbMaybeFailReturn();
     });
-    FB.auth.onAuthStateChanged(function(user){ fbApplyUser(user||null); });
+    FB.auth.onAuthStateChanged(function(user){ fbAuthSettled=true; fbApplyUser(user||null); fbMaybeFailReturn(); });
   }catch(e){ FB.auth=null; FB.db=null; }
 })();
 </script>
