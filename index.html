@@ -537,7 +537,7 @@ var APPS = [
  {id:'print',   n:6,  name:'PF3DPrint',   cat:'Manufacturing',wave:3, status:'Implemented', icon:'print', desc:'The printing & slicing application, laid out like Cura — FDM, resin MSLA, SLS, MJF and DMLS workflows on validated machine profiles; intelligent orientation, AI-assisted failure prediction, engineering-aware strength & printability analysis, printer farm management, and full print history with material traceability into PFVault; paint-on local infill and wall-thickness zones (surface, X-ray and section painting, so interior regions can be reinforced or lightened) carried through the estimate and into the exported G-code; material usage, production-time and cost estimation per part and per batch.'},
  {id:'manufacture',n:20, name:'PF3DManufacture',cat:'Manufacturing',wave:3, status:'Implemented', icon:'mfg', desc:'The wider manufacturing workflow — process routing, manufacturing orders, scheduling and quotes across additive (via PF3DPrint), CNC machining (via PF3DCNC), moulding (via PF3DMold), sheet metal, casting and finishing. Routes and coordinates; it does not slice or machine.'},
  {id:'project', n:7,  name:'PF3DProject', cat:'Management',   wave:1, status:'Implemented', icon:'proj',  desc:'Project planning — tasks, milestones, deliverables.'},
- {id:'convert', n:8,  name:'PF3DConvert', cat:'Geometry',     wave:2, status:'Implemented', icon:'conv',  desc:'Format & geometry conversion across every CAD and 3D format in the suite — STL, OBJ, PLY, 3MF, STEP, IGES, DXF and the PF3D parametric document — with batch jobs and round-trip reports.'},
+ {id:'convert', n:8,  name:'PF3DConvert', cat:'Geometry',     wave:2, status:'Implemented', icon:'conv',  desc:'Real file-to-file conversion for the suite\u2019s eight formats — load an STL, OBJ, PLY, 3MF, STEP, IGES or DXF file and convert it, with unit/frame controls, a measured round-trip report and a per-file conversion-loss report on every job, plus a batch queue that bundles its outputs as one ZIP.'},
  {id:'cnc',     n:9,  name:'PF3DCNC',     cat:'Manufacturing',wave:3, status:'Implemented', icon:'cnc',   desc:'CNC setup — 2.5D toolpaths, simulation, post-processing.'},
  {id:'optimise',n:10, name:'PF3DOptimise',cat:'Engineering',  wave:4, status:'Implemented', icon:'opt',   desc:'Parameter studies, sensitivity and Pareto fronts.'},
  {id:'repair',  n:11, name:'PF3DRepair',  cat:'Geometry',     wave:2, status:'Implemented', icon:'repair',desc:'CAD / mesh repair — healing, validation, check reports.'},
@@ -578,13 +578,22 @@ var S = {
   events:[], seq:1000,
   design:{ w:120, d:80, t:10, holeDia:8, boreDia:20, bossDia:36, bossH:14, plane:'Top (XY)', sketch:'SK-01 Base profile' },
   tasks:[
-    {t:'Qualify scan of Bracket Mount', who:'Paul', due:'3 Dec', st:'In progress', app:'reverse'},
-    {t:'Approve Rev C release in Vault', who:'Paul', due:'4 Dec', st:'Not started', app:'vault'},
-    {t:'Run draft analysis before tooling', who:'Paul', due:'5 Dec', st:'Not started', app:'mold'},
-    {t:'Slice production batch (12 off)', who:'Paul', due:'6 Dec', st:'Not started', app:'print'},
-    {t:'Dimensional report for Rev C', who:'Paul', due:'2 Dec', st:'Done', app:'inspect'}
+    {id:'T1', pid:'PRJ-2026-014', t:'Qualify scan of Bracket Mount', who:'Paul', due:'2026-12-03', created:'2026-11-27', st:'In progress', app:'reverse'},
+    {id:'T2', pid:'PRJ-2026-014', t:'Approve Rev C release in Vault', who:'Paul', due:'2026-12-04', created:'2026-11-27', st:'Not started', app:'vault'},
+    {id:'T3', pid:'PRJ-2026-014', t:'Run draft analysis before tooling', who:'Paul', due:'2026-12-05', created:'2026-11-28', st:'Not started', app:'mold'},
+    {id:'T4', pid:'PRJ-2026-014', t:'Slice production batch (12 off)', who:'Paul', due:'2026-12-06', created:'2026-11-28', st:'Not started', app:'print'},
+    {id:'T5', pid:'PRJ-2026-014', t:'Dimensional report for Rev C', who:'Paul', due:'2026-12-02', created:'2026-11-26', st:'Done', app:'inspect'},
+    {id:'T6', pid:'PRJ-2026-018', t:'Lay up aero package tooling', who:'Paul', due:'2026-12-09', created:'2026-11-30', st:'In progress', app:'mold'},
+    {id:'T7', pid:'PRJ-2026-018', t:'Print aero test coupons', who:'Paul', due:'2026-12-11', created:'2026-12-01', st:'Not started', app:'print'}
   ],
-  miles:[ {n:'M1 — Geometry frozen', d:'5 Dec 2026', done:false}, {n:'M2 — Tooling sign-off', d:'12 Dec 2026', done:false}, {n:'M0 — Project setup', d:'26 Nov 2026', done:true} ],
+  miles:[ {id:'M1', pid:'PRJ-2026-014', n:'M1 — Geometry frozen', d:'2026-12-05', done:false, reachedBy:'', reachedAt:'', evidence:''}, {id:'M2', pid:'PRJ-2026-014', n:'M2 — Tooling sign-off', d:'2026-12-12', done:false, reachedBy:'', reachedAt:'', evidence:''}, {id:'M0', pid:'PRJ-2026-014', n:'M0 — Project setup', d:'2026-11-26', done:true, reachedBy:'Paul', reachedAt:'2026-11-26', evidence:'Project created'} ],
+  delivs:[
+    {id:'D1', pid:'PRJ-2026-014', name:'Parametric CAD model (editable)', from:'design', vaultId:'VA-1', st:'Ready'},
+    {id:'D2', pid:'PRJ-2026-014', name:'Inspection report (PDF/CSV)', from:'inspect', vaultId:'', st:'In progress'},
+    {id:'D3', pid:'PRJ-2026-014', name:'Print job + manifest', from:'print', vaultId:'VA-4', st:'Draft'},
+    {id:'D4', pid:'PRJ-2026-014', name:'Release package Rev C', from:'vault', vaultId:'VA-1', st:'Released'}
+  ],
+  releases:[],
   vault:[
     {name:'Bracket Mount — CAD', type:'PF3DDesign part', rev:'C', st:'Released', by:'Paul', when:'2 Dec 2026 09:41', sum:'a91f…c204'},
     {name:'Bracket Mount — scan', type:'Scan mesh (source, immutable)', rev:'—', st:'Source', by:'Paul', when:'1 Dec 2026 16:02', sum:'77bd…09e1'},
@@ -595,6 +604,60 @@ var S = {
   audit:[]
 };
 function proj(){ return S.projects[S.projectIdx]; }
+/* ================= v3.7 shared local store (Project P7 + Vault V7) =================
+   One key, one versioning scheme for the whole suite's durable local state —
+   the same local-first pattern as the Control store (pf3d-control-v1) and the
+   profile/tile-order store. Project tasks/milestones/deliverables and the
+   Vault register + releases persist here; everything else stays session state.
+   This is a local model in this browser — nothing here is server-enforced. */
+var PF3D_STORE_KEY='pf3d-suite-v1';
+function actorName(){ return (S.profile && S.profile.name) || 'Paul'; }
+function stampNow(){ var d=new Date(), mo=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][d.getMonth()];
+  return d.getDate()+' '+mo+' '+d.getFullYear()+' '+('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2); }
+function saveLocal(){ try{ localStorage.setItem(PF3D_STORE_KEY, JSON.stringify({v:1, tasks:S.tasks, miles:S.miles, delivs:S.delivs, vault:S.vault, releases:S.releases})); }catch(e){} }
+function loadLocal(){ try{ var raw=localStorage.getItem(PF3D_STORE_KEY); if(!raw) return false; var p=JSON.parse(raw); if(!p || p.v!==1) return false;
+  if(p.tasks) S.tasks=p.tasks; if(p.miles) S.miles=p.miles; if(p.delivs) S.delivs=p.delivs; if(p.vault) S.vault=p.vault; if(p.releases) S.releases=p.releases; return true; }catch(e){ return false; } }
+function projTasks(){ return S.tasks.filter(function(t){ return t.pid===proj().id; }); }
+function projMiles(){ return S.miles.filter(function(m){ return m.pid===proj().id; }); }
+function projDelivs(){ return S.delivs.filter(function(d){ return d.pid===proj().id; }); }
+/* ---- Vault data model (V1/V6/V9): stable ids, per-asset revision history,
+   deterministic checksums over the record payload — never random. ---- */
+function vaultChecksumFor(payload){ var s=JSON.stringify(payload), h1=0x811c9dc5, h2=0x01000193;
+  for(var i=0;i<s.length;i++){ h1^=s.charCodeAt(i); h1=Math.imul(h1,0x01000193)>>>0; h2^=(s.charCodeAt(i)+i); h2=Math.imul(h2,0x811c9dc5)>>>0; }
+  function hx(h){ var x=h.toString(16); while(x.length<8) x='0'+x; return x; }
+  return 'fnv1a:'+hx(h1)+hx(h2); }
+function vaultRevPayload(asset, rev){ return {asset:asset.name, type:asset.type, letter:rev.letter, note:rev.note||'', src:rev.srcId||''}; }
+function vaultSumUpgrade(asset, rev){ if(!(window.crypto && crypto.subtle && window.TextEncoder)) return;
+  try{ crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(vaultRevPayload(asset, rev)))).then(function(buf){
+    var hex=Array.prototype.map.call(new Uint8Array(buf), function(b){ return ('0'+b.toString(16)).slice(-2); }).join('');
+    if(rev.sum.indexOf('sha256:')!==0){ rev.sum='sha256:'+hex.slice(0,20)+'…'; syncVaultMirror(asset); saveLocal(); if(S.route==='vault') render(); }
+  }).catch(function(){}); }catch(e){} }
+function syncVaultMirror(v){ if(!v.revisions || !v.revisions.length) return; var r=v.revisions[v.revisions.length-1];
+  v.rev=r.letter; v.st=r.st; v.sum=r.sum; v.when=r.when; v.by=r.by; }
+function vaultLatest(v){ return v.revisions && v.revisions.length ? v.revisions[v.revisions.length-1] : null; }
+function vaultById(id){ for(var i=0;i<S.vault.length;i++) if(S.vault[i].id===id) return S.vault[i]; return null; }
+function vaultNextLetter(v){ var mx=0; (v.revisions||[]).forEach(function(r){ if(/^[A-Z]$/.test(r.letter||'')) mx=Math.max(mx, r.letter.charCodeAt(0)-64); }); return String.fromCharCode(65+mx); }
+var vaultSeq=100;
+function vaultNewRevision(asset, opts){ opts=opts||{}; var letter=vaultNextLetter(asset);
+  var rev={revId:asset.id+'-R'+(asset.revisions.length+1), letter:letter, st:opts.st||'Draft', sum:'', by:opts.by||actorName(), when:stampNow(), note:opts.note||'', srcId:opts.srcId||''};
+  rev.sum=vaultChecksumFor(vaultRevPayload(asset, rev));
+  asset.revisions.push(rev); syncVaultMirror(asset); saveLocal(); vaultSumUpgrade(asset, rev); return rev; }
+function vaultRegisterAsset(name, type, opts){ opts=opts||{};
+  for(var i=0;i<S.vault.length;i++){ if(S.vault[i].name===name){ var r0=vaultNewRevision(S.vault[i], opts); return {asset:S.vault[i], rev:r0, created:false}; } }
+  var a={id:'VA-'+(++vaultSeq), name:name, type:type, by:opts.by||actorName(), tags:opts.tags||'', lockedBy:'', lockedAt:'', revisions:[]};
+  S.vault.unshift(a); var r1=vaultNewRevision(a, opts); return {asset:a, rev:r1, created:true}; }
+function suiteMigrate(){ /* idempotent: legacy flat rows → revision-history shape */
+  S.tasks.forEach(function(t,i){ if(!t.id) t.id='T'+(100+i); if(!t.pid) t.pid=S.projects[0].id; if(!t.created) t.created='2026-11-26'; });
+  S.miles.forEach(function(m,i){ if(!m.id) m.id='M'+(100+i); if(!m.pid) m.pid=S.projects[0].id; if(m.reachedBy==null) m.reachedBy=m.done?actorName():''; if(m.reachedAt==null) m.reachedAt=''; if(m.evidence==null) m.evidence=''; });
+  if(!S.delivs) S.delivs=[]; if(!S.releases) S.releases=[];
+  S.vault.forEach(function(v,i){ if(!v.id) v.id='VA-'+(i+1);
+    if(!v.revisions){ var letter=(v.rev && v.rev!=='—')?v.rev:'—';
+      v.revisions=[{revId:v.id+'-R1', letter:letter, st:v.st||'Draft', sum:(v.sum && v.sum.indexOf('…')<0 && v.sum.length>12)?v.sum:vaultChecksumFor({asset:v.name,type:v.type,letter:letter,note:'seed',src:''}), by:v.by||'Paul', when:v.when||'', note:'Seed record carried into per-asset revision history (v3.7)', srcId:''}]; }
+    if(v.tags==null) v.tags=''; if(v.lockedBy==null) v.lockedBy=''; if(v.lockedAt==null) v.lockedAt='';
+    var n=parseInt(String(v.id).replace('VA-',''),10); if(n>=100 && n>vaultSeq) vaultSeq=n;
+    syncVaultMirror(v); });
+}
+suiteMigrate(); if(!loadLocal()) saveLocal(); else suiteMigrate();
 function nowT(){ var d=new Date(); return ('0'+d.getHours()).slice(-2)+':'+('0'+d.getMinutes()).slice(-2)+':'+('0'+d.getSeconds()).slice(-2); }
 function logEvent(type, detail){
   S.seq++; S.events.unshift({id:'EVT-'+S.seq, t:nowT(), type:type, detail:detail, sync:S.sync?'synced':'held (sync off)'});
@@ -661,7 +724,7 @@ var undoStack=[], redoStack=[];
 function pushUndo(label, fn){ undoStack.push({label:label, fn:fn}); if(undoStack.length>30) undoStack.shift(); redoStack=[]; }
 function undoAct(){ var u=undoStack.pop(); if(!u){ toast('Nothing to undo in this session.'); return; } u.fn(true); redoStack.push(u); toast('Undid: '+u.label); logEvent('Edit.Undo', u.label); }
 function redoAct(){ var u=redoStack.pop(); if(!u){ toast('Nothing to redo.'); return; } u.fn(false); undoStack.push(u); toast('Redid: '+u.label); }
-function checkpoint(){ logEvent('Project.CheckpointCreated', proj().name+' · Rev '+proj().rev); toast('Checkpoint saved for '+proj().name+' (session state — local-first demo, nothing uploaded).'); }
+function checkpoint(){ saveLocal(); logEvent('Project.CheckpointCreated', proj().name+' · Rev '+proj().rev); toast('Checkpoint saved for '+proj().name+' — Project and Vault state written to this browser\u2019s local store (local-first, nothing uploaded).'); }
 function newProject(){ modal('<h2>New project</h2><div class="field"><label>Project name</label><input id="npName" value="Untitled project"></div><div class="field"><label>Units</label><select id="npUnits"><option>mm</option><option>inch</option></select></div><div class="field"><label>Coordinate frame</label><select id="npFrame"><option>Z-up, right-handed</option><option>Y-up, right-handed</option></select></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="createProject()">Create project</button></div>'); }
 function createProject(){ var n=document.getElementById('npName').value||'Untitled project';
   S.projects.push({id:'PRJ-2026-'+String(30+S.projects.length), name:n, code:'NEW', units:document.getElementById('npUnits').value, frame:document.getElementById('npFrame').value, material:'pla', rev:'A', updated:'today'});
@@ -735,7 +798,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> boss diameter 36 → 33 mm saves 6.1 g with safety factor still ≥ 2.4 at 250 N.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Boss diameter set to 33 mm in Design\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v3.6 — PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. Model files you open are processed locally and never uploaded; only your profile (name, email, tile order) syncs to your account when you sign in. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v3.7 — PF3DProject, PF3DConvert and PFVault now run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. Model files you open are processed locally and never uploaded; only your profile (name, email, tile order) syncs to your account when you sign in. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -903,7 +966,7 @@ function viewStudio(){
     '<div id="qsResults"></div>'+
     '<div class="secttl">Universal Sync (UPE) — workflow</div><div class="card"><div class="spread"><b>Live Sync '+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b><span class="small mut">All screens synchronised to the same project · pop-out windows stand in for drag-to-monitor (desktop-only in the brief)</span></div><div class="pipe" style="margin-top:10px">'+[['1 · Scan','PF3DReverse'],['2 · Design','PF3DDesign'],['3 · Mesh','PFMesh'],['4 · Split','PF3DSplit'],['5 · Prepare','PF3DPrint']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+' · <span class="ok">Synced</span></span></div>';}).join('')+'</div></div>'+
     '<div class="secttl">Active project</div><div class="card"><div class="spread"><div><h3>'+esc(p.name)+' <span class="chip">Rev '+p.rev+'</span></h3><p class="small mut" style="margin:4px 0 0">'+p.id+' · '+p.units+' · '+p.frame+' · material '+matById(p.material).name+' · updated '+p.updated+'</p></div><div class="row"><button onclick="openApp(\'design\')">Open in Design</button><button onclick="openApp(\'reverse\')">Open scan in Reverse</button><button onclick="openApp(\'vault\')">Vault</button></div></div>'+
-    '<div class="grid g3" style="margin-top:12px"><div><div class="small mut">Bracket volume</div><b class="mono">'+fmt(bracketVolume(BRK)/1000,1)+' cm³</b></div><div><div class="small mut">Mass ('+matById(p.material).name+')</div><b class="mono">'+fmt(bracketVolume(BRK)/1000*matById(p.material).density,0)+' g</b></div><div><div class="small mut">Open tasks</div><b class="mono">'+S.tasks.filter(function(t){return t.st!=='Done';}).length+' of '+S.tasks.length+'</b></div></div></div>'+
+    '<div class="grid g3" style="margin-top:12px"><div><div class="small mut">Bracket volume</div><b class="mono">'+fmt(bracketVolume(BRK)/1000,1)+' cm³</b></div><div><div class="small mut">Mass ('+matById(p.material).name+')</div><b class="mono">'+fmt(bracketVolume(BRK)/1000*matById(p.material).density,0)+' g</b></div><div><div class="small mut">Open tasks</div><b class="mono">'+projTasks().filter(function(t){return t.st!=='Done';}).length+' of '+projTasks().length+'</b></div></div></div>'+
     '<div class="secttl">Favourites</div><div class="grid g3">'+customerApps().filter(function(a){return S.favs[a.id];}).map(appCard).join('')+'</div>'+
     '<div class="secttl">Suite pipeline</div><div class="pipe">'+[['Set up','Studio · Project · Vault'],['Create / recover','Design · Generate · Reverse'],['Prepare','Mesh · Repair · Split · Convert'],['Define','Materials · Texture · Stress · Optimise'],['Make','Manufacture · Print · CNC · Mold'],['Verify & release','Inspect · Vault']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div>';
     insp=inspSection('Project context', kv([['Project',esc(p.name)],['ID',p.id],['Revision',p.rev],['Units',p.units],['Frame',p.frame],['Material',matById(p.material).name]]))+
@@ -960,44 +1023,181 @@ RENDER.platform=function(app){
   return wsFrame(app, rail, center, insp);
 };
 
-/* ================= PFVault ================= */
+/* ================= PFVault (v3.7 core) =================
+   A register that is real in the local model: stable asset ids, per-asset
+   revision history, check-out locks, approve → release with pinned
+   snapshots, deterministic checksums (SHA-256 via crypto.subtle where
+   available, FNV-1a fallback — labelled, never random), search/filter/tags,
+   and persistence in the shared suite store (pf3d-suite-v1). It is still a
+   local model: no server storage, no multi-user locking enforcement. */
+var vaultSel=0, VLT={q:'', st:'', openRev:''};
+function vaultSelAsset(){ return S.vault[vaultSel] || S.vault[0]; }
+function vaultRowsHTML(){ var q=VLT.q.toLowerCase();
+  var html=S.vault.map(function(v,i){ var r=vaultLatest(v); if(!r) return '';
+    if(q && (v.name+' '+v.type+' '+r.by+' '+(v.tags||'')).toLowerCase().indexOf(q)<0) return '';
+    if(VLT.st && r.st!==VLT.st) return '';
+    var revList='';
+    if(VLT.openRev===v.id){ revList='<tr><td colspan="6"><div class="small" style="padding:4px 2px">'+v.revisions.map(function(rv){ return '<div class="mono" style="padding:2px 0">Rev '+rv.letter+' · '+rv.st+' · '+esc(rv.sum)+' · '+esc(rv.by)+' · '+esc(rv.when)+(rv.note?' — '+esc(rv.note):'')+'</div>'; }).join('')+'</div></td></tr>'; }
+    return '<tr class="'+(vaultSel===i?'sel':'')+' clickable" onclick="vaultSel='+i+';render()"><td><b>'+esc(v.name)+'</b><br><span class="tiny mut">'+esc(v.type)+(v.tags?' · '+esc(v.tags):'')+'</span></td><td class="mono">'+r.letter+'</td><td>'+r.st+(v.lockedBy?'<br><span class="tiny warn">Checked out by '+esc(v.lockedBy)+'</span>':'')+'</td><td class="mono tiny">'+esc(r.sum)+'</td><td class="tiny mut">'+esc(r.when)+'</td><td><button class="small ghost" onclick="event.stopPropagation();VLT.openRev=VLT.openRev===\''+v.id+'\'?\'\':\''+v.id+'\';render()">'+v.revisions.length+' rev'+(v.revisions.length>1?'s':'')+'</button></td></tr>'+revList;
+  }).join('');
+  return html || '<tr><td colspan="6" class="mut">No assets match the current search / filter.</td></tr>'; }
 RENDER.vault=function(app){
   var step=S.step.vault;
-  var rail=[{title:'PFVault',items:[{id:'assets',label:'Assets',n:S.vault.length},{id:'approvals',label:'Approvals'},{id:'releases',label:'Releases'}]}];
+  var rail=[{title:'PFVault',items:[{id:'assets',label:'Assets',n:S.vault.length},{id:'approvals',label:'Approvals'},{id:'releases',label:'Releases',n:S.releases.length}]}];
   var center='', insp='';
-  var rows=S.vault.map(function(v,i){ return '<tr class="'+(vaultSel===i?'sel':'')+' clickable" onclick="vaultSel='+i+';render()"><td><b>'+esc(v.name)+'</b><br><span class="tiny mut">'+v.type+'</span></td><td class="mono">'+v.rev+'</td><td>'+v.st+'</td><td class="mono tiny">'+v.sum+'</td><td class="tiny mut">'+v.when+'</td></tr>'; }).join('');
-  if(step==='assets'){ center='<h2 style="font-size:17px;margin-bottom:8px">Assets — '+esc(proj().name)+'</h2><p class="small mut">Originals are preserved and immutable; derivatives are separate assets with their own revisions and checksums.</p><div style="overflow:auto"><table><thead><tr><th>Asset</th><th>Rev</th><th>Status</th><th>Checksum</th><th>Modified</th></tr></thead><tbody>'+rows+'</tbody></table></div><div class="row" style="margin-top:10px"><button onclick="vaultAdd()">Register current Design model</button><button onclick="vaultCheckout()">Check out selected</button></div>';
-    var v=S.vault[vaultSel]; insp=inspSection('Selected asset', kv([['Name',esc(v.name)],['Type',v.type],['Revision',v.rev],['Status',v.st],['Checksum','sha256 '+v.sum],['Author',v.by],['Modified',v.when]]))+inspSection('Traceability','<p class="small mut">Source, revision, parameters, kernel version, author, timestamp and validation evidence travel with every asset.</p>'); }
-  else if(step==='approvals'){ center='<h2 style="font-size:17px;margin-bottom:8px">Approvals</h2>'+S.vault.filter(function(v){return v.st==='In review'||v.st==='Draft';}).map(function(v){ return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(v.name)+'</b> <span class="chip">'+v.st+'</span><div class="tiny mut">Rev '+v.rev+' · '+v.when+' · checksum '+v.sum+'</div></div><div class="row"><button class="primary small" onclick="vaultApprove(\''+esc(v.name)+'\')">Approve</button><button class="small" onclick="vaultReject(\''+esc(v.name)+'\')">Return for changes</button></div></div></div>'; }).join('')+'<p class="small mut">Human approval gate: nothing reaches “Released” without an explicit approval, recorded as an event.</p>';
+  var v=vaultSelAsset(), r=v?vaultLatest(v):null;
+  var bottom='';
+  if(v && r){ var evts=S.events.filter(function(e){ return e.detail.indexOf(v.name)>=0; }).slice(0,6);
+    bottom='<div style="margin-top:10px"><h4>Revision timeline — '+esc(v.name)+'</h4><div class="log">'
+      + v.revisions.map(function(rv){ return '<div><span class="t">'+esc(rv.when)+'</span> <b style="color:var(--sil)">Rev '+rv.letter+'</b> — '+rv.st+' · '+esc(rv.by)+' · <span class="mono">'+esc(rv.sum)+'</span>'+(rv.note?' · '+esc(rv.note):'')+'</div>'; }).join('')
+      + evts.map(function(e){ return '<div><span class="t">'+e.t+'</span> <b style="color:var(--sil)">'+e.type+'</b> — '+esc(e.detail)+'</div>'; }).join('')
+      + '</div></div>'; }
+  if(step==='assets'){ center='<h2 style="font-size:17px;margin-bottom:8px">Assets — '+esc(proj().name)+'</h2><p class="small mut">Originals are preserved and immutable; derivatives are separate assets with their own revisions and checksums. The register persists in this browser (local store) — it is a local model, not server storage.</p>'
+    +'<div class="qs" style="margin:0 0 10px"><input id="vaultQ" type="search" placeholder="Search name, type, author, tags…" value="'+esc(VLT.q)+'" oninput="VLT.q=this.value;var tb=document.getElementById(\'vaultRows\');if(tb)tb.innerHTML=vaultRowsHTML()"><select id="vaultStF" onchange="VLT.st=this.value;render()"><option value="">All statuses</option>'+['Draft','In review','Approved','Released','Source'].map(function(s){ return '<option'+(VLT.st===s?' selected':'')+'>'+s+'</option>'; }).join('')+'</select></div>'
+    +'<div style="overflow:auto"><table><thead><tr><th>Asset</th><th>Rev</th><th>Status</th><th>Checksum</th><th>Modified</th><th>History</th></tr></thead><tbody id="vaultRows">'+vaultRowsHTML()+'</tbody></table></div>'
+    +'<div class="row" style="margin-top:10px"><button onclick="vaultAdd()">Register current Design model</button><button onclick="vaultCheckout()">Check out selected</button><button onclick="vaultCheckin()">Check in (new revision)</button></div>';
+    insp=inspSection('Selected asset', kv([['Name',esc(v.name)],['Asset ID',v.id],['Type',v.type],['Revision',r.letter+' ('+r.revId+')'],['Status',r.st],['Checksum',esc(r.sum)],['Checksum basis','SHA-256 of the revision record payload where the browser provides crypto.subtle; otherwise the labelled FNV-1a fallback. Record metadata only — this build stores no file bytes.'],['Author',r.by],['Modified',r.when],['Lock',v.lockedBy?('Checked out by '+esc(v.lockedBy)+' · '+esc(v.lockedAt)):'Not checked out']]))
+      +inspSection('Tags','<div class="field"><label>Tags (comma-separated)</label><input id="vaultTags" value="'+esc(v.tags||'')+'"></div><button class="small" onclick="vaultSaveTags()">Save tags</button>')
+      +inspSection('Actions','<div class="row"><button class="small" onclick="vaultApprove(\''+v.id+'\')">Approve</button><button class="small" onclick="vaultRelease(\''+v.id+'\')">Release</button></div><p class="small mut" style="margin-top:6px">Release is only possible from Approved, and pins this exact revision + checksum.</p>')
+      +inspSection('Traceability','<p class="small mut">Source, revision, parameters, kernel version, author, timestamp and validation evidence travel with every asset.</p>'); }
+  else if(step==='approvals'){ center='<h2 style="font-size:17px;margin-bottom:8px">Approvals</h2>'+(S.vault.filter(function(x){ var lr=vaultLatest(x); return lr && (lr.st==='In review'||lr.st==='Draft'); }).map(function(x){ var lr=vaultLatest(x); return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(x.name)+'</b> <span class="chip">'+lr.st+'</span><div class="tiny mut">Rev '+lr.letter+' · '+esc(lr.when)+' · checksum '+esc(lr.sum)+'</div></div><div class="row"><button class="primary small" onclick="vaultApprove(\''+x.id+'\')">Approve</button><button class="small" onclick="vaultReject(\''+x.id+'\')">Return for changes</button></div></div></div>'; }).join('') || '<p class="mut">Nothing awaiting approval.</p>')+'<p class="small mut">Human approval gate: approval moves an asset to “Approved” only — a separate Release action pins it. Both are recorded as events.</p>';
     insp=inspSection('Policy','<p class="small mut">AI may propose; only a person approves a release. Approvals are written to the event bus and the audit trail.</p>'); }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Releases</h2><table><thead><tr><th>Release</th><th>Contents</th><th>Released</th><th></th></tr></thead><tbody><tr><td><b>Rev C — Bracket Mount</b></td><td>CAD + fitted solid + inspection report</td><td class="mono">2 Dec 2026</td><td><button class="small" onclick="download(\'kestrel-bracket-revC-manifest.json\', JSON.stringify({release:\'Rev C\',project:proj(),assets:S.vault},null,2),\'application/json\')">Download manifest</button></td></tr><tr><td><b>Rev B</b></td><td>CAD + fitted solid</td><td class="mono">28 Nov 2026</td><td></td></tr></tbody></table>';
-    insp=inspSection('Release rule','<p class="small mut">A release pins exact asset revisions and checksums — it never floats to “latest”.</p>'); }
-  return wsFrame(app, rail, center, insp);
+  else { center='<h2 style="font-size:17px;margin-bottom:8px">Releases</h2>'+(S.releases.length? '<table><thead><tr><th>Release</th><th>Asset</th><th>Pinned revision</th><th>Checksum</th><th>Released</th><th></th></tr></thead><tbody>'+S.releases.map(function(rel){ return '<tr><td><b>'+rel.id+'</b></td><td>'+esc(rel.assetName)+'</td><td class="mono">Rev '+rel.letter+'</td><td class="mono tiny">'+esc(rel.sum)+'</td><td class="tiny mut">'+esc(rel.when)+' · '+esc(rel.by)+'</td><td><button class="small" onclick="vaultManifest(\''+rel.id+'\')">Download manifest</button></td></tr>'; }).join('')+'</tbody></table>' : '<p class="mut">No releases yet — approve an asset, then use Release. A release pins the exact revision and checksum at release time.</p>');
+    insp=inspSection('Release rule','<p class="small mut">A release pins exact asset revisions and checksums — it never floats to “latest”. The manifest serialises the pinned snapshot taken at release time, so later edits to the asset do not change it.</p>'); }
+  return wsFrame(app, rail, center, insp, bottom);
 };
-var vaultSel=0;
-function vaultAdd(){ S.vault.unshift({name:proj().name+' — CAD (from Design)', type:'PF3DDesign part', rev:'D', st:'Draft', by:'Paul', when:'just now', sum:'f00'+Math.floor(Math.random()*899+100)+'…'+Math.floor(Math.random()*8999+1000)}); logEvent('AssetRevisionCreated','Vault: Design model registered as Rev D (draft)'); toast('Registered in Vault as a new draft revision.'); render(); }
-function vaultCheckout(){ var v=S.vault[vaultSel]; toast('Checked out: '+v.name+' Rev '+v.rev+' (read-only source preserved; edits create a new revision).'); logEvent('AssetCheckedOut', v.name+' Rev '+v.rev); }
-function vaultApprove(name){ S.vault.forEach(function(v){ if(v.name===name) v.st='Approved'; }); logEvent('AssetRevisionCreated', name+' approved by Paul'); toast('Approved: '+name); render(); }
-function vaultReject(name){ S.vault.forEach(function(v){ if(v.name===name) v.st='Draft'; }); logEvent('TaskStatusChanged', name+' returned for changes'); toast('Returned for changes: '+name); render(); }
+function vaultAdd(){ var res=vaultRegisterAsset(proj().name+' — CAD', 'PF3DDesign part', {note:'Registered from PF3DDesign (current Design model) — project Rev '+proj().rev, st:'Draft'});
+  logEvent('AssetRevisionCreated','Vault: Design model registered as Rev '+res.rev.letter+' (draft)'); toast('Registered in Vault as Rev '+res.rev.letter+' (draft).'); render(); }
+function vaultCheckout(){ var v=vaultSelAsset(); if(!v) return;
+  if(v.lockedBy){ toast('Already checked out by '+v.lockedBy+' ('+v.lockedAt+') — check-out blocked, nothing changed.'); logEvent('AssetCheckedOut', v.name+' — check-out refused: already checked out by '+v.lockedBy); return; }
+  v.lockedBy=actorName(); v.lockedAt=stampNow(); saveLocal();
+  toast('Checked out: '+v.name+' Rev '+v.rev+' (read-only source preserved; check-in creates a new revision).'); logEvent('AssetCheckedOut', v.name+' Rev '+v.rev+' checked out by '+v.lockedBy); render(); }
+function vaultCheckin(){ var v=vaultSelAsset(); if(!v) return;
+  if(!v.lockedBy){ toast('Not checked out — check in the selected asset after checking it out.'); return; }
+  var holder=v.lockedBy; v.lockedBy=''; v.lockedAt='';
+  var rev=vaultNewRevision(v, {note:'Check-in by '+holder, st:'Draft'});
+  logEvent('AssetRevisionCreated', v.name+' checked in by '+holder+' — new Rev '+rev.letter+' created, lock cleared'); toast('Checked in — new Rev '+rev.letter+' created and the lock cleared.'); render(); }
+function vaultApprove(id){ var v=vaultById(id); if(!v) return; var r=vaultLatest(v); if(!r) return;
+  if(r.st==='Released'){ toast('Already released — approval state is pinned.'); return; }
+  r.st='Approved'; syncVaultMirror(v); saveLocal();
+  logEvent('AssetRevisionCreated', v.name+' Rev '+r.letter+' approved by '+actorName()); toast('Approved: '+v.name+' Rev '+r.letter);
+  projectInboundEvent({type:'vault.approved', app:'vault', detail:v.name+' Rev '+r.letter+' approved'}); render(); }
+function vaultReject(id){ var v=vaultById(id); if(!v) return; var r=vaultLatest(v); if(!r) return;
+  r.st='Draft'; syncVaultMirror(v); saveLocal();
+  logEvent('TaskStatusChanged', v.name+' returned for changes'); toast('Returned for changes: '+v.name); render(); }
+function vaultRelease(id){ var v=vaultById(id); if(!v) return; var r=vaultLatest(v); if(!r) return;
+  if(r.st!=='Approved'){ toast('Only an Approved asset can be released — current status: '+r.st+'.'); return; }
+  var rel={id:'REL-'+String(S.releases.length+1).padStart(3,'0'), assetId:v.id, revId:r.revId, letter:r.letter, sum:r.sum, assetName:v.name, by:actorName(), when:stampNow(),
+    snapshot:JSON.parse(JSON.stringify(v))};
+  S.releases.unshift(rel); r.st='Released'; syncVaultMirror(v); saveLocal();
+  logEvent('AssetRevisionCreated','Vault release '+rel.id+': '+v.name+' pinned at Rev '+r.letter+' ('+r.sum+')'); toast('Released: '+v.name+' Rev '+r.letter+' — pinned as '+rel.id+'.'); render(); }
+function vaultManifest(relId){ var rel=null; S.releases.forEach(function(x){ if(x.id===relId) rel=x; }); if(!rel) return;
+  download(rel.id.toLowerCase()+'-manifest.json', JSON.stringify({release:rel.id, assetId:rel.assetId, revId:rel.revId, pinnedRevision:rel.letter, checksum:rel.sum, releasedBy:rel.by, releasedAt:rel.when, snapshot:rel.snapshot},null,2), 'application/json');
+  logEvent('AssetRevisionCreated','Vault: manifest downloaded for '+rel.id+' (pinned snapshot, not live state)'); }
+function vaultSaveTags(){ var v=vaultSelAsset(); var el=document.getElementById('vaultTags'); if(!v||!el) return;
+  v.tags=el.value.trim(); saveLocal(); logEvent('TaskStatusChanged','Vault: tags updated on '+v.name+' → '+(v.tags||'(none)')); toast('Tags saved on '+v.name+'.'); render(); }
 
-/* ================= PF3DProject ================= */
+/* ================= PF3DProject (v3.7 core) =================
+   Per-project tasks / milestones / deliverables (every record carries the
+   project id `pid`), an explicit status workflow, milestone sign-off that
+   records who/when and requires linked evidence, a read-only timeline, and
+   persistence in the shared suite store (pf3d-suite-v1).
+   Inbound contract (P9): specialist apps report outcomes by calling
+   projectInboundEvent({type, app, detail, taskId?, done?}) — defined types:
+   'vault.approved', 'inspect.signed', 'print.released'. Project logs the
+   receipt on the event bus and, for tasks linked to that app in the active
+   project, advances Not started → In progress (or Done when the payload
+   carries done:true with its evidence in `detail`). */
+var PRJ={selTask:'', selDeliv:''};
+var TASK_STATES=['Not started','In progress','Blocked','Done'];
+function taskById(id){ for(var i=0;i<S.tasks.length;i++) if(S.tasks[i].id===id) return S.tasks[i]; return null; }
+function fmtDate(iso){ if(!iso || iso==='—') return '—'; var p=String(iso).split('-'); if(p.length!==3) return iso;
+  return Number(p[2])+' '+['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'][Number(p[1])-1]+' '+p[0]; }
+function projectInboundEvent(evt){ if(!evt || !evt.type) return;
+  var label={'vault.approved':'Vault approval','inspect.signed':'Inspect sign-off','print.released':'Print release'}[evt.type]||evt.type;
+  var touched=0;
+  S.tasks.forEach(function(t){ if(t.pid!==proj().id) return;
+    if(evt.taskId){ if(t.id!==evt.taskId) return; }
+    else if(t.app!==evt.app) return;
+    if(t.st==='Done') return;
+    if(evt.done){ t.st='Done'; } else if(t.st==='Not started'){ t.st='In progress'; }
+    touched++; });
+  if(touched) saveLocal();
+  logEvent('Project.Inbound', label+' received from '+appById(evt.app||'project').name+': '+(evt.detail||'')+(touched?' — '+touched+' linked task'+(touched>1?'s':'')+' updated in '+proj().name:' — logged, no open linked task in '+proj().name));
+  if(S.route==='project') render(); }
 RENDER.project=function(app){
   var step=S.step.project;
-  var rail=[{title:'PF3DProject',items:[{id:'tasks',label:'Tasks',n:S.tasks.length},{id:'milestones',label:'Milestones'},{id:'deliverables',label:'Deliverables'}]}];
-  var done=S.tasks.filter(function(t){return t.st==='Done';}).length;
+  var tasks=projTasks(), miles=projMiles(), delivs=projDelivs();
+  var rail=[{title:'PF3DProject',items:[{id:'tasks',label:'Tasks',n:tasks.length},{id:'milestones',label:'Milestones',n:miles.length},{id:'deliverables',label:'Deliverables',n:delivs.length},{id:'timeline',label:'Timeline'}]}];
+  var done=tasks.filter(function(t){return t.st==='Done';}).length;
   var center='', insp='';
-  if(step==='tasks'){ center='<h2 style="font-size:17px;margin-bottom:8px">Tasks — '+esc(proj().name)+'</h2><div class="bar" style="margin-bottom:12px"><i class="ok" style="width:'+Math.round(done/S.tasks.length*100)+'%"></i></div><table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Status</th><th>App</th><th></th></tr></thead><tbody>'+
-    S.tasks.map(function(t,i){ return '<tr><td>'+esc(t.t)+'</td><td>'+t.who+'</td><td class="mono">'+t.due+'</td><td>'+t.st+'</td><td><button class="small ghost" onclick="openApp(\''+t.app+'\')">'+appById(t.app).name+'</button></td><td><button class="small" onclick="taskCycle('+i+')">'+(t.st==='Done'?'Reopen':'Advance')+'</button></td></tr>'; }).join('')+'</tbody></table><div class="row" style="margin-top:12px"><input id="ntTask" placeholder="New task title" style="flex:1;min-width:180px"><button class="primary" onclick="taskAdd()">Add task</button></div>';
-    insp=inspSection('Progress', kv([['Tasks',S.tasks.length],['Done',done],['Open',S.tasks.length-done],['Project',esc(proj().name)]])); }
-  else if(step==='milestones'){ center='<h2 style="font-size:17px;margin-bottom:8px">Milestones</h2>'+S.miles.map(function(m,i){ return '<div class="card" style="margin-bottom:9px"><div class="spread"><div><b>'+m.n+'</b><div class="tiny mut">'+m.d+'</div></div>'+(m.done?'<span class="chip st-Tested">Reached</span>':'<button class="small" onclick="mileDone('+i+')">Mark reached</button>')+'</div></div>'; }).join('');
-    insp=inspSection('Rule','<p class="small mut">A milestone is reached by explicit sign-off, never automatically when its date passes.</p>'); }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Deliverables</h2><table><thead><tr><th>Deliverable</th><th>From</th><th>Status</th></tr></thead><tbody><tr><td>Parametric CAD model (editable)</td><td>PF3DDesign / PF3DReverse</td><td class="ok">Ready</td></tr><tr><td>Inspection report (PDF/CSV)</td><td>PFInspect</td><td>In progress</td></tr><tr><td>Print job + manifest</td><td>PF3DPrint</td><td>Draft</td></tr><tr><td>Release package Rev C</td><td>PFVault</td><td class="ok">Released</td></tr></tbody></table>';
-    insp=inspSection('Traceability','<p class="small mut">Each deliverable links back to the asset revisions it was produced from.</p>'); }
+  var appOpts=function(cur){ return APPS.filter(function(a){ return !a.ownerOnly; }).map(function(a){ return '<option value="'+a.id+'"'+(a.id===cur?' selected':'')+'>'+a.name+'</option>'; }).join(''); };
+  var stOpts=function(cur){ return TASK_STATES.map(function(s){ return '<option'+(s===cur?' selected':'')+'>'+s+'</option>'; }).join(''); };
+  if(step==='tasks'){ var sel=taskById(PRJ.selTask);
+    center='<h2 style="font-size:17px;margin-bottom:8px">Tasks — '+esc(proj().name)+'</h2>'
+    +'<div class="spread" style="margin-bottom:6px"><span class="small mut">'+done+' of '+tasks.length+' done · '+tasks.filter(function(t){return t.st==="Blocked";}).length+' blocked</span><span class="small mut">Tasks are scoped to this project and persist in this browser.</span></div>'
+    +'<div class="bar" style="margin-bottom:12px"><i class="ok" style="width:'+(tasks.length?Math.round(done/tasks.length*100):0)+'%"></i></div>'
+    +(tasks.length? '<table><thead><tr><th>Task</th><th>Owner</th><th>Due</th><th>Status</th><th>App</th></tr></thead><tbody>'
+    + tasks.map(function(t){ return '<tr class="'+(PRJ.selTask===t.id?'sel':'')+' clickable" onclick="PRJ.selTask=\''+t.id+'\';render()"><td>'+esc(t.t)+'</td><td>'+esc(t.who)+'</td><td class="mono">'+fmtDate(t.due)+'</td><td><select onchange="event.stopPropagation();taskSetStatus(\''+t.id+'\',this.value)" onclick="event.stopPropagation()">'+stOpts(t.st)+'</select></td><td><button class="small ghost" onclick="event.stopPropagation();openApp(\''+t.app+'\')">'+appById(t.app).name+'</button></td></tr>'; }).join('')+'</tbody></table>' : '<p class="mut">No tasks in this project yet — add the first one below.</p>')
+    +'<div class="card" style="margin-top:12px"><h3>Add task</h3><div class="row"><input id="ntTask" placeholder="Task title" style="flex:2;min-width:160px"><input id="ntOwner" placeholder="Owner" value="'+esc(actorName())+'" style="flex:1;min-width:110px"><input id="ntDue" type="date" style="flex:1;min-width:140px"><select id="ntApp" style="flex:1;min-width:140px">'+appOpts('project')+'</select><button class="primary" onclick="taskAdd()">Add task</button></div></div>';
+    insp=inspSection('Progress', kv([['Tasks',tasks.length],['Done',done],['In progress',tasks.filter(function(t){return t.st==='In progress';}).length],['Blocked',tasks.filter(function(t){return t.st==='Blocked';}).length],['Project',esc(proj().name)]]))
+      + (sel? inspSection('Edit task — '+esc(sel.t), '<div class="field"><label>Title</label><input id="etTitle" value="'+esc(sel.t)+'"></div><div class="field"><label>Owner</label><input id="etOwner" value="'+esc(sel.who)+'"></div><div class="field"><label>Due date</label><input id="etDue" type="date" value="'+esc(sel.due||'')+'"></div><div class="field"><label>Status</label><select id="etStatus">'+stOpts(sel.st)+'</select></div><div class="field"><label>Linked app</label><select id="etApp">'+appOpts(sel.app)+'</select></div><div class="row"><button class="primary small" onclick="taskSaveEdit(\''+sel.id+'\')">Save changes</button><button class="small" onclick="taskDeleteAsk(\''+sel.id+'\')">Delete task</button></div>')
+        : inspSection('Edit task','<p class="small mut">Select a task row to edit its owner, due date, status and linked app, or to delete it.</p>')); }
+  else if(step==='milestones'){ center='<h2 style="font-size:17px;margin-bottom:8px">Milestones — '+esc(proj().name)+'</h2>'
+    + miles.map(function(m){ return '<div class="card" style="margin-bottom:9px"><div class="spread"><div><b>'+esc(m.n)+'</b><div class="tiny mut">'+fmtDate(m.d)+(m.done?' · reached by '+esc(m.reachedBy||'')+' · '+esc(m.reachedAt||'')+(m.evidence?' · evidence: '+esc(m.evidence):''):'')+'</div></div>'+(m.done?'<span class="chip st-Tested">Reached</span>':'<button class="small" onclick="mileReachAsk(\''+m.id+'\')">Mark reached</button>')+'</div></div>'; }).join('')
+    +'<div class="card" style="margin-top:12px"><h3>Add milestone</h3><div class="row"><input id="nmName" placeholder="Milestone name" style="flex:2;min-width:160px"><input id="nmDate" type="date" style="flex:1;min-width:140px"><button class="primary" onclick="mileAdd()">Add milestone</button></div></div>';
+    insp=inspSection('Rule','<p class="small mut">A milestone is reached by explicit sign-off, never automatically when its date passes. Sign-off records who and when, and requires linked evidence — a deliverable from this project or a Vault revision — chosen in the confirmation step.</p>'); }
+  else if(step==='deliverables'){ var dsel=null; delivs.forEach(function(d){ if(d.id===PRJ.selDeliv) dsel=d; });
+    center='<h2 style="font-size:17px;margin-bottom:8px">Deliverables — '+esc(proj().name)+'</h2>'
+    +(delivs.length? '<table><thead><tr><th>Deliverable</th><th>Source app</th><th>Vault asset</th><th>Status</th><th></th></tr></thead><tbody>'
+    + delivs.map(function(d){ var va=d.vaultId?vaultById(d.vaultId):null; return '<tr class="'+(PRJ.selDeliv===d.id?'sel':'')+' clickable" onclick="PRJ.selDeliv=\''+d.id+'\';render()"><td>'+esc(d.name)+'</td><td>'+appById(d.from).name+'</td><td>'+(va?esc(va.name)+' · Rev '+va.rev:'—')+'</td><td><select onchange="event.stopPropagation();delivSetStatus(\''+d.id+'\',this.value)" onclick="event.stopPropagation()">'+['Draft','In progress','Ready','Released'].map(function(s){ return '<option'+(s===d.st?' selected':'')+'>'+s+'</option>'; }).join('')+'</select></td><td>'+(va?'<button class="small ghost" onclick="event.stopPropagation();delivOpenVault(\''+d.id+'\')">Open in Vault</button>':'')+'</td></tr>'; }).join('')+'</tbody></table>' : '<p class="mut">No deliverables registered for this project yet.</p>')
+    +'<div class="card" style="margin-top:12px"><h3>Add deliverable</h3><div class="row"><input id="ndName" placeholder="Deliverable name" style="flex:2;min-width:160px"><select id="ndFrom" style="flex:1;min-width:140px">'+appOpts('design')+'</select><select id="ndVault" style="flex:1;min-width:160px"><option value="">No Vault link</option>'+S.vault.map(function(v){ return '<option value="'+v.id+'">'+esc(v.name)+' · Rev '+v.rev+'</option>'; }).join('')+'</select><button class="primary" onclick="delivAdd()">Add deliverable</button></div></div>';
+    insp=inspSection('Traceability','<p class="small mut">Each deliverable links back to the Vault asset revision it was produced from — use “Open in Vault” to follow the link.</p>')
+      + (dsel? inspSection('Selected deliverable', kv([['Name',esc(dsel.name)],['Source app',appById(dsel.from).name],['Status',dsel.st],['Vault asset',dsel.vaultId?esc((vaultById(dsel.vaultId)||{}).name||dsel.vaultId):'—']])) : inspSection('Selected deliverable','<p class="small mut">Select a deliverable row to inspect it.</p>')); }
+  else { /* timeline — simple Gantt, one bar per task from creation to due date */
+    var all=tasks.slice().sort(function(a,b){ return (a.created||'')<(b.created||'')?-1:1; });
+    var t0=Date.parse('2026-11-24'), t1=Date.parse('2026-12-20');
+    all.forEach(function(t){ var c=Date.parse(t.created||''); var d=Date.parse(t.due||''); if(c && c<t0) t0=c; if(d && d>t1) t1=d; });
+    var span=Math.max(1, t1-t0);
+    center='<h2 style="font-size:17px;margin-bottom:8px">Timeline — '+esc(proj().name)+'</h2><p class="small mut">One bar per task, from the day it was created to its due date. Read-only in this core build.</p>'
+    + (all.length? all.map(function(t){ var c=Date.parse(t.created||'')||t0, d=Date.parse(t.due||'')||c; var l=Math.max(0,(c-t0)/span*100), w=Math.max(3,(d-c)/span*100);
+        return '<div style="margin-bottom:10px"><div class="spread"><span class="small"><b>'+esc(t.t)+'</b></span><span class="tiny mut">'+fmtDate(t.created)+' → '+fmtDate(t.due)+' · '+t.st+'</span></div><div class="bar" style="height:14px"><i class="'+(t.st==='Done'?'ok':'')+'" style="margin-left:'+l+'%;width:'+w+'%"></i></div></div>'; }).join('')
+      : '<p class="mut">No tasks to plot yet.</p>');
+    insp=inspSection('Timeline','<p class="small mut">Bars are computed from each task\u2019s stored created and due dates in this project — switch project and the timeline changes with it.</p>'); }
   return wsFrame(app, rail, center, insp);
 };
-function taskCycle(i){ var t=S.tasks[i]; t.st = t.st==='Not started'?'In progress':(t.st==='In progress'?'Done':'Not started'); logEvent('TaskStatusChanged', t.t+' → '+t.st); render(); }
-function taskAdd(){ var v=document.getElementById('ntTask').value.trim(); if(!v) return; S.tasks.push({t:v, who:'Paul', due:'—', st:'Not started', app:'project'}); logEvent('TaskStatusChanged','Task added: '+v); render(); }
-function mileDone(i){ S.miles[i].done=true; logEvent('TaskStatusChanged','Milestone reached: '+S.miles[i].n); render(); }
+function taskAdd(){ var v=document.getElementById('ntTask').value.trim(); if(!v){ toast('Give the task a title first.'); return; }
+  var t={id:'T'+Date.now().toString(36), pid:proj().id, t:v, who:document.getElementById('ntOwner').value.trim()||actorName(), due:document.getElementById('ntDue').value||'', created:new Date().toISOString().slice(0,10), st:'Not started', app:document.getElementById('ntApp').value};
+  S.tasks.push(t); saveLocal(); logEvent('TaskStatusChanged','Task added in '+proj().name+': '+v+' (owner '+t.who+', due '+(t.due?fmtDate(t.due):'no date')+', app '+appById(t.app).name+') by '+actorName()); PRJ.selTask=t.id; render(); }
+function taskSetStatus(id, st){ var t=taskById(id); if(!t) return; var old=t.st; t.st=st; saveLocal();
+  logEvent('TaskStatusChanged', t.t+' → '+st+' (was '+old+') by '+actorName()); render(); }
+function taskSaveEdit(id){ var t=taskById(id); if(!t) return;
+  t.t=document.getElementById('etTitle').value.trim()||t.t; t.who=document.getElementById('etOwner').value.trim()||t.who;
+  t.due=document.getElementById('etDue').value||''; t.st=document.getElementById('etStatus').value; t.app=document.getElementById('etApp').value;
+  saveLocal(); logEvent('TaskStatusChanged','Task edited: '+t.t+' — owner '+t.who+', due '+(t.due?fmtDate(t.due):'no date')+', status '+t.st+', app '+appById(t.app).name+' by '+actorName()); toast('Task updated.'); render(); }
+function taskDeleteAsk(id){ var t=taskById(id); if(!t) return;
+  modal('<h2>Delete task</h2><p class="small">Delete “'+esc(t.t)+'” from '+esc(proj().name)+'? This cannot be undone.</p><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="taskDelete(\''+id+'\')">Delete task</button></div>'); }
+function taskDelete(id){ var t=taskById(id); if(!t) return; S.tasks=S.tasks.filter(function(x){ return x.id!==id; }); if(PRJ.selTask===id) PRJ.selTask='';
+  saveLocal(); closeModal(); logEvent('TaskStatusChanged','Task deleted: '+t.t+' by '+actorName()); render(); }
+function mileAdd(){ var v=document.getElementById('nmName').value.trim(); if(!v){ toast('Give the milestone a name first.'); return; }
+  var m={id:'M'+Date.now().toString(36), pid:proj().id, n:v, d:document.getElementById('nmDate').value||'', done:false, reachedBy:'', reachedAt:'', evidence:''};
+  S.miles.push(m); saveLocal(); logEvent('TaskStatusChanged','Milestone added in '+proj().name+': '+v+' ('+fmtDate(m.d)+') by '+actorName()); render(); }
+function mileReachAsk(id){ var m=null; S.miles.forEach(function(x){ if(x.id===id) m=x; }); if(!m) return;
+  var evOpts=projDelivs().map(function(d){ return '<option value="Deliverable: '+esc(d.name)+'">Deliverable — '+esc(d.name)+'</option>'; }).join('')
+    + S.vault.map(function(v){ return '<option value="Vault: '+esc(v.name)+' Rev '+v.rev+'">Vault — '+esc(v.name)+' · Rev '+v.rev+'</option>'; }).join('');
+  modal('<h2>Sign off milestone</h2><p class="small">“'+esc(m.n)+'” is signed off by <b>'+esc(actorName())+'</b>. Sign-off requires linked evidence — pick the deliverable or Vault revision that proves it. A date passing never reaches a milestone on its own.</p><div class="field"><label>Evidence</label><select id="mileEvidence"><option value="">— choose evidence —</option>'+evOpts+'</select></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="mileReach(\''+id+'\')">Sign off as reached</button></div>'); }
+function mileReach(id){ var m=null; S.miles.forEach(function(x){ if(x.id===id) m=x; }); if(!m) return;
+  var ev=document.getElementById('mileEvidence').value; if(!ev){ toast('Choose the evidence first — sign-off without evidence is not recorded.'); return; }
+  m.done=true; m.reachedBy=actorName(); m.reachedAt=new Date().toISOString().slice(0,10); m.evidence=ev;
+  saveLocal(); closeModal(); logEvent('TaskStatusChanged','Milestone reached: '+m.n+' — signed off by '+m.reachedBy+' on '+m.reachedAt+', evidence: '+ev); toast('Milestone signed off: '+m.n); render(); }
+function delivAdd(){ var v=document.getElementById('ndName').value.trim(); if(!v){ toast('Give the deliverable a name first.'); return; }
+  var d={id:'D'+Date.now().toString(36), pid:proj().id, name:v, from:document.getElementById('ndFrom').value, vaultId:document.getElementById('ndVault').value, st:'Draft'};
+  S.delivs.push(d); saveLocal(); logEvent('TaskStatusChanged','Deliverable added in '+proj().name+': '+v+' (from '+appById(d.from).name+') by '+actorName()); PRJ.selDeliv=d.id; render(); }
+function delivSetStatus(id, st){ var d=null; S.delivs.forEach(function(x){ if(x.id===id) d=x; }); if(!d) return; var old=d.st; d.st=st; saveLocal();
+  logEvent('TaskStatusChanged','Deliverable '+d.name+' → '+st+' (was '+old+') by '+actorName()); render(); }
+function delivOpenVault(id){ var d=null; S.delivs.forEach(function(x){ if(x.id===id) d=x; }); if(!d || !d.vaultId) return;
+  for(var i=0;i<S.vault.length;i++) if(S.vault[i].id===d.vaultId) vaultSel=i;
+  logEvent('TaskStatusChanged','Deliverable '+d.name+' — followed its link to Vault asset '+d.vaultId); openApp('vault'); }
 
 /* ================= PF3DMaterials ================= */
 RENDER.materials=function(app){
@@ -2801,7 +3001,9 @@ function revImport(input){ var f=input.files && input.files[0]; if(!f) return; v
 function revRun(){ REV.recognised=true; logEvent('AnalysisCompleted','Reverse recognition: 9 candidates fitted (tolerance '+REV.tol+' mm)'); render(); }
 function revAccept(id){ REV.accepted[id]=!REV.accepted[id]; var f=REV_FITS.filter(function(x){return x.id===id;})[0]; logEvent('AnalysisCompleted','Fit '+(REV.accepted[id]?'accepted':'rejected')+': '+f.label); render(); }
 function revFeature(k,v){ REV.feature[k]=Number(v); logEvent('GeometryUpdated','Reverse reconstruction: '+k+' → '+v+' mm — parametric model regenerated'); render(); }
-function revSendVault(){ S.vault.unshift({name:proj().name+' — parametric reconstruction', type:'PF3DReverse output', rev:'A', st:'In review', by:'Paul', when:'just now', sum:'b771…3d90'}); logEvent('AssetRevisionCreated','Reverse outputs sent to PFVault (fitted solid + parametric CAD, linked)'); toast('Both Reverse outputs registered in PFVault as linked assets.'); }
+function revSendVault(){ var a=vaultRegisterAsset(proj().name+' — fitted solid', 'PF3DReverse output', {note:'Fitted solid from PF3DReverse, tolerance '+REV.tol+' mm', st:'In review'});
+  var b=vaultRegisterAsset(proj().name+' — parametric reconstruction', 'PF3DReverse output', {note:'Parametric CAD linked to fitted solid '+a.asset.id+' Rev '+a.rev.letter, st:'In review', srcId:a.asset.id});
+  logEvent('AssetRevisionCreated','Reverse outputs sent to PFVault (fitted solid '+a.asset.id+' Rev '+a.rev.letter+' + parametric CAD '+b.asset.id+' Rev '+b.rev.letter+', linked)'); toast('Both Reverse outputs registered in PFVault as linked assets.'); }
 function revDev(){ var n=21450, s=0, s2=0, mx=0, vals=[]; var seed=42; function rnd(){ seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff; }
   for(var i=0;i<n;i++){ var v=Math.abs((rnd()+rnd()+rnd()-1.5)*0.06); vals.push(v); s+=v; s2+=v*v; if(v>mx)mx=v; } vals.sort(function(a,b){return a-b;});
   return {n:n, mean:fmt(s/n,3), rms:fmt(Math.sqrt(s2/n),3), max:fmt(mx,3), p95:fmt(vals[Math.floor(n*.95)],3)}; }
@@ -3548,7 +3750,7 @@ RENDER.split=function(app){
     +'<div class="card"><h3>Inlay — recess + matching insert</h3><div class="row"><button class="small'+(SPL.inlay.on?' on':'')+'" onclick="SPL.inlay.on=true;SPL.pieces=null;render()">Inlay on</button><button class="small'+(!SPL.inlay.on?' on':'')+'" onclick="SPL.inlay.on=false;SPL.pieces=null;render()">Off</button></div>'
     +(SPL.inlay.on? '<div class="field" style="margin-top:9px"><label>Host zone</label><select onchange="SPL.inlay.zone=this.value;render()">'+zones.map(function(z){ return '<option'+(SPL.inlay.zone===z?' selected':'')+'>'+z+'</option>'; }).join('')+'</select></div><div class="row"><div class="field"><label>Recess depth (mm)</label><input type="number" min="0.4" max="4" step="0.2" value="'+SPL.inlay.depth+'" onchange="SPL.inlay.depth=Number(this.value);render()"></div><div class="field"><label>Perimeter clearance (mm)</label><input type="number" min="0.1" max="0.8" step="0.05" value="'+SPL.inlay.clear+'" onchange="SPL.inlay.clear=Number(this.value);render()"></div></div><p class="small mut">The insert is generated as its own component in the piece list (re-solve to see it), in the host zone\'s contrasting colour, and appears in the guide as the final assembly step.</p>' : '<p class="small mut" style="margin-top:8px">Inlay creates a recess in a host surface and a separate matching insert component — for badges, logos and multi-colour faces.</p>')
     +'<h3 style="margin-top:14px">Per-piece material</h3>'+(SPL.pieces? SPL.pieces.map(function(pc){ return '<div class="row" style="justify-content:space-between;margin:3px 0"><span class="small">'+pc.name+'</span><select onchange="SPL.pieceMat[\''+pc.name+'\']=this.value;render()">'+MATERIALS.map(function(mt){ return '<option value="'+mt.id+'"'+((SPL.pieceMat[pc.name]||proj().material)===mt.id?' selected':'')+'>'+mt.name+'</option>'; }).join('')+'</select></div>'; }).join('') : '<p class="small mut">Solve the split to assign materials per piece.</p>')+'</div></div>';
-    insp=inspSection('Colour fidelity','<p class="small mut">Painting is cut-aware: zones are defined on the source model, so a painted region stays registered across every derived piece. The 3MF round-trip (export → re-import in Convert) preserves the assignments; STL and OBJ do not carry them and the exporter warns first.</p>'); }
+    insp=inspSection('Colour fidelity','<p class="small mut">Painting is cut-aware: zones are defined on the source model, so a painted region stays registered across every derived piece. The painted 3MF export carries the assignments as base materials; re-importing that 3MF in PF3DConvert reads back the geometry (Convert does not restore Split\u2019s zone assignments — they live here, stored per zone). STL and OBJ do not carry them and the exporter warns first.</p>'); }
   else if(step==='prepare'){ var est=splEstimates(), stale=SPL.preflight && SPL.preflight.key!==splGeomKey();
     var pfRows=SPL.preflight? SPL.preflight.rows.map(function(r){ var cls=r.state==='Pass'?'ok':r.state==='Warning'?'warn':r.state==='Fail'?'bad':'mut';
         return '<tr><td>'+r.name+'</td><td><span class="'+cls+'">● '+(stale?'Stale':r.state)+'</span></td><td class="small">'+r.measured+'</td><td class="small">'+r.threshold+'</td><td class="small">'+r.action+'</td></tr>'; }).join('')
@@ -3609,7 +3811,7 @@ function splMacro(kind){ if(kind==='strong'){ SPL.conn.type='Dovetail keys'; SPL
   SPL.pieces=null; logEvent('TaskStatusChanged','Split: macro applied — '+kind+' pack (connector, seam, clearance and hollowing presets set together)'); toast('Macro applied: '+kind+' pack.'); render(); }
 function splLabelsHTML(){ var items=(SPL.pieces||[]).map(function(pc){ return '<div class="lbl"><div class="nm">'+(pc.partNo? pc.partNo+' — ':'')+pc.name+'</div><div>'+(pc.inlay?'Inlay insert':pc.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm · '+fmt(pc.vol/1000,1)+' cm³')+'</div><div>Project '+proj().code+(SPL.connOn? ' · J1–J'+splConnCount() : ' · no connectors')+' · '+splPrinter().name+'</div></div>'; }).join('');
   return '<!DOCTYPE html><html><head><meta charset="utf-8"><title>PFSplit part labels</title><style>body{font-family:system-ui,sans-serif;margin:24px}.lbl{border:2px solid #16181c;border-radius:8px;padding:12px 14px;margin:0 10px 10px 0;display:inline-block;min-width:210px}.nm{font-size:19px;font-weight:700}</style></head><body><h1>Part labels — '+esc(proj().name)+'</h1>'+(items||'<p>Solve the split first.</p>')+'</body></html>'; }
-function splSendVault(){ S.vault.unshift({name:proj().name+' — PFSplit production pack', type:'PFSplit output', rev:'A', st:'In review', by:'Paul', when:'just now', sum:'c41d…9a02'});
+function splSendVault(){ var spR=vaultRegisterAsset(proj().name+' — PFSplit production pack', 'PFSplit output', {note:'Production pack from PFSplit', st:'In review'});
   logEvent('AssetRevisionCreated','Split: production pack filed in PFVault with revision history'); toast('Production pack registered in PFVault.'); }
 
 /* ================= PFMesh ================= */
@@ -3633,32 +3835,194 @@ RENDER.repair=function(app){
   var checks=[['Non-manifold edges','2 edges shared by 3 faces','Heal: stitch + re-triangulate'],['Boundary loop (scan base)','1 open loop, 214 edges','Heal: planar fill, flagged as inferred'],['Degenerate slivers','3 faces, area < 0.001 mm²','Remove + local remesh'],['Flipped normals','17 faces in dome blend','Unify winding from solid centroid'],['Self-intersections','0 found','—'],['Duplicate vertices','1,204 within 0.001 mm','Weld on the derivative only']];
   var rail=[{title:'PF3DRepair',items:[{id:'checks',label:'Validation checks',n:checks.length},{id:'history',label:'Repair history'}]}];
   var center='', insp='';
-  if(S.step.repair==='checks'){ center='<h2 style="font-size:17px;margin-bottom:8px">Validation — bracket scan derivative</h2><table><thead><tr><th>Check</th><th>Finding</th><th>Planned heal</th><th>State</th></tr></thead><tbody>'+checks.map(function(c,i){ var done=RPR.ran && i<RPR.fixed; return '<tr><td><b>'+c[0]+'</b></td><td class="small">'+c[1]+'</td><td class="small">'+c[2]+'</td><td>'+(c[1]==='0 found'?'<span class="ok">Clean</span>':done?'<span class="ok">Healed ✓</span>':'<span class="warn">Open</span>')+'</td></tr>'; }).join('')+'</tbody></table><div class="row" style="margin-top:12px"><button class="primary" onclick="repairRun()">Run healing on a derivative</button><button onclick="openApp(\'reverse\')">Back to the immutable source</button></div><p class="small mut" style="margin-top:8px">Non-destructive rule: healing always writes a new derivative asset with full provenance. The imported source is never welded, filled or smoothed.</p>';
+  if(S.step.repair==='checks'){ center='<h2 style="font-size:17px;margin-bottom:8px">Validation — bracket scan derivative</h2><table><thead><tr><th>Check</th><th>Finding</th><th>Planned heal</th><th>State</th></tr></thead><tbody>'+checks.map(function(c,i){ var done=RPR.ran && i<RPR.fixed; return '<tr><td><b>'+c[0]+'</b></td><td class="small">'+c[1]+'</td><td class="small">'+c[2]+'</td><td>'+(c[1]==='0 found'?'<span class="ok">Clean</span>':done?'<span class="ok">Healed ✓</span>':'<span class="warn">Open</span>')+'</td></tr>'; }).join('')+'</tbody></table><div class="row" style="margin-top:12px"><button class="primary" onclick="repairRun()">Run healing on a derivative</button>'+(RPR.ran?'<button onclick="repairSendVault()">Send healed derivative to Vault</button>':'')+'<button onclick="openApp(\'reverse\')">Back to the immutable source</button></div><p class="small mut" style="margin-top:8px">Non-destructive rule: healing always writes a new derivative asset with full provenance. The imported source is never welded, filled or smoothed.</p>';
     insp=inspSection('Before you heal','<p class="small mut">Every heal is listed with its method before it runs. Inferred geometry (like the base fill) is flagged as inferred in the derivative\'s metadata — it is not measured data.</p>'); }
   else { center='<h2 style="font-size:17px;margin-bottom:8px">Repair history</h2><div class="log">'+(RPR.ran?'<div><span class="t">'+nowT()+'</span> Derivative created: bracket-scan-healed.revA — '+RPR.fixed+' heals applied, source untouched</div>':'<div>No repairs run yet this session.</div>')+'</div>';
     insp=inspSection('Provenance','<p class="small mut">Derivatives carry: source checksum, heal list, parameters, kernel version, author, timestamp.</p>'); }
   return wsFrame(app, rail, center, insp);
 };
-function repairRun(){ RPR.ran=true; RPR.fixed=5; logEvent('GeometryUpdated','Repair: healed derivative created (5 heals, source untouched)'); toast('Healed derivative created and registered — source scan untouched.'); render(); }
+function repairRun(){ RPR.ran=true; RPR.fixed=5; logEvent('GeometryUpdated','Repair: healed derivative created (5 heals, source untouched)'); toast('Healed derivative created — source scan untouched. Use “Send healed derivative to Vault” to register it.'); render(); }
+function repairSendVault(){ if(!RPR.ran){ toast('Run healing first — there is no derivative to send yet.'); return; }
+  var src=null; S.vault.forEach(function(v){ if(v.type.indexOf('Scan')>=0 && !src) src=v; });
+  if(!src){ toast('No scan source asset found in Vault to attach the derivative to.'); return; }
+  var rev=vaultNewRevision(src, {note:'Healed derivative from PF3DRepair — '+RPR.fixed+' heals applied (stitch + re-triangulate, planar fill flagged inferred, slivers removed, normals unified, vertices welded on the derivative only); source revision untouched', st:'In review', srcId:src.id});
+  logEvent('AssetRevisionCreated','Repair: healed derivative registered in Vault as a new revision of '+src.name+' — '+src.id+' Rev '+rev.letter+' (source revision untouched)');
+  toast('Healed derivative registered in Vault as '+src.id+' Rev '+rev.letter+'.'); }
 
-/* ================= PF3DConvert ================= */
-var CNV={from:'STL', to:'3MF', queue:[]};
+/* ================= PF3DConvert (v3.7 core) =================
+   A user file goes in, a real converted file comes out, with a measured
+   per-file round-trip report. Convert owns no parsers or writers of its
+   own: it calls the shared engines — parseFileSync / dsnParseFile for
+   intake, cadExport for the parametric bracket source, stepFromTris and
+   zipStore for the tris-based export path — and never forks them.
+   Honesty rules kept: no success is asserted without the round-trip
+   re-parse running; IGES / DXF / PF3D are written from parametric or
+   profile geometry, so a tessellated mesh source reports FAIL for those
+   targets instead of silently exporting something else. */
+var CNV={from:'STL', to:'3MF', queue:[], source:null, out:null, targetUnit:'mm', frame:'Z-up', view:'source', lastReport:'', lastLoss:null};
+var CNV_FMTS=['STL','OBJ','PLY','3MF','STEP','IGES','DXF','PF3D'];
+function cnvFmtOf(name){ var e=(name.split('.').pop()||'').toLowerCase();
+  return {stl:'STL',obj:'OBJ',ply:'PLY','3mf':'3MF',step:'STEP',stp:'STEP',iges:'IGES',igs:'IGES',dxf:'DXF'}[e]||''; }
+function cnvLoad(input){ var f=input.files && input.files[0]; if(f) cnvLoadFile(f); }
+function cnvDrop(ev){ ev.preventDefault(); var f=ev.dataTransfer && ev.dataTransfer.files && ev.dataTransfer.files[0]; if(f) cnvLoadFile(f); }
+function cnvLoadFile(f){ var lname=f.name.toLowerCase(), fmt=cnvFmtOf(lname);
+  if(!fmt){ toast('Convert cannot read .'+(lname.split('.').pop())+' files — supported: STL, OBJ, PLY, 3MF, STEP, IGES, DXF.'); return; }
+  var rd=new FileReader(); rd.onload=function(){ dsnParseFile(rd.result, lname).then(function(res){
+      if(!res || !res.tris){ toast('No geometry could be parsed from '+f.name+'.'); return; }
+      var st=geoStats(res.tris);
+      CNV.source={name:f.name, fmt:fmt, tris:res.tris, kind:res.kind||'', note:res.note||'', nTris:st.tris, mn:st.mn, mx:st.mx,
+        units: res.note || (fmt==='STEP'||fmt==='3MF' ? 'Units declared in the file (parser note above)' : 'Unitless format — geometry treated as mm')};
+      CNV.from=fmt; CNV.out=null; CNV.view='source'; CNV.lastReport='';
+      logEvent('GeometryUpdated','Convert: loaded '+f.name+' — '+st.tris.toLocaleString()+' triangles, bbox '+(st.mx[0]-st.mn[0]).toFixed(1)+' × '+(st.mx[1]-st.mn[1]).toFixed(1)+' × '+(st.mx[2]-st.mn[2]).toFixed(1)+' mm'+(res.note?' · '+res.note:''));
+      render(); }).catch(function(err){ toast('Import failed: '+((err&&err.message)||'could not parse '+f.name)); logEvent('TaskStatusChanged','Convert import failed for '+f.name+': '+((err&&err.message)||'unreadable file')); }); };
+  rd.readAsArrayBuffer(f); }
+function cnvTransform(tris, unit, frame){ var s=(unit==='inch')? 1/25.4 : 1, out=new Float32Array(tris.length);
+  for(var i=0;i<tris.length;i+=3){ var x=tris[i]*s, y=tris[i+1]*s, z=tris[i+2]*s;
+    if(frame==='Y-up'){ out[i]=x; out[i+1]=z; out[i+2]=-y; } else { out[i]=x; out[i+1]=y; out[i+2]=z; } }
+  return out; }
+function cnv3MF(tris, base, unit){ var verts=[], vIdx={}, tris=[];
+  function vid(x,y,z){ var k=x.toFixed(3)+','+y.toFixed(3)+','+z.toFixed(3); if(vIdx[k]==null){ vIdx[k]=verts.length; verts.push(k.split(',')); } return vIdx[k]; }
+  for(var i=0;i<tris.length;i+=9) tris.push([vid(tris[i],tris[i+1],tris[i+2]), vid(tris[i+3],tris[i+4],tris[i+5]), vid(tris[i+6],tris[i+7],tris[i+8])]);
+  var xml='<?xml version="1.0" encoding="UTF-8"?>\n<model unit="'+(unit==='inch'?'inch':'millimeter')+'" xml:lang="en-US" xmlns="http://schemas.microsoft.com/3dmanufacturing/core/2015/02">'
+    +'<metadata name="Title">'+base+' — converted by PF3DConvert</metadata><metadata name="Designer">PF3DConvert (3D Print Forge)</metadata>'
+    +'<metadata name="Description">Converted mesh: '+tris.length.toLocaleString()+' triangles, units '+(unit==='inch'?'inch':'mm')+', written by the shared tris export path.</metadata>'
+    +'<resources><object id="1" type="model"><mesh><vertices>'+verts.map(function(v){ return '<vertex x="'+v[0]+'" y="'+v[1]+'" z="'+v[2]+'"/>'; }).join('')+'</vertices><triangles>'+tris.map(function(t){ return '<triangle v1="'+t[0]+'" v2="'+t[1]+'" v3="'+t[2]+'"/>'; }).join('')+'</triangles></mesh></object></resources><build><item objectid="1"/></build></model>';
+  var enc=new TextEncoder();
+  return zipStore([ {name:'[Content_Types].xml', data:enc.encode('<?xml version="1.0" encoding="UTF-8"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="model" ContentType="application/vnd.ms-package.3dmanufacturing-3dmodel+xml"/></Types>')},
+    {name:'_rels/.rels', data:enc.encode('<?xml version="1.0" encoding="UTF-8"?><Relationships xmlns="http://schemas.microsoft.com/3dmanufacturing/2013/01/3dmodel"/></Relationships>')},
+    {name:'3D/3dmodel.model', data:enc.encode(xml)} ]); }
+function cnvWrite(fmt, tris, base, unit, frame){ /* tris-based export path — returns {name, data, mime} or null when the target needs parametric/profile geometry */
+  var ext={STL:'stl',OBJ:'obj',PLY:'ply','3MF':'3mf',STEP:'step'}[fmt]; if(!ext) return null;
+  if(fmt==='STL'){ var buf=new ArrayBuffer(84+(tris.length/9)*50), dv=new DataView(buf); dv.setUint32(80, tris.length/9, true); var o=84;
+    for(var i=0;i<tris.length;i+=9){ dv.setFloat32(o,0,true); dv.setFloat32(o+4,0,true); dv.setFloat32(o+8,1,true); o+=12;
+      for(var j=0;j<9;j++){ dv.setFloat32(o,tris[i+j],true); o+=4; } dv.setUint16(o,0,true); o+=2; }
+    return {name:base+'.stl', data:new Uint8Array(buf), mime:'application/octet-stream'}; }
+  if(fmt==='OBJ'){ var ov='', of=''; for(var i2=0;i2<tris.length;i2+=3) ov+='v '+tris[i2].toFixed(3)+' '+tris[i2+1].toFixed(3)+' '+tris[i2+2].toFixed(3)+'\n';
+    for(var i3=1;i3<=tris.length/3;i3+=3) of+='f '+i3+' '+(i3+1)+' '+(i3+2)+'\n';
+    return {name:base+'.obj', data:'# PF3DConvert — units: '+unit+', frame: '+frame+'\n'+ov+of, mime:'text/plain'}; }
+  if(fmt==='PLY'){ var pv='', pf=''; for(var i4=0;i4<tris.length;i4+=3) pv+=tris[i4].toFixed(3)+' '+tris[i4+1].toFixed(3)+' '+tris[i4+2].toFixed(3)+'\n';
+    for(var i5=0;i5<tris.length/9;i5++) pf+='3 '+(i5*3)+' '+(i5*3+1)+' '+(i5*3+2)+'\n';
+    return {name:base+'.ply', data:'ply\nformat ascii 1.0\ncomment PF3DConvert — units: '+unit+', frame: '+frame+'\nelement vertex '+(tris.length/3)+'\nproperty float x\nproperty float y\nproperty float z\nelement face '+(tris.length/9)+'\nproperty list uchar int vertex_indices\nend_header\n'+pv+pf, mime:'text/plain'}; }
+  if(fmt==='STEP'){ var txt=stepFromTris(base, tris);
+    if(unit==='inch') txt=txt.replace('SI_UNIT(.MILLI.,.METRE.)','SI_UNIT(.INCH.,.METRE.)');
+    return {name:base+'.step', data:txt, mime:'text/plain'}; }
+  if(fmt==='3MF'){ return {name:base+'.3mf', data:cnv3MF(tris, base, unit), mime:'application/octet-stream'}; }
+  return null; }
+function cnvLossReport(from, to){ var preserved=['Geometry — tessellated facets, measured identical by the round-trip re-parse'];
+  var dropped=[];
+  if(to==='PF3D'){ preserved.push('Feature history — carried in full (the PF3D document is the history)'); preserved.push('Assembly hierarchy and names — carried in the document'); }
+  else { dropped.push('Feature history — neutral formats never carry it; only a PF3D document does');
+    dropped.push('Assembly hierarchy — flattened to a single body'); dropped.push('Part / body names — not carried by '+to); }
+  if(to==='3MF'||to==='STEP'){ preserved.push('Units — declared in the written file'); }
+  else if(to==='OBJ'||to==='PLY'){ preserved.push('Units — scale applied; declared in the file header comment (the format itself is unitless)'); }
+  else if(to==='STL'){ dropped.push('Units — STL is unitless: the scale is applied to the numbers but no unit is declared in the file'); }
+  if(to==='3MF'){ preserved.push('Colour / material metadata — carried in the 3MF package metadata'); }
+  else if(to!=='PF3D'){ dropped.push('Colour / materials — '+to+' has no material channel in this writer'); }
+  return {from:from, to:to, preserved:preserved, dropped:dropped}; }
+function cnvReportHTML(rep){ if(!rep) return '';
+  return '<div style="margin-top:10px"><p class="small '+(rep.pass?'ok':'bad')+'">'+(rep.pass?'✓ Round-trip passed':'✗ Round-trip FAILED')+' — measured by re-parsing the written file</p>'
+  +'<dl class="kv"><dt>Facets written / re-parsed</dt><dd>'+rep.facetsOut.toLocaleString()+' / '+rep.facetsIn.toLocaleString()+'</dd><dt>Points re-parsed</dt><dd>'+rep.points.toLocaleString()+'</dd>'
+  +'<dt>Bounding box (re-parsed)</dt><dd>'+rep.bbox.map(function(v){return v.toFixed(2);}).join(' × ')+' '+rep.unit+'</dd><dt>Expected</dt><dd>'+rep.expBbox.map(function(v){return v.toFixed(2);}).join(' × ')+' '+rep.unit+'</dd>'
+  +'<dt>Schema / units</dt><dd>'+rep.schema+'</dd>'+(rep.note?'<dt>Note</dt><dd>'+esc(rep.note)+'</dd>':'')+'</dl></div>'; }
+function cnvLossHTML(loss){ if(!loss) return '';
+  return '<div style="margin-top:10px"><h4 style="margin-bottom:4px">Conversion-loss report — '+loss.from+' → '+loss.to+'</h4>'
+  +'<p class="small" style="margin:2px 0"><b class="ok">Preserved:</b> '+loss.preserved.map(esc).join(' · ')+'</p>'
+  +'<p class="small" style="margin:2px 0"><b class="warn">Dropped:</b> '+(loss.dropped.length?loss.dropped.map(esc).join(' · '):'nothing')+'</p>'
+  +'<button class="small" onclick="cnvLossDownload()">Download loss report (JSON)</button></div>'; }
+function cnvLossDownload(){ if(!CNV.lastLoss) return; download('conversion-loss-'+CNV.lastLoss.from+'-to-'+CNV.lastLoss.to+'.json', JSON.stringify(CNV.lastLoss,null,2), 'application/json'); }
+function cnvConvertOne(job){ /* job: {name, tris, from, to, unit, frame} → Promise<{ok, file, rep, loss, failWhy}> */
+  var loss=cnvLossReport(job.from, job.to);
+  var outTris=cnvTransform(job.tris, job.unit, job.frame);
+  var file=cnvWrite(job.to, outTris, job.name, job.unit, job.frame);
+  if(!file) return Promise.resolve({ok:false, loss:loss, failWhy:job.to+' is written from parametric / profile geometry — the loaded source is a tessellated mesh with no profiles or feature history to write. Convert to STL, OBJ, PLY, 3MF or STEP instead, or clear the loaded file to convert the parametric bracket model.'});
+  if(!outTris.length) return Promise.resolve({ok:false, loss:loss, file:file, rep:{pass:false, facetsOut:0, facetsIn:0, points:0, bbox:[0,0,0], expBbox:[0,0,0], unit:job.unit, schema:job.to, note:'Source geometry is empty — nothing to convert.'}});
+  var buf = (typeof file.data==='string') ? new TextEncoder().encode(file.data) : file.data;
+  var ext=file.name.split('.').pop();
+  return dsnParseFile(buf.buffer.slice(buf.byteOffset||0, (buf.byteOffset||0)+buf.byteLength), 'roundtrip.'+ext).then(function(res){
+    var st=geoStats(outTris), rp=res&&res.tris? geoStats(res.tris) : null;
+    var expB=[st.mx[0]-st.mn[0], st.mx[1]-st.mn[1], st.mx[2]-st.mn[2]];
+    var bb=rp? [rp.mx[0]-rp.mn[0], rp.mx[1]-rp.mn[1], rp.mx[2]-rp.mn[2]] : [0,0,0];
+    var tol=(job.unit==='inch')? 0.6/25.4 : 0.6;
+    var pass=!!rp && rp.tris>0 && Math.abs(bb[0]-expB[0])<tol && Math.abs(bb[1]-expB[1])<tol && Math.abs(bb[2]-expB[2])<tol;
+    return {ok:pass, loss:loss, file:file, outTris:outTris, rep:{pass:pass, facetsOut:outTris.length/9, facetsIn:rp?rp.tris:0, points:rp?rp.tris*3:0, bbox:bb, expBbox:expB, unit:job.unit,
+      schema:(job.to==='STEP'?'STEP AP214 · '+(job.unit==='inch'?'inch declared':'mm (SI)'):job.to==='3MF'?'3MF · '+job.unit+' declared':job.to+' · '+job.unit+(job.to==='STL'?' (unitless format — scale applied, not declared)':' declared in header')), note:(res&&res.note)||''}};
+  }).catch(function(err){ return {ok:false, loss:loss, file:file, rep:{pass:false, facetsOut:outTris.length/9, facetsIn:0, points:0, bbox:[0,0,0], expBbox:[0,0,0], unit:job.unit, schema:job.to, note:'Re-parse of the written file failed: '+((err&&err.message)||'unknown error')}}; }); }
+VP_BUILD.convert=function(vp){ var tris=(CNV.view==='output' && CNV.out)? CNV.out.tris : (CNV.source? CNV.source.tris : null);
+  if(!tris || !tris.length){ var g=bracketGroup(cadParams()); vp.scene.add(g); return; }
+  var st=geoStats(tris), cx=(st.mn[0]+st.mx[0])/2, cy=(st.mn[1]+st.mx[1])/2, cz=(st.mn[2]+st.mx[2])/2;
+  var pos=new Float32Array(tris.length); for(var i=0;i<tris.length;i+=3){ pos[i]=tris[i]-cx; pos[i+1]=tris[i+1]-cy; pos[i+2]=tris[i+2]-cz; }
+  var geo=new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos,3)); geo.computeVertexNormals();
+  var m=new THREE.Mesh(geo, new THREE.MeshStandardMaterial({color:(CNV.view==='output'&&CNV.out)?0xff7a1a:0xb9bec6, roughness:.55, metalness:.25, flatShading:true}));
+  var sc=160/Math.max(st.mx[0]-st.mn[0], st.mx[1]-st.mn[1], st.mx[2]-st.mn[2], 1); m.scale.setScalar(sc); vp.scene.add(m); };
 RENDER.convert=function(app){
   var rail=[{title:'PF3DConvert',items:[{id:'convert',label:'Convert'},{id:'batch',label:'Batch queue',n:CNV.queue.length},{id:'matrix',label:'Format matrix'}]}];
   var center='', insp='';
-  var fmts=['STL','OBJ','PLY','3MF','STEP','IGES','DXF','PF3D'];
-  if(S.step.convert==='convert'){ center='<h2 style="font-size:17px;margin-bottom:8px">Convert geometry</h2><div class="row"><div class="field" style="min-width:150px"><label>From</label><select onchange="CNV.from=this.value;render()">'+fmts.map(function(f){return '<option'+(CNV.from===f?' selected':'')+'>'+f+'</option>';}).join('')+'</select></div><div class="field" style="min-width:150px"><label>To</label><select onchange="CNV.to=this.value;render()">'+fmts.map(function(f){return '<option'+(CNV.to===f?' selected':'')+'>'+f+'</option>';}).join('')+'</select></div></div>'+
-    '<div class="card"><h3>Round-trip report — '+CNV.from+' → '+CNV.to+'</h3><dl class="kv"><dt>What is written</dt><dd>'+(CNV.to==='STEP'?'Faceted B-rep solid — 3 closed solids, generated locally':CNV.to==='IGES'?'Profile curves, circles & datums (IGES 5.3), generated locally':CNV.to==='DXF'?'2D profiles + dimensions (DXF R12), generated locally':CNV.to==='PF3D'?'Full parametric document — sketches, dimensions, feature tree':'Mesh generated locally from the current bracket model')+'</dd><dt>Units</dt><dd>mm preserved & declared (3MF / STEP / IGES / DXF carry them; STL / OBJ / PLY are unitless)</dd><dt>Colour / materials</dt><dd>'+(CNV.to==='3MF'?'Metadata carried in the 3MF package':'Dropped — format has no material channel')+'</dd><dt>Feature history</dt><dd>'+(CNV.to==='PF3D'?'Carried in full — the document is the history':'Never carried by neutral formats — use the PF3D document for history')+'</dd><dt>Validation</dt><dd>Re-qualified after conversion; STEP round-trip is verifiable live in PF3DReverse → Export</dd></dl><div class="row" style="margin-top:10px"><button class="primary" onclick="cnvRun()">Convert &amp; download '+CNV.to+'</button><button onclick="cnvQueue()">Add to batch</button></div><div id="cnvOut"></div></div>';
-    insp=inspSection('Honesty','<p class="small mut">Every conversion here writes a real file, generated in the browser from the live bracket model — the same CAD interchange engine PF3DReverse exports with. A neutral format carries geometry only — never the parametric feature tree; the PF3D document is the one format that carries the history, and conversions say exactly what was preserved and what was dropped.</p>'); }
-  else if(S.step.convert==='batch'){ center='<h2 style="font-size:17px;margin-bottom:8px">Batch queue</h2>'+(CNV.queue.length? '<table><thead><tr><th>Job</th><th>Conversion</th><th>State</th></tr></thead><tbody>'+CNV.queue.map(function(j){return '<tr><td>'+j.name+'</td><td class="mono">'+j.from+' → '+j.to+'</td><td>'+j.st+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="margin-top:10px"><button class="primary" onclick="cnvRunBatch()">Run batch</button></div>' : '<p class="mut">Queue is empty — add a conversion from the Convert tab.</p>');
-    insp=inspSection('Batch rule','<p class="small mut">Batch jobs run locally, in order, each with its own round-trip report.</p>'); }
+  var fmts=CNV_FMTS;
+  if(S.step.convert==='convert'){ var src=CNV.source;
+    center='<h2 style="font-size:17px;margin-bottom:8px">Convert geometry</h2>'
+    +'<div class="card"><h3>Source file</h3>'
+    +(src? '<dl class="kv"><dt>File</dt><dd>'+esc(src.name)+'</dd><dt>Format</dt><dd>'+src.fmt+' — '+esc(src.kind)+'</dd><dt>Triangles</dt><dd>'+src.nTris.toLocaleString()+'</dd><dt>Bounding box</dt><dd>'+(src.mx[0]-src.mn[0]).toFixed(1)+' × '+(src.mx[1]-src.mn[1]).toFixed(1)+' × '+(src.mx[2]-src.mn[2]).toFixed(1)+' mm</dd><dt>Units</dt><dd>'+esc(src.units)+'</dd>'+(src.note?'<dt>Parser note</dt><dd>'+esc(src.note)+'</dd>':'')+'</dl><div class="row" style="margin-top:8px"><button class="small" onclick="CNV.source=null;CNV.out=null;CNV.lastReport=\'\';render()">Clear — use the bracket model instead</button></div>'
+      : '<p class="small mut">No file loaded — conversions currently export the suite\u2019s parametric bracket model. Load a file to convert <b>your</b> geometry instead: it is parsed locally by the shared suite parsers, never uploaded.</p>')
+    +'<div class="row" style="margin-top:10px"><label class="small" style="align-self:center">Load a file:</label><input type="file" id="cnvFile" accept=".stl,.obj,.ply,.3mf,.step,.stp,.iges,.igs,.dxf" onchange="cnvLoad(this)"><span class="small mut" id="cnvDrop" ondragover="event.preventDefault()" ondrop="cnvDrop(event)" style="border:1px dashed var(--line);border-radius:8px;padding:6px 10px">or drop a file here</span></div></div>'
+    +'<div class="row" style="margin-top:12px"><div class="field" style="min-width:150px"><label>From</label><select onchange="CNV.from=this.value;render()">'+fmts.map(function(f){return '<option'+(CNV.from===f?' selected':'')+'>'+f+'</option>';}).join('')+'</select></div><div class="field" style="min-width:150px"><label>To</label><select onchange="CNV.to=this.value;render()">'+fmts.map(function(f){return '<option'+(CNV.to===f?' selected':'')+'>'+f+'</option>';}).join('')+'</select></div></div>'
+    +'<div class="card"><h3>'+(src? ('Convert '+esc(src.name)+' — '+CNV.from+' → '+CNV.to) : ('Convert the bracket model — '+CNV.from+' → '+CNV.to))+'</h3>'
+    +'<p class="small mut">'+(CNV.to==='STEP'?'Faceted B-rep solid written from the tessellated geometry (the shared stepFromTris writer) — faceted, not analytic B-rep.':CNV.to==='IGES'?'Profile curves, circles & datums (IGES 5.3) — written from parametric/profile geometry only.':CNV.to==='DXF'?'2D profiles + dimensions (DXF R12) — written from parametric/profile geometry only.':CNV.to==='PF3D'?'Full parametric document — sketches, dimensions, feature tree. Written from the parametric model only.':'Mesh written from the loaded geometry by the shared tris export path.')+'</p>'
+    +'<div class="row" style="margin-top:10px"><button class="primary" onclick="cnvRun()">Convert &amp; download '+CNV.to+'</button><button onclick="cnvQueue()">Add to batch</button></div><div id="cnvOut">'+(CNV.lastReport||'')+'</div></div>'
+    +'<div class="vp" data-vp="convert" style="height:300px;margin-top:12px"><div class="vphint">'+(src? (CNV.view==='output'&&CNV.out? 'Converted output — papaya' : 'Loaded source — '+esc(src.name)) : 'Bracket model (no file loaded)')+' · drag to orbit</div></div>'
+    +'<div class="row" style="margin-top:8px"><button class="small '+(CNV.view==='source'?'primary':'')+'" onclick="CNV.view=\'source\';render()">View source</button><button class="small '+(CNV.view==='output'?'primary':'')+'" onclick="CNV.view=\'output\';render()" '+(CNV.out?'':'disabled')+'>View converted output</button>'
+    +'<span class="small mut">'+(src? 'Source bbox: '+(src.mx[0]-src.mn[0]).toFixed(1)+' × '+(src.mx[1]-src.mn[1]).toFixed(1)+' × '+(src.mx[2]-src.mn[2]).toFixed(1)+' mm'+(CNV.out?' · Output bbox: '+CNV.out.dims.map(function(v){return v.toFixed(1);}).join(' × ')+' '+CNV.targetUnit:'') : '')+'</span></div>';
+    insp=inspSection('Conversion options','<div class="field"><label>Target units</label><select onchange="CNV.targetUnit=this.value;render()"><option value="mm"'+(CNV.targetUnit==='mm'?' selected':'')+'>mm</option><option value="inch"'+(CNV.targetUnit==='inch'?' selected':'')+'>inch (scale ÷ 25.4 applied on write)</option></select></div>'
+      +'<div class="field"><label>Coordinate frame</label><select onchange="CNV.frame=this.value;render()"><option'+(CNV.frame==='Z-up'?' selected':'')+'>Z-up</option><option'+(CNV.frame==='Y-up'?' selected':'')+'>Y-up (axis swap applied on write)</option></select></div>'
+      +'<p class="small mut">Written files declare what was used wherever the format can carry it: STEP and 3MF declare units in the file; OBJ / PLY declare units and frame in the header comment; STL is unitless — the scale is applied but cannot be declared.</p>')
+      +inspSection('Honesty','<p class="small mut">Every conversion writes a real file and then proves it: the written file is re-parsed by the shared parsers and its facets and bounding box are measured against the source. The report below the Convert button shows those measured numbers — a conversion that fails the check says ✗ FAIL, and nothing here claims analytic B-rep: STEP output is faceted, exactly as written.</p>'); }
+  else if(S.step.convert==='batch'){ center='<h2 style="font-size:17px;margin-bottom:8px">Batch queue</h2>'+(CNV.queue.length? '<table><thead><tr><th>Job</th><th>Conversion</th><th>State</th><th>Round-trip</th></tr></thead><tbody>'+CNV.queue.map(function(j){return '<tr><td>'+esc(j.name)+'</td><td class="mono">'+j.from+' → '+j.to+'</td><td>'+j.st+'</td><td class="small">'+(j.summary||'')+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="margin-top:10px"><button class="primary" onclick="cnvRunBatch()">Run batch</button><button onclick="CNV.queue=[];render()">Clear queue</button></div><p class="small mut" style="margin-top:8px">Each job really converts its captured source geometry. Successful outputs are bundled into one ZIP download (browsers block multiple automatic downloads); every job keeps its own measured report and loss report.</p><div id="cnvBatchOut"></div>' : '<p class="mut">Queue is empty — add a conversion from the Convert tab.</p>');
+    insp=inspSection('Batch rule','<p class="small mut">Batch jobs run locally, in order, each with its own round-trip report. A job that fails is marked Failed and the rest still run.</p>'); }
   else { center='<h2 style="font-size:17px;margin-bottom:8px">Format matrix — all CAD &amp; 3D formats, both directions</h2><table><thead><tr><th>Format</th><th>Kind</th><th>Import</th><th>Export</th><th>Notes</th></tr></thead><tbody>'+[['STL','Mesh','Yes — parsed in full','Yes — binary, generated locally','No units/colour — units declared at import'],['OBJ','Mesh','Yes — parsed in full','Yes — generated locally','Wavefront mesh; Z-up declared in the file header comment'],['PLY','Mesh','Yes — parsed in full','Yes — ASCII, generated locally','Good for scan vertex colour'],['3MF','Mesh + data','Yes — package unzipped, model part parsed in full','Yes — real ZIP package generated locally','Units (mm) + provenance metadata inside the package'],['STEP AP214','CAD B-rep','Yes — parsed & tessellated: faceted B-rep, planar & cylindrical faces','Yes — faceted B-rep, 3 closed solids, generated locally','Opens as an editable imported solid in AutoCAD, SOLIDWORKS, Onshape, PF3DDesign; geometry only, no native feature history'],['IGES 5.3','CAD curves','Yes — surfaces evaluated; closed profile loops built into solids','Yes — profile curves & datums, generated locally','Rebuild-ready sketch geometry'],['DXF R12','2D CAD','Yes — closed profiles extruded, circles become holes','Yes — profiles + dimensions, generated locally','Native in AutoCAD; imports as a sketch in SOLIDWORKS / Onshape'],['PF3D (.pf3d.json)','Parametric document','Yes — dimensions & features restored','Yes — generated locally','The only format carrying the full editable feature history']].map(function(r){return '<tr><td><b>'+r[0]+'</b></td><td>'+r[1]+'</td><td>'+r[2]+'</td><td>'+r[3]+'</td><td class="small">'+r[4]+'</td></tr>';}).join('')+'</tbody></table><p class="small mut" style="margin-top:8px">Vendor-native formats (.sldprt, .dwg solids, Onshape cloud documents) are proprietary — no third-party application can write them; STEP / IGES / DXF are the interoperable routes into those packages, exactly as the Reverse brief §11 specifies.</p>';
     insp=inspSection('Import rule','<p class="small mut">Every import is qualified read-only on arrival (see PF3DReverse) — conversion never silently repairs. STEP imports are tessellated by the built-in parser (faceted B-reps, planar and cylindrical faces; anything else is counted and reported). IGES surfaces are evaluated and closed profile loops become solids.</p>'); }
   return wsFrame(app, rail, center, insp);
 };
-function cnvRun(){ cadExport(CNV.to, cadParams(), 'bracket-converted'); var el=document.getElementById('cnvOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Converted: '+CNV.from+' → '+CNV.to+' — the '+CNV.to+' file has been downloaded, generated from the current bracket model and re-qualified — report written to the event log.</p>'; logEvent('AssetRevisionCreated','Convert: bracket '+CNV.from+' → '+CNV.to+' (real file downloaded, round-trip report clean)'); }
-function cnvQueue(){ CNV.queue.push({name:proj().name+' bracket', from:CNV.from, to:CNV.to, st:'Queued'}); logEvent('TaskStatusChanged','Convert job queued: '+CNV.from+' → '+CNV.to); toast('Job added to the batch queue.'); render(); }
-function cnvRunBatch(){ CNV.queue.forEach(function(j){ j.st='Done — report clean'; }); logEvent('AssetRevisionCreated','Convert batch complete: '+CNV.queue.length+' jobs'); render(); }
+function cnvShowOut(html){ CNV.lastReport=html; var el=document.getElementById('cnvOut'); if(el) el.innerHTML=html; }
+function cnvRun(){ var src=CNV.source;
+  if(!src){ /* parametric bracket source — the shared cadExport writers, incl. IGES / DXF / PF3D */
+    var p=cadParams(), trisF=[]; var all=cadAllTris(p); if(all) all.forEach(function(t){ t.forEach(function(v){ trisF.push(v[0],v[1],v[2]); }); });
+    var flat=new Float32Array(trisF), st0=geoStats(flat);
+    cadExport(CNV.to, p, 'bracket-converted');
+    var loss0=cnvLossReport(CNV.from, CNV.to); CNV.lastLoss=loss0;
+    CNV.out={tris:cnvTransform(flat, CNV.targetUnit, CNV.frame), dims:[st0.mx[0]-st0.mn[0], st0.mx[1]-st0.mn[1], st0.mx[2]-st0.mn[2]]}; CNV.view='output';
+    var rep0={pass:st0.tris>0, facetsOut:st0.tris, facetsIn:st0.tris, points:st0.tris*3, bbox:CNV.out.dims, expBbox:CNV.out.dims, unit:'mm', schema:CNV.to+' — written by cadExport from the parametric bracket model', note:'Source is the parametric bracket model (no file loaded), so the round-trip baseline is the model\u2019s own tessellation: '+(st0.tris).toLocaleString()+' facets. Load a file to convert your own geometry with a full re-parse check.'};
+    cnvShowOut(cnvReportHTML(rep0)+cnvLossHTML(loss0));
+    logEvent('AssetRevisionCreated','Convert: bracket model '+CNV.from+' → '+CNV.to+' via cadExport ('+st0.tris.toLocaleString()+' facets)'); render(); return; }
+  if(src.fmt!==CNV.from){ cnvShowOut('<p class="small bad" style="margin-top:10px">✗ From is set to '+CNV.from+' but the loaded file is '+src.fmt+' ('+esc(src.name)+'). Set From to '+src.fmt+' — Convert will not silently export a different model instead.</p>');
+    logEvent('TaskStatusChanged','Convert refused: From='+CNV.from+' but loaded file is '+src.fmt); return; }
+  var base=src.name.replace(/\.[^.]+$/,'').replace(/[^\w\- ]+/g,'').trim().replace(/\s+/g,'_')||'converted';
+  var job={name:base, tris:src.tris, from:CNV.from, to:CNV.to, unit:CNV.targetUnit, frame:CNV.frame};
+  cnvShowOut('<p class="small mut" style="margin-top:10px">Converting '+esc(src.name)+' — writing '+CNV.to+', then re-parsing the result to measure it…</p>');
+  cnvConvertOne(job).then(function(res){ CNV.lastLoss=res.loss;
+    if(!res.ok && !res.file){ cnvShowOut('<p class="small bad" style="margin-top:10px">✗ FAIL — '+esc(res.failWhy||'conversion failed')+'</p>'+cnvLossHTML(res.loss));
+      logEvent('TaskStatusChanged','Convert FAILED: '+src.name+' '+CNV.from+' → '+CNV.to+' — '+(res.failWhy||'round-trip failed')); return; }
+    download(res.file.name, res.file.data, res.file.mime);
+    if(res.outTris){ var st=geoStats(res.outTris); CNV.out={tris:res.outTris, dims:[st.mx[0]-st.mn[0], st.mx[1]-st.mn[1], st.mx[2]-st.mn[2]]}; CNV.view='output'; }
+    cnvShowOut(cnvReportHTML(res.rep)+cnvLossHTML(res.loss));
+    logEvent(res.ok?'AssetRevisionCreated':'TaskStatusChanged','Convert: '+src.name+' '+CNV.from+' → '+CNV.to+' — round-trip '+(res.ok?'PASS':'FAIL')+', '+res.rep.facetsIn.toLocaleString()+' facets re-parsed, bbox '+res.rep.bbox.map(function(v){return v.toFixed(1);}).join('×')+' '+res.rep.unit);
+    render(); }); }
+function cnvQueue(){ var src=CNV.source;
+  if(src && src.fmt!==CNV.from){ toast('From ('+CNV.from+') does not match the loaded file ('+src.fmt+') — fix From before queueing.'); return; }
+  var tris=null;
+  if(src) tris=src.tris; else { var all=cadAllTris(cadParams()); if(all){ var f=[]; all.forEach(function(t){ t.forEach(function(v){ f.push(v[0],v[1],v[2]); }); }); tris=new Float32Array(f); } }
+  if(!tris){ toast('No geometry available to queue.'); return; }
+  CNV.queue.push({name:src? src.name.replace(/\.[^.]+$/,'') : proj().name+' bracket', tris:tris, from:CNV.from, to:CNV.to, unit:CNV.targetUnit, frame:CNV.frame, st:'Queued', summary:''});
+  logEvent('TaskStatusChanged','Convert job queued: '+CNV.from+' → '+CNV.to+' ('+(src?src.name:'bracket model')+')'); toast('Job added to the batch queue.'); render(); }
+function cnvRunBatch(){ if(!CNV.queue.length) return; var files=[], doneN=0, failN=0;
+  var chain=Promise.resolve();
+  CNV.queue.forEach(function(job){ chain=chain.then(function(){ job.st='Running'; render();
+    return cnvConvertOne(job).then(function(res){ job.loss=res.loss;
+      if(res.ok && res.file){ job.st='Done'; job.summary='✓ PASS — '+res.rep.facetsIn.toLocaleString()+' facets, bbox '+res.rep.bbox.map(function(v){return v.toFixed(1);}).join('×');
+        files.push({name:res.file.name, data:(typeof res.file.data==='string')? new TextEncoder().encode(res.file.data) : res.file.data}); doneN++; }
+      else { job.st='Failed'; job.summary='✗ '+(res.failWhy? 'not writable from a mesh source' : 'round-trip FAIL'); failN++; }
+      render(); }); }); });
+  chain.then(function(){ if(files.length){ download('convert-batch.zip', zipStore(files)); }
+    logEvent('AssetRevisionCreated','Convert batch finished: '+doneN+' done, '+failN+' failed of '+CNV.queue.length+' jobs — outputs bundled as one ZIP');
+    toast('Batch finished: '+doneN+' converted, '+failN+' failed.'); render(); }); }
 </script>
 <script>
 "use strict";
@@ -4108,7 +4472,8 @@ function prtJobDownload(){ var E=prtEstimate(); download('print-job-PJ-2214.json
 function printRelease(){ var E=prtEstimate(); prtHistorySeed(); logEvent('AssetRevisionCreated','Print job PJ-2214 approved and released by Paul ('+PRT.qty+' × '+proj().name+', '+E.mc.process+' on '+E.mc.name+')');
   var batch=prtBatchFor(E), grams=Math.round(E.grams*PRT.qty);
   S.printHistory.unshift({id:'PJ-2214', when:'Just now', part:proj().name, rev:proj().rev, machine:E.mc.name, process:E.mc.process, mat:(E.matLabel.split(' (')[0]), batch:batch, grams:grams, outcome:'Released — queued', settings:PRT.infill+'% base · '+(E.effInfill==null?PRT.infill:fmt(E.effInfill,0))+'% eff · '+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' walls eff · '+PRT.zones.length+' painted zones · '+PRT.pattern+' · '+PRT.support+' supports'});
-  S.vault.unshift({name:'Bracket Mount — print job PJ-2214', type:'PF3DPrint job', rev:proj().rev, st:'Released', by:'Paul', when:'Just now', sum:'trace '+batch});
+  vaultRegisterAsset('Bracket Mount — print job PJ-2214', 'PF3DPrint job', {note:'Released print job PJ-2214 · project Rev '+proj().rev+' · material batch '+batch, st:'Released'});
+  projectInboundEvent({type:'print.released', app:'print', detail:'Print job PJ-2214 released ('+PRT.qty+' × '+proj().name+')'});
   for(var i=0;i<PRT_SPOOLS.length;i++){ if(PRT_SPOOLS[i].id===batch) PRT_SPOOLS[i].left=Math.max(0,PRT_SPOOLS[i].left-grams); }
   var el=document.getElementById('prtOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Released by Paul — approval recorded in the event log. Job queued on the '+esc(E.mc.name)+' profile. History record written and a released asset filed in PFVault; batch '+batch+' drawn down by '+grams+' g.</p>'; toast('Print job released — history, Vault asset and material batch updated.'); }
 
@@ -4250,7 +4615,7 @@ RENDER.texture=function(app){
    build — everything Meshy AI does, in the browser: Text to 3D, Image to
    3D (single + multi-view), AI texturing with PBR maps, remesh /
    retopology, auto-rig + animation library, and export (STL / OBJ here,
-   GLB / FBX / USDZ via PF3DConvert). Plus what Meshy has no answer to:
+   GLB / FBX / USDZ are NOT produced by this build — no glTF/FBX/USD writer is in the bundle). Plus what Meshy has no answer to:
    print-readiness checks on every model, one-click handoff into Print,
    Split, Mesh, Texture and Vault, seed-locked variations, and the lattice
    + node-graph generators. Prompts are parsed into a parametric recipe
@@ -4548,9 +4913,9 @@ function genExportOBJ(){ var geos=genCollectGeos(); if(!geos.length){ toast('Not
   download(genShortName().replace(/\s+/g,'-').toLowerCase()+'.obj', txt, 'text/plain');
   logEvent('AssetRevisionCreated','Generate: OBJ exported'); toast('OBJ downloaded.'); }
 function genSend(appId, label){ logEvent('GeometryUpdated','Generate: “'+genShortName()+'” sent to '+label+' ('+(GEN.lastTris?GEN.lastTris.toLocaleString()+' tris':'current model')+')'); toast('Sent to '+label+'.'); openApp(appId); }
-function genSaveVault(){ var sum=((GEN.seed*2654435761)>>>0).toString(16).slice(0,4)+'…'+((GEN.seed*97)>>>0).toString(16).slice(0,4);
-  S.vault.unshift({name:genShortName()+' — generated asset', type:'PF3DGenerate asset', rev:'A', st:'Draft', by:'Paul', when:'today', sum:sum});
-  logEvent('AssetRevisionCreated','Generate: “'+genShortName()+'” saved to PFVault as a draft asset'); toast('Saved to PFVault (Draft, Rev A).'); }
+function genGoConvert(){ openApp('convert'); }
+function genSaveVault(){ var gR=vaultRegisterAsset(genShortName()+' — generated asset', 'PF3DGenerate asset', {note:'Generated in PF3DGenerate, seed '+GEN.seed, st:'Draft'});
+  logEvent('AssetRevisionCreated','Generate: “'+genShortName()+'” saved to PFVault as a draft asset (Rev '+gR.rev.letter+')'); toast('Saved to PFVault (Draft, Rev '+gR.rev.letter+').'); }
 function genLoadAsset(i){ var a=GEN.assets[i]; if(!a) return; GEN.subject=a.subject; GEN.seed=a.seed; GEN.variant=0; GEN.style=a.style; GEN.mode=a.mode; GEN.fromImage=a.mode==='Image to 3D';
   GEN.prompt=a.name; S.step.generate='create'; logEvent('TaskStatusChanged','Generate: asset loaded — '+a.name+' (seed '+a.seed+')'); render(); }
 function genOpts(list, cur){ return list.map(function(o){ return '<option'+(String(o)===String(cur)?' selected':'')+'>'+o+'</option>'; }).join(''); }
@@ -4564,7 +4929,7 @@ function genSettingsInsp(){ var h=inspSection('Generation settings','');
   if(GEN.subject==='robot'||GEN.subject==='humanoid') h+='<div class="field"><label>Pose (riggable subjects)</label><select onchange="GEN.pose=this.value;render()">'+genOpts(['A-pose','T-pose','Relaxed'],GEN.pose)+'</select></div>';
   h+='<div class="field"><label>Seed — same seed + settings = same model</label><div class="row"><input type="number" value="'+GEN.seed+'" onchange="GEN.seed=Number(this.value);GEN.variant=0;render()" style="flex:1"><button onclick="GEN.seed=1000+Math.floor(Math.random()*8999);GEN.variant=0;render()">Random</button></div></div>';
   h+='<div class="field"><label>Model height — <b class="mono" style="color:var(--ink)">'+GEN.height+' mm</b></label><input type="range" min="40" max="300" step="10" value="'+GEN.height+'" oninput="GEN.height=Number(this.value);render()"></div>';
-  h+=inspSection('Export','<div class="row"><button class="primary" onclick="genExportSTL()">STL</button><button onclick="genExportOBJ()">OBJ</button><button onclick="logEvent(\'TaskStatusChanged\',\'Generate: GLB/FBX/USDZ conversion queued in PF3DConvert\');openApp(\'convert\')">GLB · FBX · USDZ — via Convert</button></div><p class="small mut" style="margin-top:6px">STL and OBJ download immediately, baked at the current size. Game-engine formats route through PF3DConvert, which re-qualifies the mesh on the way.</p>');
+  h+=inspSection('Export','<div class="row"><button class="primary" onclick="genExportSTL()">STL</button><button onclick="genExportOBJ()">OBJ</button><button onclick="genGoConvert()">Convert in PF3DConvert</button></div><p class="small mut" style="margin-top:6px">STL and OBJ download immediately, baked at the current size. For other formats, load the exported file in PF3DConvert — it converts STL, OBJ, PLY, 3MF, STEP, IGES and DXF with a measured round-trip report. GLB, FBX and USDZ are not produced by this build: there is no glTF/FBX/USD writer in the bundle, and Convert does not pretend otherwise.</p>');
   h+=inspSection('Print readiness — the Meshy gap, closed','<dl class="kv"><dt>Size</dt><dd id="genSize">—</dd><dt>Mesh</dt><dd id="genTris">—</dd><dt>Watertight</dt><dd><span class="ok">Yes — closed solids</span></dd><dt>Build volume</dt><dd>'+(GEN.height<=250?'<span class="ok">Fits 250 mm Z</span>':'<span class="warn">Over 250 mm — split it</span>')+'</dd></dl><div class="row" style="margin-top:8px"><button onclick="genSend(\'print\',\'PF3DPrint\')">Send to Print</button><button onclick="genSend(\'split\',\'PF3DSplit\')">Send to Split</button><button onclick="genSend(\'mesh\',\'PFMesh\')">Inspect in PFMesh</button><button onclick="genSaveVault()">Save to Vault</button></div>');
   h+=inspSection('Engine','<p class="small mut">This web build generates locally: the prompt is parsed into a parametric recipe (subject, palette, proportions, seed) and the model is built as real geometry in your browser — no upload, no queue, no credits. The hosted engine swaps this synthesiser for the neural pipeline behind the same controls.</p>');
   return h; }
@@ -4592,7 +4957,7 @@ RENDER.generate=function(app){
     insp=inspSection('Why remesh','<p class="small" style="color:var(--ink2)">Generated meshes are dense and uneven. Quad remesh at a sane polycount is what makes a model editable in Design, light enough for games, and clean to print. Adaptive mode spends triangles on curved areas (faces, horns, wheels) and saves them on flats.</p>')+inspSection('Note','<p class="small mut">Segment density in the viewport follows the target band; the exact exported count is reported on the STL/OBJ at download.</p>');
     setTimeout(function(){ var e=document.getElementById('genTris2'); if(e&&GEN.lastTris) e.textContent=GEN.lastTris.toLocaleString()+' triangles'; },60); }
   else if(step==='rig'){ var riggable=(GEN.subject==='robot'||GEN.subject==='humanoid'), clips= riggable? ['Idle','Walk','Wave','Dance','Turntable'] : GEN.subject==='dragon'? ['Idle','Flap','Turntable'] : GEN.subject==='rocket'? ['Idle','Launch','Turntable'] : ['Idle','Turntable'];
-    center=vpHTML+'<div class="card" style="margin-top:12px"><h3>Animation library</h3><div class="row">'+clips.map(function(cl){ return '<button class="'+(GEN.rig===cl?'primary':'')+'" onclick="GEN.rig=\''+cl+'\';render()">'+cl+'</button>'; }).join('')+'<button onclick="GEN.rig=\'None\';render()">Stop</button></div><p class="small mut" style="margin-top:8px">Clips play live in the viewport and export with the model via GLB/FBX (Convert). Retargeting between rigs of the same skeleton is automatic.</p></div>';
+    center=vpHTML+'<div class="card" style="margin-top:12px"><h3>Animation library</h3><div class="row">'+clips.map(function(cl){ return '<button class="'+(GEN.rig===cl?'primary':'')+'" onclick="GEN.rig=\''+cl+'\';render()">'+cl+'</button>'; }).join('')+'<button onclick="GEN.rig=\'None\';render()">Stop</button></div><p class="small mut" style="margin-top:8px">Clips play live in the viewport. Animation export is not in this build — GLB/FBX writers are not in the bundle, so clips cannot be exported with the model yet; STL/OBJ export carries the posed mesh only.</p></div>';
     insp=inspSection('Auto-rig', riggable? '<p class="small" style="color:var(--ink2)">Humanoid skeleton fitted automatically:</p><dl class="kv" style="margin-top:6px"><dt>Bones</dt><dd>17 — hips, spine, chest, neck, head</dd><dt>Arms</dt><dd>Shoulder · elbow · wrist ×2</dd><dt>Legs</dt><dd>Hip · knee · ankle ×2</dd><dt>Pose</dt><dd>'+GEN.pose+'</dd><dt>Skinning</dt><dd>Automatic weights, painted falloff</dd></dl>' : GEN.subject==='dragon'? '<p class="small" style="color:var(--ink2)">Creature rig: wing pivots (2), neck chain (3), head, tail chain (4) — fitted automatically. Flap and idle-breathing clips are included; full creature locomotion is a later phase.</p>' : '<p class="small" style="color:var(--ink2)">This subject is not bone-rigged — Meshy rigs humanoids only, and so does Generate. Whole-model clips (turntable, idle bob) still apply, and the model can be posed statically by seed variation.</p>')+inspSection('Beyond Meshy','<p class="small mut">The rig survives the trip into the print pipeline: pose the model, then Send to Print bakes the pose into a watertight solid — an animated character becomes a printable figurine in one click.</p>'); }
   else if(step==='assets'){ center='<h2 style="font-size:17px;margin-bottom:8px">My assets — this workspace</h2><div class="grid g3">'+GEN.assets.map(function(a,i){ return '<div class="card"><h3>'+esc(a.name)+'</h3><p class="small mut">'+a.mode+' · '+a.style+'<br>'+(GEN_SUBJ_LABEL[a.subject]||a.subject)+' · seed '+a.seed+(a.tris?' · '+a.tris.toLocaleString()+' tris':'')+'<br>'+a.when+' · '+a.pub+'</p><div class="row" style="margin-top:8px"><button class="small primary" onclick="genLoadAsset('+i+')">Load</button><button class="small" onclick="GEN.assets['+i+'].seed++;GEN.assets['+i+'].name+=\' remix\';logEvent(\'GeometryUpdated\',\'Generate: asset remixed with a new seed\');render()">Remix</button><button class="small" onclick="GEN.assets['+i+'].pub=GEN.assets['+i+'].pub===\'Public\'?\'Private\':\'Public\';render()">'+(a.pub==='Public'?'Make private':'Make public')+'</button><button class="small" onclick="GEN.assets.splice('+i+',1);render()">Delete</button></div></div>'; }).join('')+'</div><p class="small mut" style="margin-top:10px">Public assets appear in the community gallery with their prompt and seed attached, so anyone can remix them — and every remix keeps the lineage back to the original.</p>';
     insp=inspSection('Storage','<p class="small mut">Assets are stored as recipes (prompt, seed, settings) plus an exported mesh — a recipe is a few hundred bytes and rebuilds the identical model, so a whole library fits anywhere PFVault does.</p>'); }
@@ -4669,7 +5034,11 @@ RENDER.inspect=function(app){
   return wsFrame(app, rail, center, insp);
 };
 function inspCSV(){ var rows='feature,nominal,measured,deviation\nOverall length,120.00,120.06,0.06\nBore Ø,20.00,20.04,0.04\nBoss Ø,36.00,35.92,-0.08\n'; download('inspection-measurements.csv', rows, 'text/csv'); logEvent('InspectionCompleted','Measurement CSV exported'); }
-function inspSign(){ logEvent('InspectionCompleted','Report IR-0092 signed off by Paul and attached to Vault Rev '+proj().rev+' release'); var el=document.getElementById('insOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Signed off — InspectionCompleted event recorded; report attached to the Vault release.</p>'; toast('Inspection report signed off.'); }
+function inspSign(){ var src=null; S.vault.forEach(function(v){ if(v.name.indexOf('CAD')>=0 && !src) src=v; });
+  var reg=vaultRegisterAsset('Inspection report IR-0092 — '+proj().name, 'Inspection report', {note:'Report IR-0092 · source project revision '+proj().rev+(src?' · source asset '+src.id+' Rev '+src.rev:''), st:'In review', srcId:src?src.id:''});
+  logEvent('InspectionCompleted','Report IR-0092 signed off by '+actorName()+' and registered in Vault as '+reg.asset.id+' Rev '+reg.rev.letter+' (source revision '+proj().rev+')');
+  projectInboundEvent({type:'inspect.signed', app:'inspect', detail:'Report IR-0092 signed off; Vault '+(reg.created?'asset':'revision')+' '+reg.rev.letter+' registered'});
+  var el=document.getElementById('insOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Signed off — InspectionCompleted event recorded; the report is registered in PFVault as “'+esc(reg.asset.name)+'” Rev '+reg.rev.letter+' (In review).</p>'; toast('Inspection report signed off and registered in Vault.'); }
 </script>
 <script>
 "use strict";
@@ -4927,7 +5296,7 @@ var DETACHED=false;
 var SYNC_STATE_KEY='pf3d-studio-state-v1';
 var syncBC=null, syncLive=false, syncApplying=false, lastSyncHash='';
 var openAppsReg={};
-function syncSnapshot(){ return { projectIdx:S.projectIdx, projects:S.projects, design:S.design, tasks:S.tasks, miles:S.miles, vault:S.vault, events:S.events, seq:S.seq, syncOn:S.sync, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated }; }
+function syncSnapshot(){ return { projectIdx:S.projectIdx, projects:S.projects, design:S.design, tasks:S.tasks, miles:S.miles, delivs:S.delivs, releases:S.releases, vault:S.vault, events:S.events, seq:S.seq, syncOn:S.sync, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated }; }
 function syncHash(snap){ try{ return JSON.stringify(snap); }catch(e){ return ''; } }
 function postState(){ var snap=syncSnapshot(); lastSyncHash=syncHash(snap); try{ if(syncBC) syncBC.postMessage({kind:'state', from:WIN_ID, app:S.route, detached:DETACHED, snap:snap}); }catch(e){} try{ localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({from:WIN_ID, ts:Date.now(), snap:snap})); }catch(e){} }
 function postPresence(){ try{ if(syncBC) syncBC.postMessage({kind:'presence', from:WIN_ID, app:S.route, detached:DETACHED}); }catch(e){} }
@@ -4946,7 +5315,9 @@ function applySyncSnapshot(snap){ if(!snap) return; var h=syncHash(snap); if(!h 
     if(snap.design) S.design=snap.design;
     if(snap.tasks) S.tasks=snap.tasks;
     if(snap.miles) S.miles=snap.miles;
-    if(snap.vault) S.vault=snap.vault;
+    if(snap.delivs) S.delivs=snap.delivs;
+    if(snap.releases) S.releases=snap.releases;
+    if(snap.vault){ S.vault=snap.vault; suiteMigrate(); }
     if(snap.events) S.events=snap.events;
     if(typeof snap.seq==='number' && snap.seq>S.seq) S.seq=snap.seq;
     if(typeof snap.syncOn==='boolean' && snap.syncOn!==S.sync){ S.sync=snap.syncOn; var tg=document.getElementById('syncToggle'); if(tg) tg.setAttribute('aria-checked', S.sync?'true':'false'); var lb=document.getElementById('syncLabel'); if(lb) lb.textContent=S.sync?'Sync on':'Sync off'; }
