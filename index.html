@@ -6197,7 +6197,7 @@ body.is-mobile .ws-head h1{font-size:15px}
 body.is-mobile .bottom{font-size:11.5px}
 /* quick-launch tile grid on the mobile home */
 body.is-mobile .m-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:0 0 6px}
-body.is-mobile .m-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:68px;padding:8px 4px;background:var(--panel);border:1px solid var(--line);border-radius:12px;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+body.is-mobile .m-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:transparent;border:none;border-radius:0;padding:0;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
 body.is-mobile .m-tile img{width:52px;height:52px;object-fit:contain;border-radius:9px;display:block;pointer-events:none}
 body.is-mobile .m-tile .ic{color:var(--pap);display:flex;pointer-events:none}
 body.is-mobile .m-tile .ic svg{width:30px;height:30px}
@@ -6206,7 +6206,7 @@ body.is-mobile .m-tile.m-lp{background:rgba(255,122,26,.2);border-color:var(--pa
 body.is-mobile .m-tile.m-dragging{z-index:30;box-shadow:0 20px 38px rgba(0,0,0,.62);border-color:var(--pap);opacity:.97}
 /* reorder edit mode: every tile carries its own tap controls — no dragging needed */
 body.is-mobile .m-tiles.m-editing .m-tile{cursor:default}
-body.is-mobile .m-etile{min-height:126px;border-color:var(--pap)}
+body.is-mobile .m-etile{background:var(--panel);border:1px solid var(--pap);border-radius:12px;padding:8px 4px;min-height:126px}
 body.is-mobile .m-ectl{display:flex;gap:4px;width:100%;margin-top:3px}
 body.is-mobile .m-ectl button{flex:1;min-height:40px;padding:4px 0;font-size:14px;font-weight:700;border-radius:8px;background:var(--panel3);border:1px solid var(--line2);color:var(--ink);cursor:pointer}
 body.is-mobile .m-ectl button:active{border-color:var(--pap);color:var(--pap2)}
