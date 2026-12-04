@@ -656,7 +656,7 @@ var APPS = [
  {id:'generate',n:3,  name:'PF3DGenerate',cat:'Engineering',  wave:3, status:'Implemented', icon:'gen',   desc:'AI generation, Meshy-class and beyond — text to 3D, image to 3D (single + multi-view), AI texturing with PBR maps, remesh, auto-rig & animation, GLB/STL/OBJ export — plus print-readiness checks, one-click handoff to Print / Split / Mesh / Vault, and lattice + node-graph generation.'},
  {id:'materials',n:4, name:'PF3DMaterials',cat:'Engineering', wave:1, status:'Implemented', icon:'mat',   desc:'Material library — properties, grades, assignment to components.'},
  {id:'mold',    n:5,  name:'PF3DMold',    cat:'Manufacturing',wave:3, status:'Implemented', icon:'mold',  desc:'Mould tooling — parting direction, draft analysis, core & cavity.'},
- {id:'print',   n:6,  name:'PF3DPrint',   cat:'Manufacturing',wave:3, status:'Implemented', icon:'print', desc:'The printing & slicing application, laid out like Cura — FDM, resin MSLA, SLS, MJF and DMLS workflows on validated machine profiles; intelligent orientation, AI-assisted failure prediction, engineering-aware strength & printability analysis, printer farm management, and full print history with material traceability into PFVault; paint-on local infill and wall-thickness zones (surface, X-ray and section painting, so interior regions can be reinforced or lightened) carried through the estimate and into the exported G-code; material usage, production-time and cost estimation per part and per batch.'},
+ {id:'print',   n:6,  name:'PF3DPrint',   cat:'Manufacturing',wave:3, status:'Implemented', icon:'print', desc:'The printing & slicing application, laid out like Cura — FDM, resin MSLA, SLS, MJF and DMLS workflows on validated machine profiles, plus a database of 151 real FDM and resin printers (2021–2026) to browse, install into My printers and send models to; intelligent orientation, AI-assisted failure prediction, engineering-aware strength & printability analysis, printer farm management, and full print history with material traceability into PFVault; paint-on local infill and wall-thickness zones (surface, X-ray and section painting, so interior regions can be reinforced or lightened) carried through the estimate and into the exported G-code; material usage, production-time and cost estimation per part and per batch.'},
  {id:'manufacture',n:20, name:'PF3DManufacture',cat:'Manufacturing',wave:3, status:'Implemented', icon:'mfg', desc:'The wider manufacturing workflow — process routing, manufacturing orders, scheduling and quotes across additive (via PF3DPrint), CNC machining (via PF3DCNC), moulding (via PF3DMold), sheet metal, casting and finishing. Routes and coordinates; it does not slice or machine.'},
  {id:'project', n:7,  name:'PF3DProject', cat:'Management',   wave:1, status:'Implemented', icon:'proj',  desc:'Project planning — tasks, milestones, deliverables.'},
  {id:'convert', n:8,  name:'PF3DConvert', cat:'Geometry',     wave:2, status:'Implemented', icon:'conv',  desc:'Real file-to-file conversion for the suite\u2019s eight formats — load an STL, OBJ, PLY, 3MF, STEP, IGES or DXF file and convert it, with unit/frame controls, a measured round-trip report and a per-file conversion-loss report on every job, plus a batch queue that bundles its outputs as one ZIP.'},
@@ -915,7 +915,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s beam check — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v4.0 — upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v4.1 — upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -3318,12 +3318,17 @@ var SPL_PALETTE=[['Papaya','#ff7a1a'],['Forge red','#c93b2e'],['Signal yellow','
    printer sets the max print size from its real build volume. PRT_MACHINES
    is declared in the Print script block, which has loaded by the time any
    Split function runs. */
-function splPrinter(){ if(SPL.printer==='Custom') return {id:'custom', name:'Custom build volume', process:'Custom', x:SPL.px, y:SPL.py, z:SPL.pz, note:'Your own build volume, entered below'};
-  var list=(typeof PRT_MACHINES!=='undefined' && PRT_MACHINES && PRT_MACHINES.length)? PRT_MACHINES : [{id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], note:''}];
+function splPrinter(){ if(SPL.printer==='Custom') return {id:'custom', name:'Custom build volume', process:'Custom', x:SPL.px, y:SPL.py, z:SPL.pz, belt:false, note:'Your own build volume, entered below'};
+  var list=splMachines();
   var m=null; list.forEach(function(x){ if(x.id===SPL.printer || x.name===SPL.printer) m=x; });
   if(!m) m=list[0];
-  return {id:m.id, name:m.name, process:m.process, x:m.vol[0], y:m.vol[1], z:m.vol[2], note:m.note||'', validated:m.validated||''}; }
-function splMachines(){ return (typeof PRT_MACHINES!=='undefined' && PRT_MACHINES)? PRT_MACHINES : [{id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], note:''}]; }
+  var belt=!!((m.row&&m.row.belt) || (m.vol&&m.vol[2]==null));
+  return {id:m.id, name:m.name, process:m.process, x:m.vol[0], y:m.vol[1], z:belt? 100000 : m.vol[2], belt:belt, note:m.note||'', validated:m.validated||''}; }
+function splMachines(){ if(typeof prtEffectiveMachines==='function'){ try{ var eff=prtEffectiveMachines(); if(eff&&eff.length) return eff; }catch(e){} }
+  return (typeof PRT_MACHINES!=='undefined' && PRT_MACHINES)? PRT_MACHINES : [{id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], note:''}]; }
+function splSetPrinter(v){ if(v==='__browse__'){ openApp('print'); S.step.print='printers'; render(); return; } SPL.printer=v; SPL.plan=null; SPL.autoExpl=''; render(); }
+function splDimsStr(dims, belt){ return dims.map(function(d,i){ return (belt&&i===2)? 'No limit (belt)' : fmt(d,0)+' mm'; }).join(' × '); }
+function splVolStr(prof){ return prof.x+' × '+prof.y+' × '+(prof.belt? 'No limit (belt)' : prof.z+' mm'); }
 /* Effective per-axis limit for a finished piece: the printer's usable volume
    (build volume minus the safety margin on both sides), further capped by
    Paul's manual max-piece size when that option is on. */
@@ -3331,7 +3336,7 @@ function splLimits(){ var prof=splPrinter();
   var usable=[prof.x-2*SPL.margin, prof.y-2*SPL.margin, prof.z-2*SPL.margin];
   var manual=[Math.max(10,SPL.maxX||10), Math.max(10,SPL.maxY||10), Math.max(10,SPL.maxZ||10)];
   var eff=usable.map(function(u,i){ return SPL.useManual? Math.min(u, manual[i]) : u; });
-  return {prof:prof, usable:usable, manual:manual, eff:eff}; }
+  return {prof:prof, usable:usable, manual:manual, eff:eff, belt:!!prof.belt}; }
 /* The cut planner: from the object's REAL measured size and the effective
    limits, work out how many sections each axis needs, how many cuts that
    is, and exactly where each cut falls — in mm from the low edge and as a
@@ -3495,9 +3500,10 @@ function splFrameCamera(vp, size, target){ var r=0.5*Math.sqrt(size[0]*size[0]+s
 /* The printer's build volume, drawn around the model: green wire box when
    the object fits, red when it does not, with a translucent bed plate. */
 function splVPBuildVolume(vp, prof, dims){ var fits=splFits(dims, prof, SPL.margin);
-  var box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(prof.x, prof.y, prof.z)),
+  var drawZ=prof.belt? Math.max(80, dims[2]*1.3) : prof.z;
+  var box=new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(prof.x, prof.y, drawZ)),
     new THREE.LineBasicMaterial({color: fits? 0x35c37d : 0xff5f57, transparent:true, opacity:.95}));
-  box.position.set(0,0,prof.z/2); vp.scene.add(box);
+  box.position.set(0,0,drawZ/2); vp.scene.add(box);
   var bed=new THREE.Mesh(new THREE.PlaneGeometry(prof.x, prof.y), new THREE.MeshBasicMaterial({color: fits? 0x35c37d : 0xff5f57, transparent:true, opacity:.06, side:THREE.DoubleSide}));
   bed.position.set(0,0,0.3); vp.scene.add(bed);
   var lim=splLimits();
@@ -3694,7 +3700,7 @@ function splPainted3MF(){ var tris=splModelTris(); if(!tris){ toast('three.js un
 function splManifest(){ var prof=splPrinter();
   return {format:'PFSplit assembly manifest', api:'pfsplit-api v1', project:proj().id, exportedAt:new Date().toISOString(),
     source:{model:(S.model? S.model.name : 'No model loaded'), checksum:(S.model? S.model.checksum : null), scale_pct:SPL.scale, units:'mm', frame:'Z-up, right-handed'},
-    printer:{id:prof.id, name:prof.name, process:prof.process, build:[prof.x,prof.y,prof.z], margin_mm:SPL.margin},
+    printer:{id:prof.id, name:prof.name, process:prof.process, build:[prof.x,prof.y,prof.belt? null : prof.z], margin_mm:SPL.margin},
     limits:{max_piece_mm:splLimits().eff, manual_limit_on:SPL.useManual, manual_max_mm:SPL.useManual? [SPL.maxX,SPL.maxY,SPL.maxZ] : null, plan:SPL.plan? {cuts:SPL.plan.totalCuts, pieces:SPL.plan.totalPieces, axes:SPL.plan.axes.map(function(a){ return {axis:a.axis, size_mm:Math.round(a.size*10)/10, sections:a.sections, cut_positions_mm:a.cuts.map(function(c){ return Math.round(c.mm*10)/10; })}; })} : null},
     cuts:SPL.cuts.map(function(c){ return {id:c.id, tool:c.tool, axis:c.axis, position_pct:c.pos, active:c.on}; }),
     seam:{style:SPL.seam, kerf_mm:SPL.kerf},
@@ -3762,26 +3768,26 @@ RENDER.split=function(app){
   var lim=splLimits(), planNow=splPlanCalc();
   var isoPc=(SPL.isolated>=0 && SPL.pieces && SPL.pieces[SPL.isolated])? SPL.pieces[SPL.isolated] : null;
   var isoBar=isoPc? '<div class="isobar"><span>Viewing <span class="partno">'+isoPc.partNo+'</span> <b>'+esc(isoPc.name)+'</b> alone — '+isoPc.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm · all other pieces are hidden. Drag to orbit, scroll to zoom.</span><button class="primary small" onclick="splShowAll()">Show all pieces</button></div>' : '';
-  var planHTML='<div>'+planNow.axes.map(function(ax){ return '<div class="planline"><b>'+ax.axis+' — '+fmt(ax.size,1)+' mm</b> · limit '+fmt(ax.limit,0)+' mm per piece → <b>'+ax.sections+' section'+(ax.sections>1?'s':'')+'</b>'+(ax.cuts.length? ' · cut'+(ax.cuts.length>1?'s':'')+' at '+ax.cuts.map(function(c){ return '<b class="mono">'+c.label+'</b> ('+c.pct+'%)'; }).join(', ') : ' · no cut needed')+'</div>'; }).join('')
-    +'<p class="small" style="margin-top:8px">'+(planNow.totalCuts? '<b>'+planNow.totalCuts+' cut'+(planNow.totalCuts>1?'s':'')+' → '+planNow.totalPieces+' pieces</b>, each no larger than '+planNow.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm.' : '<b>No cuts needed</b> — the whole object fits inside the per-piece limit of '+planNow.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm.')+'</p>'
+  var planHTML='<div>'+planNow.axes.map(function(ax){ return '<div class="planline"><b>'+ax.axis+' — '+fmt(ax.size,1)+' mm</b> · limit '+((lim.belt&&ax.axis==='Z')? 'no limit (belt)' : fmt(ax.limit,0)+' mm')+' per piece → <b>'+ax.sections+' section'+(ax.sections>1?'s':'')+'</b>'+(ax.cuts.length? ' · cut'+(ax.cuts.length>1?'s':'')+' at '+ax.cuts.map(function(c){ return '<b class="mono">'+c.label+'</b> ('+c.pct+'%)'; }).join(', ') : ' · no cut needed')+'</div>'; }).join('')
+    +'<p class="small" style="margin-top:8px">'+(planNow.totalCuts? '<b>'+planNow.totalCuts+' cut'+(planNow.totalCuts>1?'s':'')+' → '+planNow.totalPieces+' pieces</b>, each no larger than '+splDimsStr(planNow.eff, lim.belt)+' mm.' : '<b>No cuts needed</b> — the whole object fits inside the per-piece limit of '+splDimsStr(planNow.eff, lim.belt)+' mm.')+'</p>'
     +(SPL.autoExpl? '<p class="small ok" style="margin-top:6px">'+esc(SPL.autoExpl)+'</p>' : '')
     +'<div class="row" style="margin-top:10px"><button class="primary" onclick="splAutoPlan(true)">Work out cuts &amp; solve split</button><button onclick="splAutoPlan(false)">Add plan cuts only</button><button onclick="S.step.split=\'cut\';render()">Open the Split step</button></div></div>';
-  var modeBar='<div class="row" style="margin-bottom:10px"><span class="chip">Object: <b class="mono">'+sp.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</b></span><span class="chip">Scale '+SPL.scale+'%</span><span class="chip">'+prof.process+' · '+prof.name+' · build '+prof.x+' × '+prof.y+' × '+prof.z+'</span><span class="chip">Max piece: '+lim.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm</span><span class="chip">'+(SPL.pieces? SPL.pieces.length+' pieces solved' : 'Not solved yet')+'</span><span style="margin-left:auto"><button class="small'+(simple?' on':'')+'" onclick="SPL.mode=\'simple\';render()">Simple</button> <button class="small'+(!simple?' on':'')+'" onclick="SPL.mode=\'advanced\';render()">Advanced</button></span></div>';
+  var modeBar='<div class="row" style="margin-bottom:10px"><span class="chip">Object: <b class="mono">'+sp.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</b></span><span class="chip">Scale '+SPL.scale+'%</span><span class="chip">'+prof.process+' · '+prof.name+' · build '+splVolStr(prof)+'</span><span class="chip">Max piece: '+splDimsStr(lim.eff, lim.belt)+'</span><span class="chip">'+(SPL.pieces? SPL.pieces.length+' pieces solved' : 'Not solved yet')+'</span><span style="margin-left:auto"><button class="small'+(simple?' on':'')+'" onclick="SPL.mode=\'simple\';render()">Simple</button> <button class="small'+(!simple?' on':'')+'" onclick="SPL.mode=\'advanced\';render()">Advanced</button></span></div>';
   if(step==='model'){ var st=splFullStats(), mdims=st? st.dims : sp.dims, fitsWhole=splFits(mdims, prof, SPL.margin);
-    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:360px"><div class="vphint">'+(fitsWhole? 'Green box = '+prof.name+' build volume — the whole object fits inside it' : 'Red box = '+prof.name+' build volume '+prof.x+' × '+prof.y+' × '+prof.z+' mm — the object is bigger than the box, which is what Split is for')+(SPL.useManual? ' · amber box = one max-size piece at your limit' : '')+' · drag to orbit</div></div>'
+    center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:360px"><div class="vphint">'+(fitsWhole? 'Green box = '+prof.name+' build volume — the whole object fits inside it' : 'Red box = '+prof.name+' build volume '+splVolStr(prof)+' — the object is bigger than the box, which is what Split is for')+(SPL.useManual? ' · amber box = one max-size piece at your limit' : '')+' · drag to orbit</div></div>'
     +'<div class="card" style="margin-top:12px"><h3>Your object — full size, measured from the model</h3>'
     +'<div class="spldims"><div class="spldim"><span>WIDTH · X</span><b>'+fmt(mdims[0],1)+' mm</b><small>left to right</small></div><div class="spldim"><span>DEPTH · Y</span><b>'+fmt(mdims[1],1)+' mm</b><small>front to back</small></div><div class="spldim"><span>HEIGHT · Z</span><b>'+fmt(mdims[2],1)+' mm</b><small>build plate to top</small></div></div>'
     +(st? '<dl class="kv"><dt>Full size (X × Y × Z)</dt><dd>'+mdims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</dd><dt>Volume</dt><dd>'+fmt(st.vol/1000,1)+' cm³</dd><dt>Surface area</dt><dd>'+fmt(st.area/100,1)+' cm²</dd><dt>Triangles</dt><dd>'+st.tris.toLocaleString()+'</dd><dt>Components</dt><dd>1 solid — the loaded model, 1 assembly</dd><dt>Closed</dt><dd>'+(st.closed?'Yes — watertight (contact edges excluded)':'Open — '+st.openEdges+' open boundary edges')+'</dd><dt>Fits '+prof.name+' whole</dt><dd>'+(fitsWhole? '<span class="ok">Yes, as modelled</span>' : '<span class="warn">No — splitting required (see the cut plan below)</span>')+'</dd></dl>' : '<p class="small mut">Geometry library unavailable.</p>')
     +'<div class="field" style="margin-top:10px"><label>Model scale — <b class="mono" style="color:var(--ink)">'+SPL.scale+'%</b> (the size above updates live; the loaded source model is never modified)</label><input type="range" min="50" max="500" step="10" value="'+SPL.scale+'" oninput="SPL.scale=Number(this.value);SPL.pieces=null;SPL.plan=null;SPL.autoExpl=\'\';render()"></div></div>'
     +'<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Your printer — sets the max print size</h3>'
-    +'<div class="field"><label>Printer — the same validated profiles as PF3DPrint; picking one sets the build volume</label><select onchange="SPL.printer=this.value;SPL.plan=null;SPL.autoExpl=\'\';render()">'+splMachines().map(function(mc){ return '<option value="'+mc.id+'"'+(SPL.printer===mc.id?' selected':'')+'>'+mc.name+' · '+mc.process+' · '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm</option>'; }).join('')+'<option value="Custom"'+(SPL.printer==='Custom'?' selected':'')+'>Custom — enter my own build volume</option></select></div>'
+    +'<div class="field"><label>Printer — your installed printers and the PF3D validated profiles; picking one sets the build volume</label><select onchange="splSetPrinter(this.value)"><optgroup label="My printers">'+splMachines().filter(function(mc){ return mc.db; }).map(function(mc){ return '<option value="'+mc.id+'"'+(SPL.printer===mc.id?' selected':'')+'>'+mc.name+' · '+prtTechChip(mc.row)+' · '+prtVolStr(mc.vol)+'</option>'; }).join('')+'</optgroup><optgroup label="PF3D validated">'+splMachines().filter(function(mc){ return !mc.db; }).map(function(mc){ return '<option value="'+mc.id+'"'+(SPL.printer===mc.id?' selected':'')+'>'+mc.name+' · '+mc.process+' · '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm</option>'; }).join('')+'</optgroup><option value="__browse__">Browse database…</option><option value="Custom"'+(SPL.printer==='Custom'?' selected':'')+'>Custom — enter my own build volume</option></select></div>'
     +(SPL.printer==='Custom'? '<div class="row"><div class="field"><label>Build X (mm)</label><input type="number" value="'+SPL.px+'" onchange="SPL.px=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Build Y (mm)</label><input type="number" value="'+SPL.py+'" onchange="SPL.py=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Build Z (mm)</label><input type="number" value="'+SPL.pz+'" onchange="SPL.pz=Number(this.value);SPL.plan=null;render()"></div></div>' : '<p class="small mut">'+esc(prof.note||'')+(prof.validated? ' · '+esc(prof.validated) : '')+'</p>')
-    +'<dl class="kv"><dt>Build volume</dt><dd>'+prof.x+' × '+prof.y+' × '+prof.z+' mm</dd><dt>Usable after margin</dt><dd>'+lim.usable.map(function(d){ return fmt(d,0); }).join(' × ')+' mm</dd></dl>'
+    +'<dl class="kv"><dt>Build volume</dt><dd>'+splVolStr(prof)+'</dd><dt>Usable after margin</dt><dd>'+splDimsStr(lim.usable, lim.belt)+'</dd></dl>'
     +'<div class="field"><label>Safety margin (mm) — kept clear on every side of the build volume</label><input type="number" min="0" max="25" step="1" value="'+SPL.margin+'" onchange="SPL.margin=Number(this.value);SPL.plan=null;render()"></div></div>'
     +'<div class="card"><h3>Max size per piece — your choice</h3>'
     +'<div class="row"><button class="small'+(!SPL.useManual?' on':'')+'" onclick="SPL.useManual=false;SPL.plan=null;render()">Use the printer size</button><button class="small'+(SPL.useManual?' on':'')+'" onclick="SPL.useManual=true;SPL.plan=null;render()">I\'ll set the max piece size</button></div>'
     +(SPL.useManual? '<div class="row" style="margin-top:9px"><div class="field"><label>Max piece X (mm)</label><input type="number" min="10" max="1000" value="'+SPL.maxX+'" onchange="SPL.maxX=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Max piece Y (mm)</label><input type="number" min="10" max="1000" value="'+SPL.maxY+'" onchange="SPL.maxY=Number(this.value);SPL.plan=null;render()"></div><div class="field"><label>Max piece Z (mm)</label><input type="number" min="10" max="1000" value="'+SPL.maxZ+'" onchange="SPL.maxZ=Number(this.value);SPL.plan=null;render()"></div></div><p class="small mut">No finished piece will exceed these sizes. If a size is bigger than the printer can print, the printer size wins — the effective limit is shown below.</p>' : '<p class="small mut" style="margin-top:8px">Pieces are limited only by the printer\'s usable volume. Switch on the manual limit to force smaller pieces — handy for a smaller printer later, or pieces you want to handle and glue easily.</p>')
-    +'<dl class="kv" style="margin-top:6px"><dt>Effective max piece size</dt><dd>'+lim.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm</dd></dl></div></div>'
+    +'<dl class="kv" style="margin-top:6px"><dt>Effective max piece size</dt><dd>'+splDimsStr(lim.eff, lim.belt)+'</dd></dl></div></div>'
     +'<div class="card" style="margin-top:12px"><h3>Cut plan — worked out from the real size</h3><p class="small mut" style="margin-bottom:6px">Split compares the object\'s measured size with the max piece size and works out how many cuts are needed and exactly where each one goes:</p>'+planHTML+'</div>';
     insp=inspSection('How this step works','<p class="small mut">1 · The object\'s full size is measured from its geometry and shown above the printer settings. 2 · Pick your printer and its real build volume becomes the ceiling. 3 · Optionally cap the piece size yourself. 4 · The cut plan states the number of cuts and each cut\'s position in millimetres — applying it adds those cuts to the Split step, where you can still adjust or delete any of them.</p>')
       +inspSection('Source protection','<p class="small mut">The source is the shared uploaded model. Split never writes back to it — derived pieces are new, traceable outputs, and checkpoints restore Split settings without touching geometry.</p>'); }
@@ -3789,7 +3795,7 @@ RENDER.split=function(app){
     var toolBtns=SPL_TOOLS.filter(function(t){ return !simple || ['plane','auto'].indexOf(t[0])>=0; }).map(function(t){ return '<button class="qtile'+(SPL.tool===t[0]?' on':'')+'" onclick="SPL.tool=\''+t[0]+'\';render()">'+t[1]+'</button>'; }).join('');
     var params='';
     if(SPL.tool==='plane'||SPL.tool==='multi') params='<div class="row"><button class="primary" onclick="splAddCut(\'plane\',\'X\',50);render()">Add plane cut</button><span class="small mut">Cuts land in the operation stack below — set axis and position per cut.</span></div>';
-    else if(SPL.tool==='auto') params='<p class="small mut">Works out the fewest plane cuts so every piece stays within the max piece size ('+lim.eff.map(function(d){ return fmt(d,0); }).join(' × ')+' mm — '+(SPL.useManual? 'your manual limit, capped by the ' : '')+prof.name+'), and states each cut\'s position in millimetres.</p>'+planHTML;
+    else if(SPL.tool==='auto') params='<p class="small mut">Works out the fewest plane cuts so every piece stays within the max piece size ('+splDimsStr(lim.eff, lim.belt)+' — '+(SPL.useManual? 'your manual limit, capped by the ' : '')+prof.name+'), and states each cut\'s position in millimetres.</p>'+planHTML;
     else if(SPL.tool==='band') params='<div class="field"><label>Band height — <b class="mono" style="color:var(--ink)">'+SPL.band.h+'%</b></label><input type="range" min="5" max="95" value="'+SPL.band.h+'" oninput="SPL.band.h=Number(this.value);render()"></div><div class="field"><label>Loop tension / smoothing — '+SPL.band.tension+'%</label><input type="range" min="0" max="100" value="'+SPL.band.tension+'" oninput="SPL.band.tension=Number(this.value);render()"></div><p class="small mut">The elastic loop is drawn around the part in papaya. Curved seams are previewed as true paths; the piece solve in this build is planar, so convert the loop to a plane at its height to solve pieces from it.</p><button onclick="splAddCut(\'plane\',\'Z\',SPL.band.h);render()">Convert band to plane cut at '+SPL.band.h+'%</button>';
     else if(SPL.tool==='rope') params='<div class="field"><label>Rope width (mm)</label><input type="number" min="2" max="30" value="'+SPL.rope.w+'" onchange="SPL.rope.w=Number(this.value);render()"></div><div class="field"><label>Path drop — '+SPL.rope.drop+'%</label><input type="range" min="0" max="100" value="'+SPL.rope.drop+'" oninput="SPL.rope.drop=Number(this.value);render()"></div><p class="small mut">A freeform through-cut path over the part. Convert its mean height to a plane cut to solve pieces.</p><button onclick="splAddCut(\'plane\',\'Z\',50);render()">Convert rope to plane cut</button>';
     else if(SPL.tool==='line') params='<div class="row"><div class="field"><label>Face</label><select onchange="SPL.line.face=this.value;render()"><option'+(SPL.line.face==='Top'?' selected':'')+'>Top</option><option'+(SPL.line.face==='Front'?' selected':'')+'>Front</option><option'+(SPL.line.face==='Right'?' selected':'')+'>Right</option></select></div><div class="field"><label>Angle (°)</label><input type="number" min="-90" max="90" value="'+SPL.line.ang+'" onchange="SPL.line.ang=Number(this.value);render()"></div><div class="field"><label>Offset (mm)</label><input type="number" value="'+SPL.line.off+'" onchange="SPL.line.off=Number(this.value);render()"></div></div><p class="small mut">A straight cut defined numerically on a face, with snapping to axes. Convert to a plane cut to solve.</p><button onclick="splAddCut(\'plane\',\'X\',50);render()">Convert line to plane cut</button>';
@@ -4201,11 +4207,418 @@ var PRT_MACHINES=[
  {id:'mjf380', name:'MJF PA12 — bureau profile', process:'MJF', vol:[380,284,380], rate:11.00, power:3.10, mats:'powder', validated:'Bureau profile validated 18 Nov 2026', note:'No supports · fastest powder turnaround · 5 h cool-down counted in elapsed time'},
  {id:'dmls250', name:'DMLS Metal — bureau profile', process:'DMLS', vol:[250,250,325], rate:38.00, power:4.50, mats:'metal', validated:'Bureau profile validated 25 Nov 2026', note:'Anchor supports, stress relief and EDM part-off counted in post time'}
 ];
-function prtMachine(){ for(var i=0;i<PRT_MACHINES.length;i++) if(PRT_MACHINES[i].id===PRT.machine) return PRT_MACHINES[i]; return PRT_MACHINES[0]; }
-function prtSetMachine(id){ PRT.machine=id; var mc=prtMachine();
-  PRT.layer = mc.process==='MSLA'?0.05 : mc.process==='DMLS'?0.03 : 0.2;
-  logEvent('TaskStatusChanged','Print: machine profile changed — '+mc.name+' ('+mc.process+')'); render(); }
-function prtCompat(mc){ if(mc.process!=='FDM') return null; var m=matById(proj().material);
+/* ================= v4.1 — printer profile database (brief §D) =================
+   PRT_PRINTER_DB is the single list of real FDM + resin printers (2021–2026)
+   every app reads: Print installs from it, Split sizes pieces against it,
+   Manufacture names the active machine from it. n/v figures from the
+   research are null here and display as "Not published" — never guessed.
+   The six legacy profiles in PRT_MACHINES stay exactly as they were (M1–M3);
+   the database extends them, it does not replace them. */
+var PRT_PRINTER_DB=[
+ {id:'ankermake-m5',brand:'AnkerMake',model:'M5',year:2022,tech:'FDM',vol:[235,235,250],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:260,bedMax:100,speedMax:500,src:'ankermake'},
+ {id:'ankermake-m5c',brand:'AnkerMake',model:'M5C',year:2023,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:[0.2],nozzleMax:300,bedMax:100,speedMax:500,src:'ankermake'},
+ {id:'anycubic-photon-d2',brand:'Anycubic',model:'Photon D2',year:2022,tech:'Resin',sub:'DLP',vol:[131,73,165],lcd:null,lcdRes:[2560,1440],layerMin:0.01,layerMax:null,speedMax:50,flags:['spec?'],src:'anycubic'},
+ {id:'anycubic-photon-m3',brand:'Anycubic',model:'Photon M3',year:2022,tech:'Resin',sub:'MSLA',vol:[163,102,180],lcd:"7.6\" 4K+",lcdRes:[4098,2560],layerMin:0.01,layerMax:null,speedMax:50,src:'anycubic'},
+ {id:'anycubic-photon-m3-max',brand:'Anycubic',model:'Photon M3 Max',year:2022,tech:'Resin',sub:'MSLA',vol:[298,164,300],lcd:"13.6\" 7K",lcdRes:[6480,3600],layerMin:0.01,layerMax:null,speedMax:60,src:'anycubic'},
+ {id:'anycubic-photon-m3-plus',brand:'Anycubic',model:'Photon M3 Plus',year:2022,tech:'Resin',sub:'MSLA',vol:[197,122,245],lcd:"9.25\" 6K",lcdRes:[5760,3600],layerMin:0.01,layerMax:null,speedMax:100,src:'anycubic'},
+ {id:'anycubic-photon-m3-premium',brand:'Anycubic',model:'Photon M3 Premium',year:2023,tech:'Resin',sub:'MSLA',vol:[219,123,250],lcd:"10\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:null,speedMax:null,src:'anycubic'},
+ {id:'anycubic-photon-mono-2',brand:'Anycubic',model:'Photon Mono 2',year:2023,tech:'Resin',sub:'MSLA',vol:[143,89,165],lcd:"6.6\" 4K+",lcdRes:[4096,2560],layerMin:0.01,layerMax:null,speedMax:50,src:'anycubic'},
+ {id:'anycubic-photon-mono-4',brand:'Anycubic',model:'Photon Mono 4',year:2024,tech:'Resin',sub:'MSLA',vol:[153.4,87,165],lcd:"7\" 10K",lcdRes:[9024,5120],layerMin:0.02,layerMax:0.15,speedMax:70,flags:['year?'],src:'anycubic'},
+ {id:'anycubic-photon-mono-4-ultra',brand:'Anycubic',model:'Photon Mono 4 Ultra',year:2024,tech:'Resin',sub:'MSLA',vol:[153.4,87,165],lcd:"7\" 10K",lcdRes:[9024,5120],layerMin:0.02,layerMax:0.15,speedMax:120,src:'anycubic'},
+ {id:'anycubic-photon-mono-4k',brand:'Anycubic',model:'Photon Mono 4K',year:2021,tech:'Resin',sub:'MSLA',vol:[132,80,165],lcd:"6.23\" 4K",lcdRes:[3840,2400],layerMin:0.01,layerMax:null,speedMax:50,src:'anycubic'},
+ {id:'anycubic-photon-mono-m5',brand:'Anycubic',model:'Photon Mono M5',year:2023,tech:'Resin',sub:'MSLA',vol:[218.88,122.88,200],lcd:"10.1\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.15,speedMax:105,src:'anycubic'},
+ {id:'anycubic-photon-mono-m5s',brand:'Anycubic',model:'Photon Mono M5s',year:2023,tech:'Resin',sub:'MSLA',vol:[218,123,200],lcd:"10.1\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.15,speedMax:105,src:'anycubic'},
+ {id:'anycubic-photon-mono-m5s-pro',brand:'Anycubic',model:'Photon Mono M5s Pro',year:2024,tech:'Resin',sub:'MSLA',vol:[223.78,126.38,200],lcd:"10.1\" 14K",lcdRes:[13312,5120],layerMin:0.01,layerMax:0.15,speedMax:150,src:'anycubic'},
+ {id:'anycubic-photon-mono-m7',brand:'Anycubic',model:'Photon Mono M7',year:2024,tech:'Resin',sub:'MSLA',vol:[223,126,230],lcd:"10.1\" 14K",lcdRes:[13312,5120],layerMin:0.01,layerMax:0.15,speedMax:150,src:'anycubic'},
+ {id:'anycubic-photon-mono-m7-max',brand:'Anycubic',model:'Photon Mono M7 Max',year:2024,tech:'Resin',sub:'MSLA',vol:[298,164,300],lcd:"13.6\" 7K",lcdRes:[6480,3600],layerMin:0.01,layerMax:0.15,speedMax:86,src:'anycubic'},
+ {id:'anycubic-photon-mono-m7-pro',brand:'Anycubic',model:'Photon Mono M7 Pro',year:2024,tech:'Resin',sub:'MSLA',vol:[223,126,230],lcd:"10.1\" 14K",lcdRes:[13312,5120],layerMin:0.01,layerMax:0.15,speedMax:170,src:'anycubic'},
+ {id:'anycubic-photon-mono-x-6k',brand:'Anycubic',model:'Photon Mono X 6K',year:2021,tech:'Resin',sub:'MSLA',vol:[197,122,245],lcd:"9.25\" 6K",lcdRes:[5760,3600],layerMin:0.01,layerMax:null,speedMax:80,src:'anycubic'},
+ {id:'anycubic-photon-mono-x-6ks',brand:'Anycubic',model:'Photon Mono X 6Ks',year:2023,tech:'Resin',sub:'MSLA',vol:[196,122,200],lcd:"9.1\" 6K",lcdRes:[5760,3600],layerMin:0.01,layerMax:null,speedMax:50,src:'anycubic'},
+ {id:'anycubic-photon-mono-x2',brand:'Anycubic',model:'Photon Mono X2',year:2022,tech:'Resin',sub:'MSLA',vol:[196,122,200],lcd:"9.1\" 4K+",lcdRes:[4096,2560],layerMin:0.01,layerMax:null,speedMax:null,src:'anycubic'},
+ {id:'anycubic-photon-p1',brand:'Anycubic',model:'Photon P1',year:2026,tech:'Resin',sub:'MSLA',vol:[223,126,230],lcd:"10.1\" 14K",lcdRes:[13312,5120],layerMin:0.02,layerMax:0.15,speedMax:35,flags:['year?','spec?'],src:'anycubic'},
+ {id:'anycubic-photon-p1-max',brand:'Anycubic',model:'Photon P1 Max',year:2026,tech:'Resin',sub:'MSLA',vol:[285.5,214,300],lcd:"14\" 12K",lcdRes:[11520,8640],layerMin:0.02,layerMax:0.15,speedMax:25,flags:['year?','spec?'],src:'anycubic'},
+ {id:'anycubic-photon-ultra',brand:'Anycubic',model:'Photon Ultra',year:2021,tech:'Resin',sub:'DLP',vol:[102.4,57.6,165],lcd:null,lcdRes:[1280,720],layerMin:0.01,layerMax:0.15,speedMax:60,src:'anycubic'},
+ {id:'bambu-lab-a1',brand:'Bambu Lab',model:'A1',year:2023,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:100,speedMax:500,src:'bambulab'},
+ {id:'bambu-lab-a1-mini',brand:'Bambu Lab',model:'A1 mini',year:2023,tech:'FDM',vol:[180,180,180],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:80,speedMax:500,src:'bambulab'},
+ {id:'bambu-lab-h2c',brand:'Bambu Lab',model:'H2C',year:2025,tech:'FDM',vol:[305,320,325],nozzle:[0.4],nozzleOpt:null,nozzleMax:350,bedMax:120,speedMax:1000,flags:['year?'],src:'bambulab'},
+ {id:'bambu-lab-h2d',brand:'Bambu Lab',model:'H2D',year:2025,tech:'FDM',vol:[325,320,325],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:120,speedMax:1000,nozzles:2,volDual:[300,320,320],src:'bambulab'},
+ {id:'bambu-lab-h2s',brand:'Bambu Lab',model:'H2S',year:2025,tech:'FDM',vol:[340,320,340],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:120,speedMax:1000,src:'bambulab'},
+ {id:'bambu-lab-p1p',brand:'Bambu Lab',model:'P1P',year:2022,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:100,speedMax:500,src:'bambulab'},
+ {id:'bambu-lab-p1s',brand:'Bambu Lab',model:'P1S',year:2023,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:100,speedMax:500,src:'bambulab'},
+ {id:'bambu-lab-p2s',brand:'Bambu Lab',model:'P2S',year:2025,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:110,speedMax:600,src:'bambulab'},
+ {id:'bambu-lab-x1',brand:'Bambu Lab',model:'X1',year:2022,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:100,speedMax:500,src:'bambulab'},
+ {id:'bambu-lab-x1-carbon-x1c',brand:'Bambu Lab',model:'X1 Carbon (X1C)',year:2022,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:110,speedMax:500,flags:['spec?'],src:'bambulab'},
+ {id:'bambu-lab-x1e',brand:'Bambu Lab',model:'X1E',year:2023,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:320,bedMax:110,speedMax:500,flags:['spec?'],src:'bambulab'},
+ {id:'bambu-lab-x2d',brand:'Bambu Lab',model:'X2D',year:2026,tech:'FDM',vol:[256,256,260],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:120,speedMax:1000,nozzles:2,flags:['year?'],src:'bambulab'},
+ {id:'creality-cr-10-se',brand:'Creality',model:'CR-10 SE',year:2023,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:110,speedMax:600,src:'creality'},
+ {id:'creality-cr-10-smart',brand:'Creality',model:'CR-10 Smart',year:2021,tech:'FDM',vol:[300,300,400],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:100,src:'creality'},
+ {id:'creality-cr-10-smart-pro',brand:'Creality',model:'CR-10 Smart Pro',year:2021,tech:'FDM',vol:[300,300,400],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:100,src:'creality'},
+ {id:'creality-cr-30-printmill',brand:'Creality',model:'CR-30 PrintMill',year:2021,tech:'FDM',vol:[200,170,null],nozzle:[0.4],nozzleOpt:null,nozzleMax:240,bedMax:100,speedMax:100,belt:true,src:'creality'},
+ {id:'creality-cr-m4',brand:'Creality',model:'CR-M4',year:2023,tech:'FDM',vol:[450,450,470],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:300,bedMax:100,speedMax:120,src:'creality'},
+ {id:'creality-ender-2-pro',brand:'Creality',model:'Ender-2 Pro',year:2021,tech:'FDM',vol:[165,165,180],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:80,speedMax:100,src:'creality'},
+ {id:'creality-ender-3-max-neo',brand:'Creality',model:'Ender-3 Max Neo',year:2022,tech:'FDM',vol:[300,300,320],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:110,speedMax:120,src:'creality'},
+ {id:'creality-ender-3-neo',brand:'Creality',model:'Ender-3 Neo',year:2022,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:120,src:'creality'},
+ {id:'creality-ender-3-s1',brand:'Creality',model:'Ender-3 S1',year:2021,tech:'FDM',vol:[220,220,270],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:150,src:'creality'},
+ {id:'creality-ender-3-s1-plus',brand:'Creality',model:'Ender-3 S1 Plus',year:2022,tech:'FDM',vol:[300,300,300],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:150,src:'creality'},
+ {id:'creality-ender-3-s1-pro',brand:'Creality',model:'Ender-3 S1 Pro',year:2022,tech:'FDM',vol:[220,220,270],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:110,speedMax:150,src:'creality'},
+ {id:'creality-ender-3-v2-neo',brand:'Creality',model:'Ender-3 V2 Neo',year:2022,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:120,src:'creality'},
+ {id:'creality-ender-3-v3',brand:'Creality',model:'Ender-3 V3',year:2024,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:110,speedMax:600,src:'creality'},
+ {id:'creality-ender-3-v3-ke',brand:'Creality',model:'Ender-3 V3 KE',year:2023,tech:'FDM',vol:[220,220,240],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:500,src:'creality'},
+ {id:'creality-ender-3-v3-plus',brand:'Creality',model:'Ender-3 V3 Plus',year:2024,tech:'FDM',vol:[300,300,330],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:600,src:'creality'},
+ {id:'creality-ender-3-v3-se',brand:'Creality',model:'Ender-3 V3 SE',year:2023,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:250,src:'creality'},
+ {id:'creality-ender-3-v4',brand:'Creality',model:'Ender-3 V4',year:2025,tech:'FDM',vol:[220,220,235],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:500,src:'creality'},
+ {id:'creality-ender-5-max',brand:'Creality',model:'Ender-5 Max',year:2025,tech:'FDM',vol:[400,400,400],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:300,bedMax:100,speedMax:700,flags:['year?'],src:'creality'},
+ {id:'creality-ender-5-s1',brand:'Creality',model:'Ender-5 S1',year:2022,tech:'FDM',vol:[220,220,280],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:110,speedMax:250,src:'creality'},
+ {id:'creality-ender-7',brand:'Creality',model:'Ender-7',year:2021,tech:'FDM',vol:[250,250,300],nozzle:[0.4],nozzleOpt:null,nozzleMax:260,bedMax:100,speedMax:250,src:'creality'},
+ {id:'creality-hi',brand:'Creality',model:'Hi',year:2025,tech:'FDM',vol:[260,260,300],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:500,src:'creality'},
+ {id:'creality-k1',brand:'Creality',model:'K1',year:2023,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:300,bedMax:100,speedMax:600,src:'creality'},
+ {id:'creality-k1-max',brand:'Creality',model:'K1 Max',year:2023,tech:'FDM',vol:[300,300,300],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:300,bedMax:100,speedMax:600,flags:['spec?'],src:'creality'},
+ {id:'creality-k1-se',brand:'Creality',model:'K1 SE',year:2024,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:600,src:'creality'},
+ {id:'creality-k1c',brand:'Creality',model:'K1C',year:2024,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:300,bedMax:100,speedMax:600,flags:['spec?'],src:'creality'},
+ {id:'creality-k2',brand:'Creality',model:'K2',year:2025,tech:'FDM',vol:[260,260,260],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:600,src:'creality'},
+ {id:'creality-k2-plus',brand:'Creality',model:'K2 Plus',year:2024,tech:'FDM',vol:[350,350,350],nozzle:[0.4],nozzleOpt:null,nozzleMax:350,bedMax:120,speedMax:600,src:'creality'},
+ {id:'creality-k2-pro',brand:'Creality',model:'K2 Pro',year:2025,tech:'FDM',vol:[300,300,300],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:110,speedMax:600,src:'creality'},
+ {id:'creality-k2-se',brand:'Creality',model:'K2 SE',year:2025,tech:'FDM',vol:[220,215,245],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:500,src:'creality'},
+ {id:'elegoo-jupiter',brand:'Elegoo',model:'Jupiter',year:2022,tech:'Resin',sub:'MSLA',vol:[277.848,156.264,300],lcd:"12.8\" 6K",lcdRes:[5448,3064],layerMin:0.01,layerMax:0.2,speedMax:70,flags:['year?'],src:'elegoo'},
+ {id:'elegoo-jupiter-2',brand:'Elegoo',model:'Jupiter 2',year:2026,tech:'Resin',sub:'MSLA',vol:[302.4,161.98,300],lcd:"14\" 16K",lcdRes:[15120,6230],layerMin:0.01,layerMax:0.2,speedMax:90,flags:['year?'],src:'elegoo'},
+ {id:'elegoo-jupiter-se',brand:'Elegoo',model:'Jupiter SE',year:2023,tech:'Resin',sub:'MSLA',vol:[277.848,156.264,300],lcd:"12.8\" 6K",lcdRes:[5448,3064],layerMin:0.01,layerMax:0.2,speedMax:null,src:'elegoo'},
+ {id:'elegoo-mars-3',brand:'Elegoo',model:'Mars 3',year:2021,tech:'Resin',sub:'MSLA',vol:[143.43,89.6,175],lcd:"6.6\" 4K",lcdRes:[4098,2560],layerMin:0.01,layerMax:0.2,speedMax:50,flags:['year?'],src:'elegoo'},
+ {id:'elegoo-mars-3-pro',brand:'Elegoo',model:'Mars 3 Pro',year:2022,tech:'Resin',sub:'MSLA',vol:[143.43,89.6,175],lcd:"6.6\" 4K",lcdRes:[4098,2560],layerMin:0.01,layerMax:0.2,speedMax:50,src:'elegoo'},
+ {id:'elegoo-mars-4',brand:'Elegoo',model:'Mars 4',year:2023,tech:'Resin',sub:'MSLA',vol:[153.36,77.76,175],lcd:"7\" 9K",lcdRes:[8520,4320],layerMin:0.01,layerMax:0.2,speedMax:70,src:'elegoo'},
+ {id:'elegoo-mars-4-dlp',brand:'Elegoo',model:'Mars 4 DLP',year:2023,tech:'Resin',sub:'DLP',vol:[132.8,74.7,150],lcd:null,lcdRes:[2560,1440],layerMin:null,layerMax:null,speedMax:null,src:'elegoo'},
+ {id:'elegoo-mars-4-max',brand:'Elegoo',model:'Mars 4 Max',year:2023,tech:'Resin',sub:'MSLA',vol:[195.84,122.4,150],lcd:"9.1\" 6K",lcdRes:[5760,3600],layerMin:0.01,layerMax:0.2,speedMax:70,src:'elegoo'},
+ {id:'elegoo-mars-4-ultra',brand:'Elegoo',model:'Mars 4 Ultra',year:2023,tech:'Resin',sub:'MSLA',vol:[153.36,77.76,165],lcd:"7\" 9K",lcdRes:[8520,4320],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
+ {id:'elegoo-mars-5',brand:'Elegoo',model:'Mars 5',year:2024,tech:'Resin',sub:'MSLA',vol:[143.43,89.6,150],lcd:"6.6\" 4K",lcdRes:[4098,2560],layerMin:0.01,layerMax:0.2,speedMax:70,src:'elegoo'},
+ {id:'elegoo-mars-5-ultra',brand:'Elegoo',model:'Mars 5 Ultra',year:2024,tech:'Resin',sub:'MSLA',vol:[153.36,77.76,165],lcd:"7\" 9K",lcdRes:[8520,4320],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
+ {id:'elegoo-saturn-2-8k',brand:'Elegoo',model:'Saturn 2 (8K)',year:2022,tech:'Resin',sub:'MSLA',vol:[218.88,123.12,250],lcd:"10\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:0.2,speedMax:70,src:'elegoo'},
+ {id:'elegoo-saturn-3',brand:'Elegoo',model:'Saturn 3',year:2023,tech:'Resin',sub:'MSLA',vol:[218.88,122.88,250],lcd:"10\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.2,speedMax:70,src:'elegoo'},
+ {id:'elegoo-saturn-3-ultra',brand:'Elegoo',model:'Saturn 3 Ultra',year:2023,tech:'Resin',sub:'MSLA',vol:[218.88,122.88,260],lcd:"10\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
+ {id:'elegoo-saturn-4',brand:'Elegoo',model:'Saturn 4',year:2024,tech:'Resin',sub:'MSLA',vol:[218.88,122.88,220],lcd:"10\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.2,speedMax:70,src:'elegoo'},
+ {id:'elegoo-saturn-4-ultra',brand:'Elegoo',model:'Saturn 4 Ultra',year:2024,tech:'Resin',sub:'MSLA',vol:[218.88,122.88,220],lcd:"10\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
+ {id:'elegoo-saturn-4-ultra-16k',brand:'Elegoo',model:'Saturn 4 Ultra 16K',year:2025,tech:'Resin',sub:'MSLA',vol:[211.68,118.37,220],lcd:"10\" 16K",lcdRes:[15120,6230],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
+ {id:'elegoo-saturn-s',brand:'Elegoo',model:'Saturn S',year:2021,tech:'Resin',sub:'MSLA',vol:[192,120,200],lcd:"8.9\" 4K",lcdRes:[3840,2400],layerMin:0.01,layerMax:0.2,speedMax:null,src:'elegoo'},
+ {id:'flashforge-adventurer-4',brand:'FlashForge',model:'Adventurer 4',year:2021,tech:'FDM',vol:[220,200,250],nozzle:[0.4],nozzleOpt:[0.3,0.6],nozzleMax:265,bedMax:110,speedMax:150,src:'flashforge'},
+ {id:'flashforge-adventurer-4-pro',brand:'FlashForge',model:'Adventurer 4 Pro',year:2023,tech:'FDM',vol:[220,200,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:265,bedMax:null,speedMax:300,src:'flashforge'},
+ {id:'flashforge-adventurer-5m',brand:'FlashForge',model:'Adventurer 5M',year:2023,tech:'FDM',vol:[220,220,220],nozzle:[0.4],nozzleOpt:[0.25,0.6,0.8],nozzleMax:280,bedMax:100,speedMax:600,src:'flashforge'},
+ {id:'flashforge-adventurer-5m-pro',brand:'FlashForge',model:'Adventurer 5M Pro',year:2023,tech:'FDM',vol:[220,220,220],nozzle:[0.4],nozzleOpt:[0.25,0.6,0.8],nozzleMax:280,bedMax:100,speedMax:600,src:'flashforge'},
+ {id:'flashforge-adventurer-5x-ad5x',brand:'FlashForge',model:'Adventurer 5X (AD5X)',year:2025,tech:'FDM',vol:[220,220,220],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:110,speedMax:300,src:'flashforge'},
+ {id:'flashforge-creator-4a',brand:'FlashForge',model:'Creator 4A',year:2021,tech:'FDM',vol:[400,350,500],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:320,bedMax:130,speedMax:200,idex:true,src:'flashforge'},
+ {id:'flashforge-creator-4s',brand:'FlashForge',model:'Creator 4S',year:2022,tech:'FDM',vol:[400,350,500],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:360,bedMax:130,speedMax:200,idex:true,src:'flashforge'},
+ {id:'flashforge-creator-5',brand:'FlashForge',model:'Creator 5',year:2026,tech:'FDM',vol:[256,256,256],nozzle:null,nozzleOpt:null,nozzleMax:320,bedMax:120,speedMax:300,flags:['year?'],src:'flashforge'},
+ {id:'flashforge-creator-5-pro',brand:'FlashForge',model:'Creator 5 Pro',year:2025,tech:'FDM',vol:[256,256,256],nozzle:null,nozzleOpt:null,nozzleMax:320,bedMax:120,speedMax:300,flags:['year?'],src:'flashforge'},
+ {id:'flashforge-guider-3',brand:'FlashForge',model:'Guider 3',year:2022,tech:'FDM',vol:[300,250,340],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:320,bedMax:110,speedMax:250,src:'flashforge'},
+ {id:'flashforge-guider-3-plus',brand:'FlashForge',model:'Guider 3 Plus',year:2022,tech:'FDM',vol:[350,350,600],nozzle:[0.4],nozzleOpt:null,nozzleMax:320,bedMax:120,speedMax:250,src:'flashforge'},
+ {id:'flashforge-guider-3-ultra',brand:'FlashForge',model:'Guider 3 Ultra',year:2024,tech:'FDM',vol:[330,330,600],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:350,bedMax:120,speedMax:250,flags:['spec?'],src:'flashforge'},
+ {id:'formlabs-form-3-plus',brand:'Formlabs',model:'Form 3+',year:2021,tech:'Resin',sub:'SLA',vol:[145,145,185],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.3,speedMax:null,src:'formlabs'},
+ {id:'formlabs-form-3b-plus',brand:'Formlabs',model:'Form 3B+',year:2021,tech:'Resin',sub:'SLA',vol:[145,145,185],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.3,speedMax:null,src:'formlabs'},
+ {id:'formlabs-form-4',brand:'Formlabs',model:'Form 4',year:2024,tech:'Resin',sub:'MSLA',vol:[200,125,210],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:100,note:"MSLA (LFD) · 50 µm pixel",src:'formlabs'},
+ {id:'formlabs-form-4b',brand:'Formlabs',model:'Form 4B',year:2024,tech:'Resin',sub:'MSLA',vol:[200,125,210],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:100,note:"MSLA (LFD) · 50 µm pixel",src:'formlabs'},
+ {id:'formlabs-form-4bl',brand:'Formlabs',model:'Form 4BL',year:2024,tech:'Resin',sub:'MSLA',vol:[353,196,350],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:80,note:"MSLA (LFD) · 46 µm pixel",flags:['spec?'],src:'formlabs'},
+ {id:'formlabs-form-4l',brand:'Formlabs',model:'Form 4L',year:2024,tech:'Resin',sub:'MSLA',vol:[353,196,350],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:80,note:"MSLA (LFD) · 46 µm pixel",flags:['spec?'],src:'formlabs'},
+ {id:'heygears-ultracraft-reflex',brand:'HeyGears',model:'UltraCraft Reflex',year:2022,tech:'Resin',sub:'MSLA',vol:[192,121,220],lcd:"9.25\" 6K",lcdRes:[5760,3600],layerMin:0.03,layerMax:null,speedMax:27,src:'heygears'},
+ {id:'heygears-ultracraft-reflex-rs',brand:'HeyGears',model:'UltraCraft Reflex RS',year:2024,tech:'Resin',sub:'MSLA',vol:[222,122,230],lcd:"10.3\" 8K",lcdRes:null,layerMin:0.03,layerMax:0.15,speedMax:null,flags:['spec?'],src:'heygears'},
+ {id:'heygears-ultracraft-reflex-rs-turbo',brand:'HeyGears',model:'UltraCraft Reflex RS Turbo',year:2025,tech:'Resin',sub:'MSLA',vol:[222,122,228],lcd:"10.3\" 8K",lcdRes:null,layerMin:0.03,layerMax:0.1,speedMax:null,src:'heygears'},
+ {id:'peopoly-phenom-forge',brand:'Peopoly',model:'Phenom Forge',year:2022,tech:'Resin',sub:'MSLA',vol:[288,162,350],lcd:"13.3\" 6K",lcdRes:[5448,3064],layerMin:0.02,layerMax:0.1,speedMax:null,src:'peopoly'},
+ {id:'peopoly-phenom-prime',brand:'Peopoly',model:'Phenom Prime',year:2021,tech:'Resin',sub:'MSLA',vol:[276,155,400],lcd:null,lcdRes:[5484,3020],layerMin:null,layerMax:null,speedMax:null,src:'peopoly'},
+ {id:'phrozen-sonic-mega-8k',brand:'Phrozen',model:'Sonic Mega 8K',year:2021,tech:'Resin',sub:'MSLA',vol:[330,185,400],lcd:"15\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:0.3,speedMax:null,src:'phrozen'},
+ {id:'phrozen-sonic-mega-8k-s',brand:'Phrozen',model:'Sonic Mega 8K S',year:2023,tech:'Resin',sub:'MSLA',vol:[330,185,300],lcd:"15\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:0.3,speedMax:null,src:'phrozen'},
+ {id:'phrozen-sonic-mega-8k-v2',brand:'Phrozen',model:'Sonic Mega 8K V2',year:2024,tech:'Resin',sub:'MSLA',vol:[330,185,400],lcd:"15\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:0.3,speedMax:null,flags:['year?'],src:'phrozen'},
+ {id:'phrozen-sonic-mighty-12k',brand:'Phrozen',model:'Sonic Mighty 12K',year:2023,tech:'Resin',sub:'MSLA',vol:[218.88,123.12,235],lcd:"10.1\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.3,speedMax:null,src:'phrozen'},
+ {id:'phrozen-sonic-mighty-4k',brand:'Phrozen',model:'Sonic Mighty 4K',year:2021,tech:'Resin',sub:'MSLA',vol:[200,125,220],lcd:"9.3\" 4K",lcdRes:[3840,2400],layerMin:0.01,layerMax:0.3,speedMax:null,src:'phrozen'},
+ {id:'phrozen-sonic-mighty-8k',brand:'Phrozen',model:'Sonic Mighty 8K',year:2022,tech:'Resin',sub:'MSLA',vol:[218,123,235],lcd:"10\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:0.3,speedMax:70,src:'phrozen'},
+ {id:'phrozen-sonic-mighty-revo-14k',brand:'Phrozen',model:'Sonic Mighty Revo 14K',year:2024,tech:'Resin',sub:'MSLA',vol:[223.78,126.98,235],lcd:"10.1\" 14K",lcdRes:[13320,5120],layerMin:0.01,layerMax:0.3,speedMax:null,src:'phrozen'},
+ {id:'phrozen-sonic-mighty-revo-16k',brand:'Phrozen',model:'Sonic Mighty Revo 16K',year:2025,tech:'Resin',sub:'MSLA',vol:[211.68,118.37,235],lcd:"10.1\" 16K",lcdRes:[15120,6230],layerMin:0.01,layerMax:0.2,speedMax:null,flags:['year?'],src:'phrozen'},
+ {id:'phrozen-sonic-mighty-revo-16k-max',brand:'Phrozen',model:'Sonic Mighty Revo 16K MAX',year:2026,tech:'Resin',sub:'MSLA',vol:[302.4,161.98,300],lcd:"14\" 16K",lcdRes:[15104,6230],layerMin:0.01,layerMax:0.2,speedMax:null,flags:['year?'],src:'phrozen'},
+ {id:'phrozen-sonic-mini-8k',brand:'Phrozen',model:'Sonic Mini 8K',year:2022,tech:'Resin',sub:'MSLA',vol:[165,72,180],lcd:"7.1\" 8K",lcdRes:[7500,3240],layerMin:0.01,layerMax:0.3,speedMax:80,src:'phrozen'},
+ {id:'phrozen-sonic-mini-8k-s',brand:'Phrozen',model:'Sonic Mini 8K S',year:2023,tech:'Resin',sub:'MSLA',vol:[165,72,170],lcd:"7.1\" 8K",lcdRes:[7536,3240],layerMin:0.01,layerMax:0.3,speedMax:80,src:'phrozen'},
+ {id:'prusa-original-prusa-mk4',brand:'Prusa',model:'Original Prusa MK4',year:2023,tech:'FDM',vol:[250,210,220],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,src:'prusa'},
+ {id:'prusa-original-prusa-mk4s',brand:'Prusa',model:'Original Prusa MK4S',year:2024,tech:'FDM',vol:[250,210,220],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,src:'prusa'},
+ {id:'prusa-original-prusa-xl',brand:'Prusa',model:'Original Prusa XL',year:2023,tech:'FDM',vol:[360,360,360],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,src:'prusa'},
+ {id:'prusa-core-one',brand:'Prusa',model:'Prusa CORE One',year:2025,tech:'FDM',vol:[250,220,270],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,src:'prusa'},
+ {id:'prusa-core-one-l',brand:'Prusa',model:'Prusa CORE One L',year:2025,tech:'FDM',vol:[300,300,330],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,src:'prusa'},
+ {id:'prusa-core-one-l-plus',brand:'Prusa',model:'Prusa CORE One L+',year:2026,tech:'FDM',vol:[300,300,330],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,flags:['year?'],src:'prusa'},
+ {id:'prusa-core-one-plus-gen-2',brand:'Prusa',model:'Prusa CORE One+ (Gen 2)',year:2026,tech:'FDM',vol:[250,220,270],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:120,speedMax:null,flags:['year?'],src:'prusa'},
+ {id:'prusa-xl-plus',brand:'Prusa',model:'Prusa XL+',year:2026,tech:'FDM',vol:[360,360,360],nozzle:[0.4],nozzleOpt:null,nozzleMax:290,bedMax:115,speedMax:null,flags:['year?'],src:'prusa'},
+ {id:'qidi-max4',brand:'QIDI',model:'Max4',year:2026,tech:'FDM',vol:[390,390,340],nozzle:null,nozzleOpt:null,nozzleMax:370,bedMax:120,speedMax:800,flags:['year?'],src:'qidi'},
+ {id:'qidi-plus4',brand:'QIDI',model:'Plus4',year:2024,tech:'FDM',vol:[305,305,280],nozzle:null,nozzleOpt:null,nozzleMax:370,bedMax:120,speedMax:600,src:'qidi'},
+ {id:'qidi-plus5',brand:'QIDI',model:'Plus5',year:2026,tech:'FDM',vol:[320,320,300],nozzle:null,nozzleOpt:null,nozzleMax:370,bedMax:120,speedMax:600,flags:['year?'],src:'qidi'},
+ {id:'qidi-q1-pro',brand:'QIDI',model:'Q1 Pro',year:2024,tech:'FDM',vol:[245,245,240],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:120,speedMax:600,src:'qidi'},
+ {id:'qidi-q2',brand:'QIDI',model:'Q2',year:2025,tech:'FDM',vol:[270,270,256],nozzle:null,nozzleOpt:null,nozzleMax:370,bedMax:120,speedMax:600,src:'qidi'},
+ {id:'qidi-q2c',brand:'QIDI',model:'Q2C',year:2026,tech:'FDM',vol:[270,270,256],nozzle:null,nozzleOpt:null,nozzleMax:370,bedMax:120,speedMax:600,flags:['year?'],src:'qidi'},
+ {id:'qidi-x-max-3',brand:'QIDI',model:'X-Max 3',year:2023,tech:'FDM',vol:[325,325,315],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:120,speedMax:600,src:'qidi'},
+ {id:'qidi-x-plus-3',brand:'QIDI',model:'X-Plus 3',year:2023,tech:'FDM',vol:[280,280,270],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:120,speedMax:600,src:'qidi'},
+ {id:'qidi-x-smart-3',brand:'QIDI',model:'X-Smart 3',year:2023,tech:'FDM',vol:[175,180,170],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:300,bedMax:120,speedMax:500,src:'qidi'},
+ {id:'sovol-sv06',brand:'Sovol',model:'SV06',year:2022,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:150,src:'sovol'},
+ {id:'sovol-sv06-ace',brand:'Sovol',model:'SV06 ACE',year:2024,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:null,speedMax:600,src:'sovol'},
+ {id:'sovol-sv06-plus',brand:'Sovol',model:'SV06 Plus',year:2023,tech:'FDM',vol:[300,300,340],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:150,src:'sovol'},
+ {id:'sovol-sv06-plus-ace',brand:'Sovol',model:'SV06 Plus ACE',year:2024,tech:'FDM',vol:[300,300,350],nozzle:[0.4],nozzleOpt:[0.6,0.8],nozzleMax:300,bedMax:100,speedMax:500,src:'sovol'},
+ {id:'sovol-sv07',brand:'Sovol',model:'SV07',year:2023,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:500,src:'sovol'},
+ {id:'sovol-sv07-plus',brand:'Sovol',model:'SV07 Plus',year:2023,tech:'FDM',vol:[300,300,350],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:500,src:'sovol'},
+ {id:'sovol-sv08',brand:'Sovol',model:'SV08',year:2024,tech:'FDM',vol:[350,350,345],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:700,src:'sovol'},
+ {id:'sovol-sv08-max',brand:'Sovol',model:'SV08 Max',year:2025,tech:'FDM',vol:[500,500,500],nozzle:[0.4],nozzleOpt:null,nozzleMax:300,bedMax:100,speedMax:700,src:'sovol'},
+ {id:'ultimaker-factor-4',brand:'Ultimaker',model:'Factor 4',year:2024,tech:'FDM',vol:[330,240,300],nozzle:null,nozzleOpt:null,nozzleMax:340,bedMax:120,speedMax:null,src:'ultimaker'},
+ {id:'ultimaker-s7',brand:'Ultimaker',model:'S7',year:2022,tech:'FDM',vol:[330,240,300],nozzle:[0.4],nozzleOpt:[0.25,0.6,0.8],nozzleMax:280,bedMax:140,speedMax:null,src:'ultimaker'},
+ {id:'uniformation-gk3',brand:'Uniformation',model:'GK3',year:2024,tech:'Resin',sub:'MSLA',vol:[211,118,240],lcd:"9.6\" 16K",lcdRes:[15120,6230],layerMin:0.03,layerMax:0.1,speedMax:108,src:'uniformation'},
+ {id:'uniformation-gk3-pro',brand:'Uniformation',model:'GK3 Pro',year:2024,tech:'Resin',sub:'MSLA',vol:[211,118,240],lcd:"9.6\" 16K",lcdRes:[15120,6230],layerMin:0.03,layerMax:0.1,speedMax:108,src:'uniformation'},
+ {id:'uniformation-gk3-ultra',brand:'Uniformation',model:'GK3 Ultra',year:2024,tech:'Resin',sub:'MSLA',vol:[300,160,300],lcd:"13.5\" 16K",lcdRes:[15120,6230],layerMin:0.03,layerMax:0.1,speedMax:null,flags:['spec?'],src:'uniformation'},
+ {id:'uniformation-gktwo',brand:'Uniformation',model:'GKtwo',year:2022,tech:'Resin',sub:'MSLA',vol:[228,128,245],lcd:"10.3\" 8K",lcdRes:[7680,4320],layerMin:0.03,layerMax:0.1,speedMax:35,src:'uniformation'},
+ {id:'voron-0-1',brand:'Voron',model:'Voron 0.1',year:2021,tech:'FDM',vol:[120,120,120],nozzle:null,nozzleOpt:null,nozzleMax:null,bedMax:null,speedMax:null,src:'voron'},
+ {id:'voron-0-2',brand:'Voron',model:'Voron 0.2',year:2023,tech:'FDM',vol:[120,120,120],nozzle:null,nozzleOpt:null,nozzleMax:null,bedMax:null,speedMax:null,src:'voron'},
+ {id:'voron-2-4-r2',brand:'Voron',model:'Voron 2.4 R2',year:2022,tech:'FDM',vol:[250,250,250],nozzle:null,nozzleOpt:null,nozzleMax:null,bedMax:null,speedMax:null,sizes:[250,300,350],src:'voron'},
+ {id:'voron-trident',brand:'Voron',model:'Voron Trident',year:2021,tech:'FDM',vol:[250,250,250],nozzle:null,nozzleOpt:null,nozzleMax:null,bedMax:null,speedMax:null,sizes:[250,300,350],src:'voron'}
+];
+var PRT_DB_SRC={
+ creality:'Creality store & product pages (store.creality.com, creality.com)',
+ prusa:'Prusa product pages (prusa3d.com)',
+ bambulab:'Bambu Lab tech specs (bambulab.com)',
+ anycubic:'Anycubic product pages (store.anycubic.com)',
+ elegoo:'Elegoo wiki, product pages & manuals (elegoo.com)',
+ phrozen:'Phrozen product pages & help centre (phrozen3d.com)',
+ formlabs:'Formlabs (formlabs.com)',
+ ultimaker:'UltiMaker (ultimaker.com)',
+ flashforge:'FlashForge (flashforge.com, uk.flashforge.com)',
+ qidi:'QIDI (qidi3d.com, uk.qidi3d.com)',
+ voron:'Voron Design — build volumes only (via Wikipedia)',
+ sovol:'Sovol manufacturer & retailer listings; OrcaSlicer compatibility data',
+ ankermake:'AnkerMake (ankermake.com)',
+ peopoly:'Peopoly launch coverage (3D Printing Industry)',
+ uniformation:'Uniformation (uniformation3d.com)',
+ heygears:'HeyGears (heygears.com, store.heygears.com)'};
+function prtLayerFor(mc){ if(mc.db&&mc.row&&mc.row.tech==='Resin'){ var L=0.05, lo=mc.row.layerMin, hi=mc.row.layerMax; if(lo!=null&&L<lo)L=lo; if(hi!=null&&L>hi)L=hi; return L; } return mc.process==='MSLA'?0.05 : mc.process==='DMLS'?0.03 : 0.2; }
+/* ---------- installed set: lives in the profile record (brief §D1) ---------- */
+function prtProfile(){ if(typeof S==='undefined') return {printers:[],printerOverrides:{},customPrinters:[]};
+  if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'};
+  if(!Array.isArray(S.profile.printers)) S.profile.printers=[];
+  if(!S.profile.printerOverrides||typeof S.profile.printerOverrides!=='object') S.profile.printerOverrides={};
+  if(!Array.isArray(S.profile.customPrinters)) S.profile.customPrinters=[];
+  return S.profile; }
+function prtDbRow(id){ for(var i=0;i<PRT_PRINTER_DB.length;i++) if(PRT_PRINTER_DB[i].id===id) return PRT_PRINTER_DB[i]; return null; }
+function prtCustomRow(id){ var p=prtProfile(); for(var i=0;i<p.customPrinters.length;i++) if(p.customPrinters[i].id===id) return p.customPrinters[i]; return null; }
+function prtRowRaw(id){ return prtDbRow(id)||prtCustomRow(id); }
+function prtRow(id){ var raw=prtRowRaw(id); if(!raw) return null; var ov=prtProfile().printerOverrides[id]||{}; var r={}; for(var k in raw) r[k]=raw[k]; for(var k2 in ov) r[k2]=ov[k2]; return r; }
+function prtIsInstalled(id){ return prtProfile().printers.indexOf(id)>=0; }
+function prtSaveProfile(){ var p=prtProfile();
+  try{ var rec={}; try{ var raw=localStorage.getItem(PROFILE_KEY); if(raw) rec=JSON.parse(raw)||{}; }catch(e){}
+    rec.email=p.email||'paulhesketh76@gmail.com';
+    if(typeof QUICK_IDS!=='undefined') rec.tileOrder=QUICK_IDS.slice();
+    if(typeof profileTileUpdated!=='undefined'&&profileTileUpdated) rec.tileOrderUpdated=profileTileUpdated;
+    rec.printers=p.printers.slice(); rec.printerOverrides=p.printerOverrides; rec.customPrinters=p.customPrinters;
+    rec.activeMachine=PRT.machine; rec.printersUpdated=new Date().toISOString();
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); }catch(e){}
+  if(typeof fbSaveCloudProfile==='function'){ try{ fbSaveCloudProfile(); }catch(e){} }
+  if(typeof csEnqueueSuite==='function'&&typeof csCanSync==='function'){ try{ if(csCanSync()) csEnqueueSuite(); }catch(e){} } }
+/* ---------- display helpers ---------- */
+function prtNum(v){ return v==null? '∞' : String(Math.round(v*100)/100); }
+function prtVolStr(vol){ if(!vol) return '—'; return vol.map(function(v){ return v==null? '∞ (belt)' : prtNum(v); }).join(' × ')+' mm'; }
+function prtVolSize(vol){ return (vol[0]||0)*(vol[1]||0)*(vol[2]==null? 1000 : vol[2]); }
+function prtVolFits(vol, dims){ if(!vol||!dims) return false; for(var i=0;i<3;i++){ if(vol[i]!=null && dims[i]>vol[i]) return false; } return true; }
+function prtKeySpec(r){ if(!r) return '';
+  if(r.tech==='Resin'){ var parts=[];
+    parts.push(r.lcd? r.lcd+(r.lcdRes? ' · '+r.lcdRes[0]+'×'+r.lcdRes[1] : '') : (r.sub==='DLP'? 'DLP projector'+(r.lcdRes? ' · '+r.lcdRes[0]+'×'+r.lcdRes[1] : '') : r.sub==='SLA'? 'Laser SLA (no LCD)' : (r.note||'LCD not published')));
+    if(r.layerMin==null&&r.layerMax==null) parts.push('layer range not published');
+    else parts.push((r.layerMin==null?'from —':r.layerMin)+'–'+(r.layerMax==null?'—':r.layerMax)+' mm layers');
+    parts.push(r.speedMax==null? 'max speed not published' : r.speedMax+' mm/h max');
+    return parts.join(' · '); }
+  var p2=[];
+  p2.push(r.nozzle? r.nozzle.join('/')+' mm nozzle'+(r.nozzleOpt? ' (opt '+r.nozzleOpt.join('/')+')':'')+(r.nozzles===2?' ×2':'') : 'nozzle not published');
+  p2.push(r.nozzleMax==null? 'nozzle temp not published' : r.nozzleMax+' °C');
+  p2.push(r.bedMax==null? 'bed temp not published' : 'bed '+r.bedMax+' °C');
+  p2.push(r.speedMax==null? 'max speed not published' : r.speedMax+' mm/s max');
+  if(r.volDual) p2.push('dual volume '+prtVolStr(r.volDual));
+  if(r.sizes) p2.push('kit sizes '+r.sizes.join(' / ')+' mm');
+  return p2.join(' · '); }
+function prtFlagNotes(r){ var out=[]; if(r&&r.flags){ if(r.flags.indexOf('year?')>=0) out.push('Year unconfirmed'); if(r.flags.indexOf('spec?')>=0) out.push('Spec disputed between sources'); } return out; }
+function prtTechChip(r){ return r.tech==='Resin'? 'Resin · '+(r.sub||'MSLA') : 'FDM'; }
+/* ---------- database/custom row -> machine profile (M2 process defaults) ---------- */
+function prtToMachine(row){ var r=prtRow(row.id)||row; var isResin=r.tech==='Resin';
+  return {id:r.id, name:r.brand+' '+r.model, process:isResin?'MSLA':'FDM', sub:isResin?(r.sub||'MSLA'):null,
+    vol:r.vol, rate:(r.rate!=null? r.rate : (isResin?2.40:1.10)), power:(r.power!=null? r.power : (isResin?0.12:0.28)),
+    mats:isResin?'resin':'fdm', validated:null, db:true, custom:!!r.custom, row:r,
+    note:prtKeySpec(r)+(r.custom?' · your custom profile':' · database profile — specs from '+r.brand)}; }
+function prtInstalledMachines(){ var p=prtProfile(), out=[];
+  p.printers.forEach(function(id){ var row=prtRowRaw(id); if(row) out.push(prtToMachine(row)); }); return out; }
+function prtEffectiveMachines(){ return prtInstalledMachines().concat(PRT_MACHINES); }
+/* ---------- install / remove (I2, I3) ---------- */
+function prtInstall(id){ var p=prtProfile(); if(p.printers.indexOf(id)>=0) return; var row=prtRowRaw(id); if(!row) return;
+  p.printers.push(id); prtSaveProfile();
+  logEvent('PrinterInstalled','Printer installed — '+row.brand+' '+row.model+' added to My printers');
+  toast('Installed — '+row.brand+' '+row.model+' added to My printers'); render(); }
+function prtRemove(id){ var p=prtProfile(); var row=prtRowRaw(id);
+  p.printers=p.printers.filter(function(x){ return x!==id; }); delete p.printerOverrides[id];
+  var wasActive=PRT.machine===id; if(wasActive){ PRT.machine='corexy220'; PRT.layer=0.2; }
+  prtSaveProfile(); logEvent('PrinterRemoved','Printer removed from My printers — '+(row? row.brand+' '+row.model : id));
+  toast(wasActive? 'Removed printer was in use — back to CoreXY 220' : 'Removed '+(row? row.brand+' '+row.model : id)+' from My printers'); render(); }
+/* ---------- per-printer overrides: user-filled n/v fields + rate/power (I5, M2) ---------- */
+var PRT_EDITING='';
+function prtToggleEdit(id){ PRT_EDITING=(PRT_EDITING===id)? '' : id; render(); }
+function prtOvVal(id, field){ var el=document.getElementById('ov-'+field); return el? el.value.trim() : ''; }
+function prtSaveOverrides(id){ var p=prtProfile(); var ov={}; var raw=prtRowRaw(id); if(!raw) return;
+  function numF(f){ var v=prtOvVal(id,f); if(v==='') return; var n=Number(v); if(!isNaN(n)) ov[f]=n; }
+  function listF(f){ var v=prtOvVal(id,f); if(v==='') return; var a=v.split(',').map(function(s){ return Number(s.trim()); }).filter(function(n){ return !isNaN(n)&&n>0; }); if(a.length) ov[f]=a; }
+  ['nozzleMax','bedMax','speedMax','layerMin','layerMax','rate','power'].forEach(numF); listF('nozzle');
+  var vx=Number(prtOvVal(id,'volX')), vy=Number(prtOvVal(id,'volY')), vz=prtOvVal(id,'volZ');
+  if(vx>0&&vy>0) ov.vol=[vx,vy,(vz===''||vz==='belt')? null : Number(vz)];
+  if(Object.keys(ov).length) p.printerOverrides[id]=ov; else delete p.printerOverrides[id];
+  prtSaveProfile(); logEvent('TaskStatusChanged','Print: per-printer details saved for '+(raw.brand+' '+raw.model)+' (profile overrides — the database row is unchanged)');
+  toast('Saved — your figures for '+raw.brand+' '+raw.model+' now apply on this profile.'); render(); }
+function prtOvField(label, field, val, hint){ return '<div class="field"><label>'+label+'</label><input id="ov-'+field+'" type="text" inputmode="decimal" value="'+(val==null?'':esc(String(val)))+'" placeholder="Not published">'+(hint?'<p class="tiny mut">'+hint+'</p>':'')+'</div>'; }
+function prtEditForm(mc){ var r=mc.row, raw=prtRowRaw(mc.id);
+  function eff(f){ return r[f]; }
+  var h='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><p class="small mut">Fields the manufacturer does not publish are yours to fill — values are stored on your profile as overrides and never edit the database row. Leave a field blank to clear it back to the published figure.</p><div class="row">'
+   + prtOvField('Build volume X (mm)','volX', r.vol? r.vol[0] : '')
+   + prtOvField('Build volume Y (mm)','volY', r.vol? r.vol[1] : '')
+   + prtOvField('Build volume Z (mm) — blank or "belt" = no limit','volZ', r.vol? (r.vol[2]==null?'belt':r.vol[2]) : '')+'</div><div class="row">';
+  if(r.tech==='Resin'){ h+= prtOvField('Layer min (mm)','layerMin', eff('layerMin')) + prtOvField('Layer max (mm)','layerMax', eff('layerMax')) + prtOvField('Max speed (mm/h)','speedMax', eff('speedMax')); }
+  else { h+= prtOvField('Nozzle sizes (mm, comma list)','nozzle', r.nozzle? r.nozzle.join(', ') : '') + prtOvField('Max nozzle temp (°C)','nozzleMax', eff('nozzleMax')) + prtOvField('Max bed temp (°C)','bedMax', eff('bedMax')) + prtOvField('Max speed (mm/s)','speedMax', eff('speedMax')); }
+  h+='</div><div class="row">'
+   + prtOvField('Machine rate (£/h)','rate', r.rate, 'Process default £'+fmt(mc.process==='MSLA'?2.40:1.10,2)+'/h until you set your own')
+   + prtOvField('Power draw (kW)','power', r.power, 'Process default '+(mc.process==='MSLA'?'0.12':'0.28')+' kW until you set your own')
+   +'</div><div class="row"><button class="primary small" onclick="prtSaveOverrides(\''+mc.id+'\')">Save my figures</button><button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">Close</button></div>'
+   +(raw&&raw.custom?'':'<p class="tiny mut" style="margin-top:6px">Published figures for reference: '+esc(prtKeySpec(raw||r))+'</p>')+'</div>';
+  return h; }
+/* ---------- custom printers (I4) ---------- */
+var PRT_CUST={open:false, editId:null, brand:'', model:'', tech:'FDM', x:'', y:'', z:'', nozzle:'', nozzleMax:'', bedMax:'', speedMax:'', lcd:'', layerMin:'', layerMax:''};
+function prtSlug(s){ return String(s||'').toLowerCase().replace(/\+/g,'-plus').replace(/[^a-z0-9]+/g,'-').replace(/^-+|-+$/g,''); }
+function prtCustomNew(){ PRT_CUST={open:true, editId:null, brand:'', model:'', tech:'FDM', x:'', y:'', z:'', nozzle:'', nozzleMax:'', bedMax:'', speedMax:'', lcd:'', layerMin:'', layerMax:''}; render(); }
+function prtCustomEdit(id){ var r=prtCustomRow(id); if(!r) return;
+  PRT_CUST={open:true, editId:id, brand:r.brand, model:r.model, tech:r.tech, x:r.vol[0], y:r.vol[1], z:(r.vol[2]==null?'':r.vol[2]),
+    nozzle:r.nozzle? r.nozzle.join(', ') : '', nozzleMax:r.nozzleMax==null?'':r.nozzleMax, bedMax:r.bedMax==null?'':r.bedMax, speedMax:r.speedMax==null?'':r.speedMax,
+    lcd:r.lcd||'', layerMin:r.layerMin==null?'':r.layerMin, layerMax:r.layerMax==null?'':r.layerMax}; render(); }
+function prtCustomSave(){ var C=PRT_CUST, p=prtProfile();
+  var brand=C.brand.trim(), model=C.model.trim(), x=Number(C.x), y=Number(C.y), z=(C.z===''||C.z==null)? null : Number(C.z);
+  if(!brand||!model){ toast('Give the printer a brand and a model name.'); return; }
+  if(!(x>0)||!(y>0)||(z!=null&&!(z>0))){ toast('Build volume X and Y are required and must be above 0 (Z may be blank for a belt printer).'); return; }
+  function numOrNull(v){ var n=Number(v); return (v===''||v==null||isNaN(n))? null : n; }
+  var row;
+  if(C.tech==='Resin'){ row={brand:brand, model:model, tech:'Resin', sub:'MSLA', vol:[x,y,z], lcd:C.lcd.trim()||null, lcdRes:null, layerMin:numOrNull(C.layerMin), layerMax:numOrNull(C.layerMax), speedMax:numOrNull(C.speedMax), custom:true, src:'custom'}; }
+  else { var nz=C.nozzle.split(',').map(function(s){ return Number(s.trim()); }).filter(function(n){ return !isNaN(n)&&n>0; });
+    row={brand:brand, model:model, tech:'FDM', vol:[x,y,z], nozzle:nz.length? nz : null, nozzleOpt:null, nozzleMax:numOrNull(C.nozzleMax), bedMax:numOrNull(C.bedMax), speedMax:numOrNull(C.speedMax), custom:true, src:'custom'}; }
+  if(C.editId){ row.id=C.editId; row.year=(prtCustomRow(C.editId)||{}).year||null;
+    p.customPrinters=p.customPrinters.map(function(r){ return r.id===C.editId? row : r; }); }
+  else { row.id='custom-'+(prtSlug(brand+'-'+model)||'printer'); var base=row.id, n=2; while(prtRowRaw(row.id)) row.id=base+'-'+(n++);
+    row.year=null; p.customPrinters.push(row); }
+  if(p.printers.indexOf(row.id)<0) p.printers.push(row.id);
+  prtSaveProfile(); logEvent('PrinterInstalled','Custom printer '+(C.editId?'updated':'added')+' — '+brand+' '+model+' (stored on your profile, not in the database)');
+  PRT_CUST.open=false; PRT_CUST.editId=null;
+  toast((C.editId?'Updated':'Added')+' — '+brand+' '+model+' is in My printers.'); render(); }
+function prtCustomDelete(id){ var p=prtProfile(); var r=prtCustomRow(id); if(!r) return;
+  p.customPrinters=p.customPrinters.filter(function(x){ return x.id!==id; });
+  p.printers=p.printers.filter(function(x){ return x!==id; }); delete p.printerOverrides[id];
+  if(PRT.machine===id){ PRT.machine='corexy220'; PRT.layer=0.2; }
+  prtSaveProfile(); logEvent('PrinterRemoved','Custom printer deleted — '+r.brand+' '+r.model);
+  toast('Deleted custom printer '+r.brand+' '+r.model+'.'); render(); }
+/* ---------- database browser (D3) ---------- */
+var PRT_BROWSE={q:'', tech:'All', minX:'', minY:'', minZ:'', fits:false, sort:'brand'};
+function prtBrowseList(){ var B=PRT_BROWSE, q=B.q.trim().toLowerCase();
+  var rows=PRT_PRINTER_DB.filter(function(r){
+    if(B.tech!=='All'&&r.tech!==B.tech) return false;
+    if(q&&(r.brand+' '+r.model).toLowerCase().indexOf(q)<0) return false;
+    var mins=[B.minX,B.minY,B.minZ];
+    for(var i=0;i<3;i++){ var mv=parseFloat(mins[i]); if(!isNaN(mv)){ var av=r.vol[i]; if(av!=null&&av<mv) return false; } }
+    if(B.fits){ if(!modelLoaded()) return false; if(!prtVolFits(r.vol, S.model.dims)) return false; }
+    return true; });
+  if(B.sort==='vol') rows=rows.slice().sort(function(a,b){ return prtVolSize(b.vol)-prtVolSize(a.vol); });
+  else if(B.sort==='year') rows=rows.slice().sort(function(a,b){ return (b.year-a.year)||((a.brand+' '+a.model)<(b.brand+' '+b.model)?-1:1); });
+  return rows; }
+function prtDbRowHTML(r){ var inst=prtIsInstalled(r.id), flags=prtFlagNotes(r);
+  return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>'+esc(r.brand)+' '+esc(r.model)+'</b> <span class="chip">'+r.year+'</span> <span class="chip">'+prtTechChip(r)+'</span>'
+   +(flags.length? ' <span class="chip" style="border-color:var(--warn,#ffb03a);color:var(--warn,#ffb03a)">'+flags.join(' · ')+'</span>' : '')
+   +'</div>'+(inst? '<span class="row" style="gap:6px"><span class="small ok">Installed ✓</span><button class="small" onclick="prtRemove(\''+r.id+'\')">Remove</button></span>' : '<button class="small primary" onclick="prtInstall(\''+r.id+'\')">Install</button>')+'</div>'
+   +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd><dt>Source</dt><dd style="font-family:var(--sans)">'+esc(PRT_DB_SRC[r.src]||r.brand)+'</dd></dl></div>'; }
+function prtDbListHTML(){ var rows=prtBrowseList();
+  return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
+   +(rows.length? rows.map(prtDbRowHTML).join('') : '<p class="small mut">No printers match — clear the search or filters, or add yours below as a custom printer.</p>'); }
+function prtBrowseRefresh(){ var el=document.getElementById('prtDbList'); if(el) el.innerHTML=prtDbListHTML(); }
+/* ---------- My printers + browser: the Printers rail step (I1) ---------- */
+function prtMyPrinterCard(mc){ var r=mc.row, active=PRT.machine===mc.id;
+  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(active?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Active machine</span>':'')+'</div>'
+   +'<span class="row" style="gap:6px">'+(active?'':'<button class="small primary" onclick="prtSetMachine(\''+mc.id+'\')">Use this printer</button>')+'<button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">'+(PRT_EDITING===mc.id?'Close details':'My figures / edit')+'</button>'+(mc.custom? '<button class="small" onclick="prtCustomEdit(\''+mc.id+'\')">Edit printer</button><button class="small" onclick="prtCustomDelete(\''+mc.id+'\')">Delete</button>' : '<button class="small" onclick="prtRemove(\''+mc.id+'\')">Remove</button>')+'</span></div>'
+   +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd>'
+   +'<dt>Rate / power</dt><dd>£'+fmt(mc.rate,2)+' / h · '+mc.power+' kW — process default rate, not a measurement for this printer; set your own under “My figures / edit”</dd>'
+   +'<dt>Profile</dt><dd style="font-family:var(--sans)">'+(mc.custom?'Your custom profile — stored on your profile only':'Database profile — specs from '+esc(r.brand)+' ('+esc(PRT_DB_SRC[r.src]||'')+')')+'</dd></dl>'
+   +(PRT_EDITING===mc.id? prtEditForm(mc) : '')+'</div>'; }
+function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="card" style="margin-top:12px"><h3>Add a printer not listed</h3><p class="small mut">Own a printer the database does not carry — an older model, a kit build, a machine we missed? Add it here. It is stored on your profile only and is never written into the database.</p><div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomNew()">Add a custom printer</button></div></div>';
+  function f(label, key, ph){ return '<div class="field"><label>'+label+'</label><input value="'+esc(String(C[key]))+'" placeholder="'+(ph||'')+'" onchange="PRT_CUST.'+key+'=this.value"></div>'; }
+  var h='<div class="card" style="margin-top:12px"><h3>'+(C.editId?'Edit custom printer':'Add a printer not listed')+'</h3><div class="row">'+f('Brand','brand','e.g. Creality')+f('Model','model','e.g. Ender-3 V2')+'</div>'
+   +'<div class="field"><label>Technology</label><select onchange="PRT_CUST.tech=this.value;render()"><option'+(C.tech==='FDM'?' selected':'')+'>FDM</option><option'+(C.tech==='Resin'?' selected':'')+'>Resin</option></select></div>'
+   +'<div class="row">'+f('Build volume X (mm) — required','x','220')+f('Build volume Y (mm) — required','y','220')+f('Build volume Z (mm) — blank = belt','z','250')+'</div>';
+  if(C.tech==='Resin'){ h+='<div class="row">'+f('LCD (e.g. 10.1" 12K)','lcd')+f('Layer min (mm)','layerMin','0.01')+f('Layer max (mm)','layerMax','0.15')+f('Max speed (mm/h)','speedMax','105')+'</div>'; }
+  else { h+='<div class="row">'+f('Nozzle sizes (mm, comma list)','nozzle','0.4')+f('Max nozzle temp (°C)','nozzleMax','300')+f('Max bed temp (°C)','bedMax','110')+f('Max speed (mm/s)','speedMax','500')+'</div>'; }
+  h+='<div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomSave()">'+(C.editId?'Save changes':'Add to My printers')+'</button><button onclick="PRT_CUST.open=false;render()">Cancel</button></div><p class="small mut" style="margin-top:8px">Only brand, model and build volume are required — everything else can stay blank and shows as “not published”, exactly like a database row.</p></div>';
+  return h; }
+function prtPrintersStep(){ var mine=prtInstalledMachines(), B=PRT_BROWSE, hasM=modelLoaded();
+  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM and resin machines from 2021–2026. Installing a printer here makes it available in Print, Split and Manufacture in the same moment; the six PF3D validated profiles below stay available whether or not you install anything.</p>'
+   +'<h3 style="font-size:14px;margin:14px 0 8px">My printers</h3>'
+   +(mine.length? mine.map(prtMyPrinterCard).join('') : '<div class="card"><p class="small">No printers installed yet — browse the database below.</p></div>')
+   +'<div class="card" style="margin-top:12px"><h3>PF3D validated profiles — always available</h3><p class="small mut">The suite\u2019s own in-house and bureau profiles, with their validated dates. These are not commercial printers and are not in the database.</p><div class="row" style="margin-top:8px">'
+   + PRT_MACHINES.map(function(x){ return '<button class="small'+(PRT.machine===x.id?' primary':'')+'" onclick="prtSetMachine(\''+x.id+'\')">'+esc(x.name)+' — '+x.process+'</button>'; }).join('')+'</div></div>'
+   +'<div class="card" style="margin-top:12px"><h3>Browse database — '+PRT_PRINTER_DB.length+' printers</h3>'
+   +'<div class="field"><label>Search by brand or model</label><input type="search" placeholder="e.g. k1, photon, saturn…" value="'+esc(B.q)+'" oninput="PRT_BROWSE.q=this.value;prtBrowseRefresh()"></div>'
+   +'<div class="row"><div class="field"><label>Technology</label><select onchange="PRT_BROWSE.tech=this.value;prtBrowseRefresh()"><option'+(B.tech==='All'?' selected':'')+'>All</option><option'+(B.tech==='FDM'?' selected':'')+'>FDM</option><option'+(B.tech==='Resin'?' selected':'')+'>Resin</option></select></div>'
+   +'<div class="field"><label>Sort</label><select onchange="PRT_BROWSE.sort=this.value;prtBrowseRefresh()"><option value="brand"'+(B.sort==='brand'?' selected':'')+'>Brand, then model</option><option value="vol"'+(B.sort==='vol'?' selected':'')+'>Build volume, largest first</option><option value="year"'+(B.sort==='year'?' selected':'')+'>Year, newest first</option></select></div></div>'
+   +'<div class="row"><div class="field"><label>Min build X (mm)</label><input type="number" min="0" value="'+esc(B.minX)+'" onchange="PRT_BROWSE.minX=this.value;prtBrowseRefresh()"></div><div class="field"><label>Min build Y (mm)</label><input type="number" min="0" value="'+esc(B.minY)+'" onchange="PRT_BROWSE.minY=this.value;prtBrowseRefresh()"></div><div class="field"><label>Min build Z (mm)</label><input type="number" min="0" value="'+esc(B.minZ)+'" onchange="PRT_BROWSE.minZ=this.value;prtBrowseRefresh()"></div></div>'
+   +'<div class="row" style="margin:4px 0 10px"><button class="small'+(B.fits?' primary':'')+'" '+(hasM?'':'disabled')+' onclick="PRT_BROWSE.fits=!PRT_BROWSE.fits;render()">Fits my model '+(B.fits?'— on':'— off')+'</button>'+(hasM? '<span class="small mut">Model: '+esc(S.model.name)+' · '+S.model.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</span>' : '<span class="small mut">Load a model to use the “fits my model” filter.</span>')+'</div>'
+   +'<div id="prtDbList">'+prtDbListHTML()+'</div></div>'
+   + prtCustomFormHTML();
+  var insp=inspSection('How this works','<p class="small mut">Install adds the printer to your profile (this device, and your cloud profile while signed in) — it appears in the machine picker here, in Split\u2019s printer picker and in the printer farm at once. Remove takes it off your profile; print history keeps the printer\u2019s name as it was. Rate and power on a database profile are process defaults from the validated in-house profiles, labelled as such — set your own per printer under “My figures / edit”.</p>')
+   +inspSection('Database sources','<p class="small mut">Every row is a real printer with its figures taken from the manufacturer sources listed on the row. Years or figures sources disagree on are flagged on the row, not hidden. Printers released before 2021 are out of scope for the database — add one you own as a custom printer.</p>');
+  return {center:center, insp:insp}; }
+/* ---------- send-to-printer picker (brief §C) ---------- */
+var PRT_SEND={sel:{}};
+function prtFitLine(vol){ if(!modelLoaded()) return '<span class="small mut">Load a model to check fit</span>';
+  return prtVolFits(vol, S.model.dims)? '<span class="small ok">Fits — '+S.model.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm model</span>' : '<span class="small warn">Over — the model is bigger than this printer</span>'; }
+function prtSendSplit(id){ closeModal(); if(typeof SPL!=='undefined') SPL.printer=id; openApp('split'); toast('Split opened with that printer selected — size the pieces to fit it.'); }
+function prtSendCard(mc, legacy){ var over=modelLoaded()&&!prtVolFits(mc.vol, S.model.dims);
+  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(legacy? mc.process : prtTechChip(mc.row))+'</span></div>'
+   +'<label class="small" style="display:flex;align-items:center;gap:7px;min-height:44px"><input type="checkbox" style="width:20px;height:20px" '+(PRT_SEND.sel[mc.id]?'checked':'')+' onchange="PRT_SEND.sel[\''+mc.id+'\']=this.checked"> Queue job</label></div>'
+   +'<dl class="kv" style="margin-top:5px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Fit</dt><dd style="font-family:var(--sans)">'+prtFitLine(mc.vol)+(over? ' <button class="small" style="margin-left:6px" onclick="prtSendSplit(\''+mc.id+'\')">Over — split it</button>' : '')+'</dd></dl>'
+   +'<div class="row" style="margin-top:8px"><button class="primary small" style="min-height:44px" onclick="prtSendHere(\''+mc.id+'\')">Send here</button></div></div>'; }
+function prtSendOpen(){ PRT_SEND.sel={}; var mine=prtInstalledMachines(); var h='<h2>Send to a printer</h2>';
+  if(mine.length){ h+='<p class="small mut">Pick one printer to make it the active machine for slicing and the estimate, or tick several to queue the job on each of them.</p>'+mine.map(function(mc){ return prtSendCard(mc,false); }).join('')
+    +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="prtSendChecked()">Send to ticked printers</button><button style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Not installed — browse the database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
+  else { h+='<p class="small">Install a printer to send your model. Until then, the PF3D validated profiles can always take the job:</p>'+PRT_MACHINES.map(function(mc){ return prtSendCard(mc,true); }).join('')
+    +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Browse the printer database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
+  modal(h); }
+function prtSendHere(id){ closeModal(); prtSetMachine(id); var mc=prtMachine(); toast('Model sent to '+mc.name+' — it is now the active machine in Print.'); }
+function prtSendChecked(){ var ids=Object.keys(PRT_SEND.sel).filter(function(k){ return PRT_SEND.sel[k]; });
+  if(!ids.length){ toast('Tick at least one printer, or use “Send here” on a card.'); return; }
+  closeModal(); prtSetMachine(ids[0]); ids.forEach(function(id){ prtAssignById(id); });
+  toast(ids.length===1? 'Job queued on '+prtMachine().name+'.' : 'Job queued on '+ids.length+' printers — Print\u2019s active machine is the first ticked.'); render(); }
+/* ---------- farm: installed printers join the fleet (P5) ---------- */
+var PRT_FLEET_DB={};
+var PRT_FLEET_LEGACY={corexy220:0, enclosed300:1, msla218:2, sls300:3, dmls250:4};
+function prtFleetRows(){ var rows=PRT_FLEET.slice();
+  prtInstalledMachines().forEach(function(mc){ if(!PRT_FLEET_DB[mc.id]) PRT_FLEET_DB[mc.id]={name:mc.name, process:mc.process, status:'Idle', job:'—', prog:0, mat:'—', mid:mc.id}; rows.push(PRT_FLEET_DB[mc.id]); });
+  return rows; }
+function prtFleetRowFor(id){ var rows=prtFleetRows();
+  for(var i=0;i<rows.length;i++){ if(rows[i].mid===id) return rows[i]; }
+  if(PRT_FLEET_LEGACY[id]!=null) return PRT_FLEET[PRT_FLEET_LEGACY[id]];
+  var mc=null; prtEffectiveMachines().forEach(function(x){ if(x.id===id) mc=x; });
+  if(mc){ for(var j=0;j<rows.length;j++){ if(rows[j].name===mc.name) return rows[j]; } }
+  return null; }
+function prtAssignById(id){ if(!modelLoaded()){ toast('No model loaded — upload a model before assigning the job.'); return; }
+  var f=prtFleetRowFor(id); if(!f) return; f.status='Queued'; f.job='PJ-2214 — '+proj().name+' × '+PRT.qty; f.prog=0;
+  logEvent('TaskStatusChanged','Print farm: PJ-2214 assigned to '+f.name); }
+
+var prtMissingToasted='';
+function prtMachine(){ var inst=prtInstalledMachines(); for(var i=0;i<inst.length;i++) if(inst[i].id===PRT.machine) return inst[i];
+  for(var j=0;j<PRT_MACHINES.length;j++) if(PRT_MACHINES[j].id===PRT.machine) return PRT_MACHINES[j];
+  var row=prtDbRow(PRT.machine);
+  if(row&&prtMissingToasted!==PRT.machine){ prtMissingToasted=PRT.machine; var nm=row.brand+' '+row.model; setTimeout(function(){ toast(nm+' is not installed on this device yet — showing CoreXY 220 until your printers sync.'); },60); }
+  return PRT_MACHINES[0]; }
+function prtSetMachine(id){ if(id==='__browse__'){ S.step.print='printers'; render(); return; }
+  PRT.machine=id; var mc=prtMachine(); PRT.layer=prtLayerFor(mc);
+  if(typeof SPL!=='undefined'&&SPL.printer!=='Custom') SPL.printer=id;
+  prtSaveProfile();
+  logEvent('TaskStatusChanged','Print: machine profile changed — '+mc.name+' ('+(mc.db? prtTechChip(mc.row) : mc.process)+')'); render(); }
+function prtCompat(mc){ var m=matById(proj().material);
+  if(mc.db){ if(mc.row.tech==='Resin') return null;
+    if(!m.melt) return 'The project material ('+m.name+') is a metal — it cannot run on an FDM profile. Use the DMLS bureau profile here, or route the job in PF3DManufacture.';
+    var nm2=mc.row.nozzleMax;
+    if(nm2==null) return 'Max nozzle temp not published for this printer — check your printer before printing '+m.name+' (prints at '+m.melt+' °C). No compatibility verdict is given against an unpublished figure; you can set the figure under Printers → My figures.';
+    if(m.melt>nm2) return m.name+' prints at '+m.melt+' °C — beyond this printer\'s published max nozzle temp of '+nm2+' °C.';
+    return null; }
+  if(mc.process!=='FDM') return null;
   if(!m.melt) return 'The project material ('+m.name+') is a metal — it cannot run on an FDM profile. Use the DMLS bureau profile here, or route the job in PF3DManufacture.';
   if(mc.mats==='fdm' && m.melt>250) return m.name+' prints at '+m.melt+' °C — beyond this profile\'s validated 250 °C. The Enclosed FDM 300 profile is validated for it.';
   return null; }
@@ -4412,7 +4825,7 @@ function prtStrength(){ var pm=matById(proj().material), E=prtEstimate();
   var m=S.model, checks=[];
   if(m&&m.dims){ var mc=prtMachine();
     var thinWalls=Math.min.apply(null, PRT.zones.map(function(z){return z.walls==null?PRT.walls:z.walls;}).concat([PRT.walls]))*0.45;
-    var fit=(m.dims[0]<=mc.vol[0]&&m.dims[1]<=mc.vol[1]&&(E.partH||m.dims[2])<=mc.vol[2])?'Pass':'Fail';
+    var fit=prtVolFits(mc.vol,[m.dims[0],m.dims[1],(E.partH||m.dims[2])])?'Pass':'Fail';
     var ovShare=od? od.overhang/Math.max(1,m.area) : 0;
     checks=[
      ['Wall thickness vs nozzle', (PRT.walls*0.45>=0.9?'Pass':'Warning'), 'Thinnest painted wall '+thinWalls.toFixed(2)+' mm against a 0.4 mm nozzle — below two line widths, walls print as a single bead'],
@@ -4430,7 +4843,7 @@ var PRT_FLEET=[
  {name:'MSLA Resin 218 — in-house', process:'MSLA', status:'Printing', job:'Connector shells × 6', prog:31, mat:'Standard resin · vat RSN-405-093'},
  {name:'SLS PA12 — bureau profile', process:'SLS', status:'Queued', job:'Drone arm set — 2 builds', prog:0, mat:'PA12 · powder PWD-SLS-552'},
  {name:'DMLS Metal — bureau profile', process:'DMLS', status:'Offline', job:'—', prog:0, mat:'—'}];
-function prtAssign(i){ if(!modelLoaded()){ toast('No model loaded — upload a model before assigning the job.'); return; } var f=PRT_FLEET[i]; f.status='Queued'; f.job='PJ-2214 — '+proj().name+' × '+PRT.qty; f.prog=0; logEvent('TaskStatusChanged','Print farm: PJ-2214 assigned to '+f.name); toast('PJ-2214 queued on '+f.name+'.'); render(); }
+function prtAssign(i){ if(!modelLoaded()){ toast('No model loaded — upload a model before assigning the job.'); return; } var f=prtFleetRows()[i]; if(!f) return; f.status='Queued'; f.job='PJ-2214 — '+proj().name+' × '+PRT.qty; f.prog=0; logEvent('TaskStatusChanged','Print farm: PJ-2214 assigned to '+f.name); toast('PJ-2214 queued on '+f.name+'.'); render(); }
 /* (5) History & traceability — every release writes a record here and an
    asset into PFVault, chained to model revision, machine profile and the
    material batch/spool actually loaded. */
@@ -4446,7 +4859,7 @@ function prtHistorySeed(){ if(S.printHistory) return; S.printHistory=[
  {id:'PJ-2210', when:'2 Dec 2026 11:40', part:'Drone Arm Set', rev:'B', machine:'SLS PA12 — bureau profile', process:'SLS', mat:'PA12 powder', batch:'PWD-SLS-552', grams:1320, outcome:'Completed', settings:'Powder build · 36 parts/build'}]; }
 function prtBatchFor(E){ for(var i=0;i<PRT_SPOOLS.length;i++){ if(E.matLabel.indexOf(PRT_SPOOLS[i].mat)===0) return PRT_SPOOLS[i].id; } return '—'; }
 function prtTraceDownload(){ prtHistorySeed(); var E=prtEstimate();
-  download('traceability-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, projectId:proj().id, modelRevision:proj().rev, machine:E.mc.name, machineProfile:E.mc.validated, process:E.mc.process, material:E.matLabel, materialBatch:prtBatchFor(E), profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?null:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?null:Number(fmt(E.effWalls,1)), pattern:PRT.pattern, speed:PRT.speed, support:PRT.support, adhesion:PRT.adhesion, orientation:PRT.orient}, paintedZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls};}), estimates:{gramsPerPart:Math.round(E.grams), unitCostGBP:Number(fmt(E.unit,2))}, history:S.printHistory},null,2),'application/json');
+  download('traceability-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, projectId:proj().id, modelRevision:proj().rev, machine:E.mc.name, machineProfile:E.mc.validated||'Database profile — specs from '+(E.mc.row? E.mc.row.brand : 'the printer database'), process:E.mc.process, material:E.matLabel, materialBatch:prtBatchFor(E), profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?null:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?null:Number(fmt(E.effWalls,1)), pattern:PRT.pattern, speed:PRT.speed, support:PRT.support, adhesion:PRT.adhesion, orientation:PRT.orient}, paintedZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls};}), estimates:{gramsPerPart:Math.round(E.grams), unitCostGBP:Number(fmt(E.unit,2))}, history:S.printHistory},null,2),'application/json');
   logEvent('AssetRevisionCreated','Print: traceability record downloaded for PJ-2214 (model rev → machine profile → material batch)'); }
 /* Cura-style settings panel for the Prepare stage: printer/material/profile
    context at the top, categorised settings with search, and the Slice action
@@ -4461,7 +4874,7 @@ function prtCuraPanel(E){ var pm=matById(proj().material);
   + cat('shell walls wall thickness perimeters','Shell','<div class="field"><label>Wall count — <b class="mono" style="color:var(--ink)">'+PRT.walls+'</b> ('+fmt(PRT.walls*0.45,2)+' mm)</label><input type="range" min="1" max="8" step="1" value="'+PRT.walls+'" oninput="PRT.walls=Number(this.value);render()"></div><p class="small mut">Per-region wall thickness is painted on the Paint infill stage.</p>')
   + cat('infill density pattern gyroid lightning','Infill','<div class="field"><label>Infill density — <b class="mono" style="color:var(--ink)">'+PRT.infill+'%</b>'+(PRT.zones.length?' · effective '+fmt(E.effInfill||PRT.infill,0)+'% with painted zones':'')+'</label><input type="range" min="0" max="100" step="5" value="'+PRT.infill+'" oninput="PRT.infill=Number(this.value);render()"></div><div class="field"><label>Pattern</label>'+sel('pattern',['Gyroid','Grid','Triangles','Lightning','Concentric'],PRT.pattern,'PRT.pattern=this.value;render()')+'</div>'+(PRT.zones.length?'<button class="small" onclick="setStep(\'print\',\'infill\')">Edit painted zones ('+PRT.zones.length+')</button>':'<button class="small" onclick="setStep(\'print\',\'infill\')">Paint local infill & walls</button>'))
   + cat('material temperature nozzle bed','Material','<dl class="kv"><dt>Material</dt><dd style="font-family:var(--sans)">'+pm.name+'</dd><dt>Nozzle</dt><dd>'+(pm.melt||'—')+' °C (from library)</dd><dt>Bed</dt><dd>60 °C</dd><dt>Flow</dt><dd>100%</dd></dl><p class="small mut">Temperatures come from PF3DMaterials — change the assignment there, not per slice.</p>')
-  + cat('speed print speed travel','Speed','<div class="field"><label>Print speed — <b class="mono" style="color:var(--ink)">'+PRT.speed+' mm/s</b></label><input type="range" min="20" max="100" step="5" value="'+PRT.speed+'" oninput="PRT.speed=Number(this.value);render()"></div>')
+  + cat('speed print speed travel','Speed','<div class="field"><label>Print speed — <b class="mono" style="color:var(--ink)">'+PRT.speed+' mm/s</b>'+(prtMachine().db&&prtMachine().row.speedMax? ' · manufacturer max '+prtMachine().row.speedMax+' mm/s (toolhead max)':'')+'</label><input type="range" min="20" max="'+(prtMachine().db&&prtMachine().row.speedMax? Math.max(100,prtMachine().row.speedMax):100)+'" step="5" value="'+PRT.speed+'" oninput="PRT.speed=Number(this.value);render()"></div><p class="small mut">Your speed drives the time estimate. A database profile\u2019s manufacturer max is a toolhead maximum, not a sustained print speed, and is never fed into the estimate as one.</p>')
   + cat('support supports tree organic','Support','<div class="field"><label>Support type</label>'+sel('support',['None','Standard','Tree'],PRT.support,'PRT.support=this.value;logEvent(\'TaskStatusChanged\',\'Print: support type — \'+this.value);render()')+'</div><p class="small mut">Paint-on support blockers/enforcers (brief §3) ride with the painted-zones stage in the full build.</p>')
   + cat('adhesion brim raft skirt build plate','Build plate adhesion','<div class="field"><label>Adhesion type</label>'+sel('adhesion',['Skirt','Brim','Raft','None'],PRT.adhesion,'PRT.adhesion=this.value;render()')+'</div>')
   +'<button class="primary" style="width:100%;margin-top:10px" onclick="logEvent(\'TaskStatusChanged\',\'Print: sliced PJ-2214 — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+' per part\');setStep(\'print\',\'slice\')"'+(modelLoaded()?'':' disabled')+'>Slice — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+'</button>';
@@ -4473,7 +4886,7 @@ VP_BUILD.print=function(vp){ var mc=prtMachine();
     lh.position.z=(S.model.dims[2]*sc*PRT.layerView/100); vp.scene.add(lh); } };
 RENDER.print=function(app){
   var step=S.step.print, mc=prtMachine(), E=prtEstimate(), compat=prtCompat(mc), hasM=modelLoaded();
-  var rail=[{title:'PF3DPrint — stages',items:[{id:'setup',label:'Prepare'},{id:'orient',label:'Orientation'},{id:'infill',label:'Paint infill',n:PRT.zones.length?String(PRT.zones.length):''},{id:'slice',label:mc.process==='SLS'||mc.process==='MJF'?'Build packing':'Preview'},{id:'risk',label:'Failure prediction'},{id:'strength',label:'Strength & printability'},{id:'estimate',label:'Cost & time estimate'},{id:'farm',label:'Printer farm'},{id:'history',label:'History & traceability'},{id:'job',label:'Production job'}]}];
+  var rail=[{title:'PF3DPrint — stages',items:[{id:'printers',label:'Printers'},{id:'setup',label:'Prepare'},{id:'orient',label:'Orientation'},{id:'infill',label:'Paint infill',n:PRT.zones.length?String(PRT.zones.length):''},{id:'slice',label:mc.process==='SLS'||mc.process==='MJF'?'Build packing':'Preview'},{id:'risk',label:'Failure prediction'},{id:'strength',label:'Strength & printability'},{id:'estimate',label:'Cost & time estimate'},{id:'farm',label:'Printer farm'},{id:'history',label:'History & traceability'},{id:'job',label:'Production job'}]}];
   var center='', insp='';
   var estInsp=inspSection('Estimate — live ('+mc.process+')', kv([
     ['Material used',fmt(E.usedCm3,1)+' cm³ · '+fmt(E.grams,0)+' g'+(E.supCm3?' (incl. '+fmt(E.supCm3,1)+' supports)':'')],
@@ -4481,8 +4894,13 @@ RENDER.print=function(app){
     ['Production time / part',fmtDur(E.prodPer)+(E.coolMins?' + share of '+fmtDur(E.coolMins)+' cool-down':'')],
     ['Unit cost','£'+fmt(E.unit,2)],['Batch × '+PRT.qty,'£'+fmt(E.batchTotal,2)+' · '+E.builds+' build'+(E.builds>1?'s':'')]]));
   if(!hasM) estInsp=inspSection('Estimate — needs a model','<p class="small mut">No model loaded — upload a model (STL / 3MF / STEP / OBJ) to slice it. Print settings, machine profiles and the paint tool are ready; estimates, orientation, strength and G-code need a model.</p>'+modelUploadBtn());
-  var machineCard='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>Machine profile</h3><p class="small mut">'+mc.validated+' — processes are only offered on profiles validated for them.</p></div><span class="chip">'+mc.process+'</span></div><div class="field" style="margin-top:8px"><select onchange="prtSetMachine(this.value)">'+PRT_MACHINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===mc.id?' selected':'')+'>'+x.name+' — '+x.process+'</option>'; }).join('')+'</select></div><dl class="kv"><dt>Build volume</dt><dd>'+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm</dd><dt>Machine rate</dt><dd>£'+fmt(mc.rate,2)+' / h</dd><dt>Profile note</dt><dd style="font-family:var(--sans)">'+mc.note+'</dd></dl>'+(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')+'</div>';
-  if(step==='setup'){ var controls='';
+  if(mc.db) estInsp+=inspSection('Active printer — database profile', kv([['Printer',mc.name],['Build volume',prtVolStr(mc.vol)],['Manufacturer max', mc.row.tech==='Resin'? (mc.row.speedMax==null?'Not published':mc.row.speedMax+' mm/h (manufacturer max)') : (mc.row.speedMax==null?'Not published':mc.row.speedMax+' mm/s (toolhead max — not the speed used in this estimate)')],['Rate','£'+fmt(mc.rate,2)+' / h — process default, not measured for this printer']])+(mc.row.tech==='Resin'? '<p class="small mut">Resin time model: process constant, not per-printer.</p>' : ''));
+  var machineOpts='<optgroup label="My printers">'+prtInstalledMachines().map(function(x){ return '<option value="'+x.id+'"'+(x.id===mc.id?' selected':'')+'>'+esc(x.name)+' — '+prtTechChip(x.row)+'</option>'; }).join('')+'</optgroup><optgroup label="PF3D validated">'+PRT_MACHINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===mc.id?' selected':'')+'>'+x.name+' — '+x.process+'</option>'; }).join('')+'</optgroup><option value="__browse__">Browse database…</option>';
+  var machineCard= mc.db
+   ? '<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>Machine profile</h3><p class="small mut">Database profile — specs from '+esc(mc.row.brand)+(mc.custom?' · your custom profile, stored on your profile only':'')+'. This printer is not a PF3D validated profile and carries no validated date.</p></div><span class="chip">'+prtTechChip(mc.row)+'</span></div><div class="field" style="margin-top:8px"><select onchange="prtSetMachine(this.value)">'+machineOpts+'</select></div><dl class="kv"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+(mc.row.volDual?' · dual-nozzle '+prtVolStr(mc.row.volDual):'')+'</dd><dt>Machine rate</dt><dd>£'+fmt(mc.rate,2)+' / h — process default rate (set your own on the Printers stage)</dd><dt>Power</dt><dd>'+mc.power+' kW — process default</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(mc.row))+'</dd></dl><div class="row" style="margin-top:10px"><button class="small" onclick="S.step.print=\'printers\';render()">Manage printers</button><button class="small" onclick="prtSendOpen()">Send model to a printer…</button></div>'+(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')+'</div>'
+   : '<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>Machine profile</h3><p class="small mut">'+mc.validated+' — processes are only offered on profiles validated for them.</p></div><span class="chip">'+mc.process+'</span></div><div class="field" style="margin-top:8px"><select onchange="prtSetMachine(this.value)">'+machineOpts+'</select></div><dl class="kv"><dt>Build volume</dt><dd>'+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm</dd><dt>Machine rate</dt><dd>£'+fmt(mc.rate,2)+' / h</dd><dt>Profile note</dt><dd style="font-family:var(--sans)">'+mc.note+'</dd></dl><div class="row" style="margin-top:10px"><button class="small" onclick="S.step.print=\'printers\';render()">Manage printers</button><button class="small" onclick="prtSendOpen()">Send model to a printer…</button></div>'+(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')+'</div>';
+  if(step==='printers'){ var ps=prtPrintersStep(); center=ps.center; insp=ps.insp+estInsp; }
+  else if(step==='setup'){ var controls='';
     if(mc.process==='FDM'){ controls='<dl class="kv"><dt>Layer height</dt><dd>'+PRT.layer+' mm</dd><dt>Walls</dt><dd>'+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' effective</dd><dt>Infill</dt><dd>'+PRT.pattern+' · '+(E.effInfill==null?PRT.infill:fmt(E.effInfill,1))+'% effective</dd><dt>Speed</dt><dd>'+PRT.speed+' mm/s</dd><dt>Supports</dt><dd>'+PRT.support+'</dd><dt>Adhesion</dt><dd>'+PRT.adhesion+'</dd></dl><p class="small mut" style="margin-top:8px">Laid out like Cura: printer, material and profile at the top, every setting in the categorised panel on the right — search it, change anything, then Slice. Painted infill &amp; wall zones live on their own stage.</p>'; }
     else if(mc.process==='MSLA'){ controls='<div class="field"><label>Layer height (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.025"'+(PRT.layer===0.025?' selected':'')+'>0.025 — ultra fine</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — standard</option><option value="0.1"'+(PRT.layer===0.1?' selected':'')+'>0.10 — fast</option></select></div><div class="field"><label>Supports</label><select onchange="PRT.supLevel=this.value;render()"><option'+(PRT.supLevel==='Light'?' selected':'')+'>Light</option><option'+(PRT.supLevel==='Medium'?' selected':'')+'>Medium</option><option'+(PRT.supLevel==='Heavy'?' selected':'')+'>Heavy</option></select></div><p class="small mut">Exposure 2.2 s + lift cycle per layer, from the validated profile. Post-process on this profile: wash 6 min, UV cure 12 min — both counted in production time.</p>'; }
     else if(mc.process==='DMLS'){ controls='<div class="field"><label>Layer thickness (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.02"'+(PRT.layer===0.02?' selected':'')+'>0.02 — fine</option><option value="0.03"'+(PRT.layer===0.03?' selected':'')+'>0.03 — standard</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — draft</option></select></div><div class="field"><label>Metal powder</label><select onchange="assignMat(this.value)"><option value="al6082"'+(proj().material==='al6082'?' selected':'')+'>Aluminium 6082 — £95 / kg</option><option value="ss316"'+(proj().material==='ss316'?' selected':'')+'>Stainless 316L — £120 / kg</option><option value="ti64"'+(proj().material==='ti64'?' selected':'')+'>Ti-6Al-4V — £390 / kg</option></select></div><div class="field"><label>Support strategy</label><select onchange="PRT.dmlsSup=this.value;render()"><option'+(PRT.dmlsSup==='Anchor block'?' selected':'')+'>Anchor block</option><option'+(PRT.dmlsSup==='Lattice anchors'?' selected':'')+'>Lattice anchors</option></select></div><p class="small mut">Metal supports are anchors against distortion, not overhang props — they are machined off after stress relief, and their volume is in the material estimate.</p>'; }
@@ -4528,9 +4946,9 @@ RENDER.print=function(app){
     insp=estInsp+inspSection('Weak axis','<p class="small mut">Expected weak axis for '+PRT.orient+': cross-layer tension at layer boundaries under bending. If the real load case pulls across the layers, no orientation fixes that — it is a design change (in PF3DDesign), and this panel says so rather than scoring around it.</p>'); }
   else if(step==='farm'){ prtHistorySeed();
     center='<h2 style="font-size:17px;margin-bottom:6px">Printer farm</h2><p class="small" style="color:var(--ink2);max-width:780px">The registered fleet — in-house machines and bureau profiles — with last-reported status, the job on each, and the material actually loaded. Assign the current job only to a compatible, available machine; preparation and release stay on the Production job stage.</p>'
-    + PRT_FLEET.map(function(f,i){ var compat=f.process===mc.process; return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+f.name+'</b> <span class="chip">'+f.process+'</span> <span class="chip">'+f.status+'</span></div>'+(compat&&(f.status==='Idle'||f.status==='Queued')? '<button class="small primary" onclick="prtAssign('+i+')"'+(hasM?'':' disabled')+'>Assign PJ-2214</button>' : compat? '<span class="small mut">Busy</span>' : '<span class="small mut">Different process</span>')+'</div><dl class="kv" style="margin-top:7px"><dt>Current job</dt><dd style="font-family:var(--sans)">'+f.job+'</dd><dt>Loaded</dt><dd style="font-family:var(--sans)">'+f.mat+'</dd></dl>'+(f.status==='Printing'?'<div class="bar" style="margin-top:8px"><i style="width:'+f.prog+'%"></i></div><p class="small mut" style="margin-top:5px">'+f.prog+'% through the current job (last status report held in session)</p>':'')+'</div>'; }).join('')
+    + prtFleetRows().map(function(f,i){ var compat=f.process===mc.process; return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+f.name+'</b> <span class="chip">'+f.process+'</span> <span class="chip">'+f.status+'</span></div>'+(compat&&(f.status==='Idle'||f.status==='Queued')? '<button class="small primary" onclick="prtAssign('+i+')"'+(hasM?'':' disabled')+'>Assign PJ-2214</button>' : compat? '<span class="small mut">Busy</span>' : '<span class="small mut">Different process</span>')+'</div><dl class="kv" style="margin-top:7px"><dt>Current job</dt><dd style="font-family:var(--sans)">'+f.job+'</dd><dt>Loaded</dt><dd style="font-family:var(--sans)">'+f.mat+'</dd></dl>'+(f.status==='Printing'?'<div class="bar" style="margin-top:8px"><i style="width:'+f.prog+'%"></i></div><p class="small mut" style="margin-top:5px">'+f.prog+'% through the current job (last status report held in session)</p>':'')+'</div>'; }).join('')
     +'<p class="small mut">Fleet rules from the brief: jobs go only to compatible devices, printer credentials are handled separately from account sign-in, and a bureau profile is a validated service profile — not a claim of a live connection.</p>';
-    insp=estInsp+inspSection('Queue for PJ-2214', kv([['Process needed',mc.process],['Compatible machines',String(PRT_FLEET.filter(function(f){return f.process===mc.process;}).length)],['Batch','× '+PRT.qty+' · '+E.builds+' build'+(E.builds>1?'s':'')],['Est. machine time',fmtDur(E.builds*E.machineMins)]])); }
+    insp=estInsp+inspSection('Queue for PJ-2214', kv([['Process needed',mc.process],['Compatible machines',String(prtFleetRows().filter(function(f){return f.process===mc.process;}).length)],['Batch','× '+PRT.qty+' · '+E.builds+' build'+(E.builds>1?'s':'')],['Est. machine time',fmtDur(E.builds*E.machineMins)]])); }
   else if(step==='history'){ prtHistorySeed();
     center='<h2 style="font-size:17px;margin-bottom:6px">Print history &amp; material traceability</h2><p class="small" style="color:var(--ink2);max-width:780px">Every job — completed, failed or released — chained to its model revision, machine profile and the material batch actually loaded, and mirrored into PFVault. Failed jobs stay in the record; that is what makes the chain worth anything.</p>'
     +'<div class="card" style="margin-bottom:12px"><h3>Job history</h3><table><thead><tr><th>Job</th><th>When</th><th>Part · Rev</th><th>Machine</th><th>Material · batch</th><th>Used</th><th>Settings</th><th>Outcome</th></tr></thead><tbody>'
@@ -4539,7 +4957,7 @@ RENDER.print=function(app){
     +'<div class="card"><h3>Material batches &amp; spools</h3><table><thead><tr><th>Spool / batch</th><th>Material</th><th>Batch</th><th>Remaining</th><th>Supplier</th></tr></thead><tbody>'
     + PRT_SPOOLS.map(function(s){ return '<tr><td class="mono">'+s.id+'</td><td>'+s.mat+'</td><td>'+s.batch+'</td><td class="mono">'+s.left+' g</td><td>'+s.sup+'</td></tr>'; }).join('')
     +'</tbody></table><p class="small mut" style="margin-top:8px">Releasing PJ-2214 writes its record here and a released asset into PFVault, and draws the batch grams down on the spool loaded for it ('+prtBatchFor(E)+').</p></div>';
-    insp=estInsp+inspSection('Trace chain','<p class="small mut">Project '+esc(proj().name)+' Rev '+proj().rev+' → job PJ-2214 → '+mc.name+' ('+mc.validated+') → '+E.matLabel+' · batch '+prtBatchFor(E)+'. Any link can be followed into PFVault, where the released job file is held as an asset.</p>'); }
+    insp=estInsp+inspSection('Trace chain','<p class="small mut">Project '+esc(proj().name)+' Rev '+proj().rev+' → job PJ-2214 → '+mc.name+' ('+(mc.validated||'database profile')+') → '+E.matLabel+' · batch '+prtBatchFor(E)+'. Any link can be followed into PFVault, where the released job file is held as an asset.</p>'); }
   else if(step==='infill'){ if(!hasM){ center='<div class="card">'+modelEmptyState('PF3DPrint','paint local infill zones on it')+'</div>'; insp=estInsp; } else { var P=PRT.paint, partH2=infPartH(), st2=infStats(), az=infActiveZone();
     var zoneChips=PRT.zones.map(function(z,i){ return '<button class="zchip '+(P.zone===i?'primary':'')+'" onclick="PRT.paint.zone='+i+';render()"><span class="zd" style="background:'+z.color+'"></span>'+esc(z.name)+' · '+z.pct+'% · '+(z.walls==null?PRT.walls:z.walls)+' walls</button>'; }).join('');
     center='<h2 style="font-size:17px;margin-bottom:6px">Paint infill — local density zones</h2>'
@@ -4633,7 +5051,7 @@ function mfgMoney(v){ return v==null? '— (needs a model)' : '£'+fmt(v,2); }
 function mfgUnitCell(key, qty){ var v=mfgUnit(key,qty); return mfgMoney(v)+(v!=null&&mfgAssumption(key)? ' <span class="small mut">(Manufacture assumption — the owning app does not price this yet)</span>':''); }
 function mfgRecommend(qty, kind){ if(kind==='Metal'){ if(qty<60) return {key:'cnc', label:'CNC machining — in-house', steps:[['Toolpaths — 2.5D operations','PF3DCNC','cnc'],['Deburr & finish','Bench — coordinated here',null],['Dimensional inspection','PFInspect','inspect'],['Release','PFVault','vault']], note:'Cycle time is a Manufacture assumption (30.5 min) — PF3DCNC does not price uploaded models yet. Below 60 off, machining beats tooling for castings on both cost and lead time.'};
     return {key:'casting', label:'Investment casting — bureau', steps:[['Pattern & mould','Bureau — coordinated here',null],['Cast & heat treat','Bureau — coordinated here',null],['Finish machining — datums & bore','PF3DCNC','cnc'],['Dimensional inspection','PFInspect','inspect']], note:'Pattern cost £2,600 (Manufacture assumption) amortised across the batch; finish machining is planned in PF3DCNC.'}; }
-  if(qty<25) return {key:'fdm', label:'FDM print — in-house', steps:[['Slice & print — CoreXY 220','PF3DPrint','print'],['Dimensional inspection','PFInspect','inspect'],['Release','PFVault','vault']], note:'Unit cost from PF3DPrint\'s FDM model at the standard profile — slicing and print settings live there, not here.'};
+  if(qty<25) return {key:'fdm', label:'FDM print — in-house', steps:[['Slice & print — '+(typeof prtMachine==='function'? prtMachine().name : 'CoreXY 220'),'PF3DPrint','print'],['Dimensional inspection','PFInspect','inspect'],['Release','PFVault','vault']], note:'Unit cost from PF3DPrint\'s FDM model at '+(typeof prtMachine==='function'? prtMachine().name : 'the standard profile')+' — slicing and print settings live there, not here.'};
   if(qty<=400) return {key:'sls', label:'SLS print — bureau profile', steps:[['Slice & pack — SLS profile','PF3DPrint','print'],['Depowder & finish','Bench — coordinated here',null],['Dimensional inspection','PFInspect','inspect'],['Release','PFVault','vault']], note:'Powder printing wins in this band: no supports, chamber packing shares machine time across the batch.'};
   return {key:'injection', label:'Injection moulding — bureau run, in-house tooling', steps:[['Tooling — draft, core & cavity','PF3DMold','mold'],['Moulding run','Bureau — coordinated here',null],['Assemble & inspect','PFInspect','inspect'],['Release','PFVault','vault']], note:'Tooling £4,800 (Manufacture assumption — PF3DMold does not price tooling yet) amortised across the batch; below ~400 off the tooling dominates and SLS is cheaper.'}; }
 RENDER.manufacture=function(app){
@@ -5040,7 +5458,7 @@ function genExportOBJ(){ var geos=genCollectGeos(); if(!geos.length){ toast('Not
     for(var j=0;j<pos.count;j+=3) txt+='f '+(off+j)+' '+(off+j+1)+' '+(off+j+2)+'\n'; off+=pos.count; });
   download(genShortName().replace(/\s+/g,'-').toLowerCase()+'.obj', txt, 'text/plain');
   logEvent('AssetRevisionCreated','Generate: OBJ exported'); toast('OBJ downloaded.'); }
-function genSend(appId, label){ logEvent('GeometryUpdated','Generate: “'+genShortName()+'” sent to '+label+' ('+(GEN.lastTris?GEN.lastTris.toLocaleString()+' tris':'current model')+')'); toast('Sent to '+label+'.'); openApp(appId); }
+function genSend(appId, label){ logEvent('GeometryUpdated','Generate: “'+genShortName()+'” sent to '+label+' ('+(GEN.lastTris?GEN.lastTris.toLocaleString()+' tris':'current model')+')'); toast('Sent to '+label+'.'); openApp(appId); if(appId==='print'&&typeof prtSendOpen==='function') prtSendOpen(); }
 function genGoConvert(){ openApp('convert'); }
 function genSaveVault(){ var gR=vaultRegisterAsset(genShortName()+' — generated asset', 'PF3DGenerate asset', {note:'Generated in PF3DGenerate, seed '+GEN.seed, st:'Draft'});
   logEvent('AssetRevisionCreated','Generate: “'+genShortName()+'” saved to PFVault as a draft asset (Rev '+gR.rev.letter+')'); toast('Saved to PFVault (Draft, Rev '+gR.rev.letter+').'); }
@@ -5259,9 +5677,9 @@ function sanitiseTileOrder(saved){ if(!saved||!saved.length) return null; var or
   if(rawP){ var prof=JSON.parse(rawP); if(prof && prof.tileOrder){ fromProfile=sanitiseTileOrder(prof.tileOrder); if(fromProfile && prof.tileOrderUpdated) profileTileUpdated=prof.tileOrderUpdated; } }
   if(fromProfile){ QUICK_IDS=fromProfile; }
   else { var raw=localStorage.getItem('pf3d-dock-order'); if(raw){ var legacy=sanitiseTileOrder(JSON.parse(raw)); if(legacy){ QUICK_IDS=legacy; profileTileUpdated=new Date().toISOString(); try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated})); }catch(e){} } } }
-  if(typeof S!=='undefined'){ S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; }
+  if(typeof S!=='undefined'){ S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _pr=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_pr){ if(Array.isArray(_pr.printers)) S.profile.printers=_pr.printers; if(_pr.printerOverrides) S.profile.printerOverrides=_pr.printerOverrides; if(Array.isArray(_pr.customPrinters)) S.profile.customPrinters=_pr.customPrinters; if(_pr.activeMachine&&typeof PRT!=='undefined') PRT.machine=_pr.activeMachine; } }catch(e){} }
 }catch(e){} })();
-function saveDockOrder(){ try{ profileTileUpdated=new Date().toISOString(); var rec={email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:rec.email}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; } }catch(e){} }
+function saveDockOrder(){ try{ profileTileUpdated=new Date().toISOString(); var rec={email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','customPrinters','activeMachine'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:rec.email}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; } }catch(e){} }
 function profileTileUpdatedLabel(){ if(!profileTileUpdated) return 'Default order — not customised yet'; try{ return new Date(profileTileUpdated).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return profileTileUpdated; } }
 function isCustomTileOrder(){ return QUICK_IDS.join(',')!==DEFAULT_QUICK_IDS.join(','); }
 function resetTileOrder(){ QUICK_IDS=DEFAULT_QUICK_IDS.slice(); saveDockOrder(); renderDock(); logEvent('Workspace.TileOrderReset','Tile order reset to default — saved to your profile'); toast('Tile order reset to default — saved to your profile.'); if(S.route==='studio' && S.step.studio==='account') render(); }
@@ -5472,7 +5890,7 @@ var DETACHED=false;
 var SYNC_STATE_KEY='pf3d-studio-state-v1';
 var syncBC=null, syncLive=false, syncApplying=false, lastSyncHash='';
 var openAppsReg={};
-function syncSnapshot(){ return { projectIdx:S.projectIdx, projects:S.projects, model:(S.model? modelMetaOf(S.model):null), tasks:S.tasks, miles:S.miles, delivs:S.delivs, releases:S.releases, vault:S.vault, events:S.events, seq:S.seq, syncOn:S.sync, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated }; }
+function syncSnapshot(){ return { projectIdx:S.projectIdx, projects:S.projects, model:(S.model? modelMetaOf(S.model):null), tasks:S.tasks, miles:S.miles, delivs:S.delivs, releases:S.releases, vault:S.vault, events:S.events, seq:S.seq, syncOn:S.sync, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated }; }
 function syncHash(snap){ try{ return JSON.stringify(snap); }catch(e){ return ''; } }
 function postState(){ var snap=syncSnapshot(); lastSyncHash=syncHash(snap); try{ if(syncBC) syncBC.postMessage({kind:'state', from:WIN_ID, app:S.route, detached:DETACHED, snap:snap}); }catch(e){} try{ localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({from:WIN_ID, ts:Date.now(), snap:snap})); }catch(e){} }
 function postPresence(){ try{ if(syncBC) syncBC.postMessage({kind:'presence', from:WIN_ID, app:S.route, detached:DETACHED}); }catch(e){} }
@@ -5495,6 +5913,8 @@ function applySyncSnapshot(snap){ if(!snap) return; var h=syncHash(snap); if(!h 
     if(snap.delivs) S.delivs=snap.delivs;
     if(snap.releases) S.releases=snap.releases;
     if(snap.vault){ S.vault=snap.vault; suiteMigrate(); }
+    if(Array.isArray(snap.printers)||Array.isArray(snap.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(snap.printers)) S.profile.printers=snap.printers; if(snap.printerOverrides) S.profile.printerOverrides=snap.printerOverrides; if(Array.isArray(snap.customPrinters)) S.profile.customPrinters=snap.customPrinters; }
+    if(snap.activeMachine && typeof PRT!=='undefined' && snap.activeMachine!==PRT.machine && typeof prtMachine==='function'){ PRT.machine=snap.activeMachine; PRT.layer=prtLayerFor(prtMachine()); }
     if(snap.events) S.events=snap.events;
     if(typeof snap.seq==='number' && snap.seq>S.seq) S.seq=snap.seq;
     if(typeof snap.syncOn==='boolean' && snap.syncOn!==S.sync){ S.sync=snap.syncOn; var tg=document.getElementById('syncToggle'); if(tg) tg.setAttribute('aria-checked', S.sync?'true':'false'); var lb=document.getElementById('syncLabel'); if(lb) lb.textContent=S.sync?'Sync on':'Sync off'; }
@@ -6306,7 +6726,7 @@ function fbApplyUser(user){
 }
 function fbProfileDoc(){ return FB.db.collection('profiles').doc(FB.user.uid); }
 function fbWriteLocalProfile(email){
-  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
+  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','customPrinters','activeMachine'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
   if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:email||FB_OWNER_EMAIL}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; }
 }
 function fbLoadCloudProfile(user){
@@ -6316,6 +6736,8 @@ function fbLoadCloudProfile(user){
       var d=snap.data()||{};
       FB.profileSource='cloud';
       if(d.name && S.profile) S.profile.name=d.name;
+      if(S.profile){ if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
+      if(d.activeMachine && typeof PRT!=='undefined') PRT.machine=d.activeMachine;
       var cloudOrder=(typeof sanitiseTileOrder==='function')?sanitiseTileOrder(d.tileOrder):null;
       if(cloudOrder){
         if(cloudOrder.join(',')!==QUICK_IDS.join(',')){
@@ -6351,7 +6773,7 @@ function fbSaveCloudProfile(){
   if(fbSaveTimer) clearTimeout(fbSaveTimer);
   fbSaveTimer=setTimeout(function(){
     fbSaveTimer=null;
-    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, updatedAt:new Date().toISOString()};
+    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), updatedAt:new Date().toISOString()};
     fbProfileDoc().set(rec,{merge:true}).then(function(){ FB.profileSource='cloud'; }).catch(function(){ /* Firestore queues writes while offline and retries; the local record remains the fallback. */ });
   }, 350);
 }
@@ -6580,7 +7002,7 @@ function csPushModel(entry){ var meta=entry.meta; if(!meta) return Promise.resol
   }); }
 function csPushSuite(){ if(CS.applying) return Promise.resolve('ok');
   var doc={ schemaVersion:1, tasks:S.tasks, miles:S.miles, delivs:S.delivs, vault:S.vault, releases:S.releases, seq:S.seq,
-    events:(S.events||[]).slice(0,60), updatedBy:csDeviceLabel(), originId:WIN_ID, updatedAtMs:Date.now() };
+    events:(S.events||[]).slice(0,60), activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], updatedBy:csDeviceLabel(), originId:WIN_ID, updatedAtMs:Date.now() };
   try{ doc.updatedAt=firebase.firestore.FieldValue.serverTimestamp(); }catch(e){}
   return csUserRef().collection('suite').doc('state').set(doc).then(function(){ csUsageAdd(0,0,1); return 'ok'; }); }
 function csPushSlot(entry){ return csUserRef().collection('projects').doc(entry.projectId).set({ modelChecksum:entry.checksum||null, updatedAtMs:Date.now(), updatedBy:csDeviceLabel(), originId:WIN_ID },{merge:true}).then(function(){ csUsageAdd(0,0,1); return 'ok'; }); }
@@ -6671,6 +7093,8 @@ function csStart(){ if(CS.started){ csFlushOutbox(); return; }
     if(d.tasks) S.tasks=d.tasks; if(d.miles) S.miles=d.miles; if(d.delivs) S.delivs=d.delivs;
     if(d.vault){ S.vault=d.vault; if(typeof suiteMigrate==='function') suiteMigrate(); }
     if(d.releases) S.releases=d.releases;
+    if(Array.isArray(d.printers)||Array.isArray(d.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
+    if(d.activeMachine && typeof PRT!=='undefined') PRT.machine=d.activeMachine;
     if(typeof d.seq==='number'&&d.seq>S.seq) S.seq=d.seq;
     if(d.events) S.events=d.events;
     try{ _saveLocalOrig(); }catch(e){}
