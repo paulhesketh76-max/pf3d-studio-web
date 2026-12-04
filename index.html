@@ -4832,6 +4832,11 @@ var mQLHomeOpen=true, mQLAppOpen=false;
    Quick Launch header — no long-press needed. Each tile gets Top / up /
    down tap controls; Done saves the order to the profile. */
 var mQLEdit=false;
+/* Preserve #view's scroll position across a re-render: on mobile the page
+   scroll lives in #view (body is overflow:hidden), and render() rebuilds
+   its content, resetting scrollTop to 0. Capture and restore in the same
+   synchronous task so the jumped state is never painted. */
+function mKeepViewScroll(fn){ var v=document.getElementById('view'); var st=v?v.scrollTop:0; fn(); var v2=document.getElementById('view'); if(v2) v2.scrollTop=st; }
 function mQLReorderToggle(){
   mQLEdit=!mQLEdit;
   if(mQLEdit){ mQLHomeOpen=true; mQLAppOpen=true; }
@@ -4840,7 +4845,7 @@ function mQLReorderToggle(){
     if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','Quick launch reorder finished — order saved to your profile');
     if(typeof toast==='function') toast('Tile order saved to your profile.');
   }
-  render();
+  mKeepViewScroll(render);
 }
 function mobileQLHeadHTML(open, inBar){
   /* No hint in the resting header — the home paragraph above it already
@@ -5107,7 +5112,7 @@ function mMoveApp(id, dir){
   var t=QUICK_IDS[i]; QUICK_IDS[i]=QUICK_IDS[j]; QUICK_IDS[j]=t;
   if(typeof saveDockOrder==='function') saveDockOrder();
   if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','App moved '+(dir<0?'up':'down')+' in the mobile list — order saved to your profile');
-  render();
+  mKeepViewScroll(render);
 }
 function mEditTop(id){
   if(typeof QUICK_IDS==='undefined') return;
@@ -5115,7 +5120,7 @@ function mEditTop(id){
   QUICK_IDS.splice(i,1); QUICK_IDS.unshift(id);
   if(typeof saveDockOrder==='function') saveDockOrder();
   if(typeof logEvent==='function') logEvent('Workspace.QuickLaunchReordered','App moved to the top of Quick launch — order saved to your profile');
-  render();
+  mKeepViewScroll(render);
 }
 /* Reorder edit mode: the per-tile Top / up / down tap controls. Delegated,
    so it works in both Quick Launch grids (home + the bar inside an app). */
