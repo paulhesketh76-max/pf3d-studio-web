@@ -11,6 +11,7 @@
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-app-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-auth-compat.js"></script>
 <script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.5/firebase-storage-compat.js"></script>
 <style>
 :root{
   --bg:#0b0c0e; --bg2:#101215; --panel:#15171b; --panel2:#1b1e23; --panel3:#22262c;
@@ -316,6 +317,7 @@ body.is-mobile img,body.is-mobile svg,body.is-mobile canvas{max-width:100%}
       <span id="syncLabel">Sync on</span>
       <button id="syncToggle" class="switchbtn" role="switch" aria-checked="true" aria-label="Sync"><span class="knob"></span></button>
     </span>
+    <button id="csStatus" type="button" onclick="csOpenPanel()" title="Cross-device sync status — tap for detail, usage and the sync panel"><span class="csdot" id="csDot"></span><span id="csStatusText">Sign in to sync across devices</span></button>
     <select id="projSelect" aria-label="Active project"></select>
     <div style="position:relative">
       <button class="avatar" id="acctBtn" aria-label="Account">P</button>
@@ -471,7 +473,12 @@ body.detached #quickDock{display:none}
 "use strict";
 /* ================================================================
    PF3D Studio — one web app, 21 modules, shared engines & data model.
-   All processing is local in the browser. No server, no uploads.
+   Geometry processing is local in the browser. Cross-device sync (v4.0)
+   is the one exception: while you are signed in and Sync is on, the shared
+   model's metadata + triangle blob and the suite state are copied to your
+   own Firebase project (Firestore + Cloud Storage, owner-only rules) so
+   the model follows you between devices. Signed out or Sync off, nothing
+   leaves the device.
    PF3DControl is Paul's private admin console: it is NOT in the Apps
    launcher or Quick Select and is reachable only through the owner
    access check in the account menu.
@@ -908,7 +915,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s beam check — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v3.9 — upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. Model files you open are processed locally and never uploaded; only your profile (name, email, tile order) syncs to your account when you sign in. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v4.0 — upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -1128,7 +1135,7 @@ RENDER.platform=function(app){
     insp=inspSection('Registry rules','<p class="small mut">No hidden cross-app database coupling: modules integrate through versioned APIs and event records only. Entitlements integrate the same way — one authority (PF3DControl), read by every app.</p>'); }
   else if(step==='events'){ center='<h2 style="font-size:17px;margin-bottom:8px">Event bus — live</h2><p class="small mut">Versioned event records emitted by every app in this session. Do something in any app, then come back — its event is here.</p><div class="card"><div class="log">'+(S.events.length?S.events.map(evtRow).join(''):'<div>No events yet this session.</div>')+'</div></div>';
     insp=inspSection('Event types','<p class="small mono">AssetRevisionCreated<br>GeometryUpdated<br>MaterialChanged<br>AnalysisCompleted<br>InspectionCompleted<br>TaskStatusChanged<br>EntitlementChanged</p>'); }
-  else if(step==='sync'){ center='<h2 style="font-size:17px;margin-bottom:8px">Synchronisation</h2><div class="card"><div class="spread"><div><b>Sync is '+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b><p class="small mut" style="margin:4px 0 0">Explicit control, per the brief — never silent. The top-bar switch is the same control. When off, records are held on this device and labelled “held (sync off)” in the event bus.</p></div><button class="primary" onclick="document.getElementById(\'syncToggle\').click()">Toggle sync</button></div></div><div class="note" style="margin-top:12px">This web build is local-first with no backend: “sync” state is modelled honestly as a control and a label on every event record, not a real network service.</div>';
+  else if(step==='sync'){ center='<h2 style="font-size:17px;margin-bottom:8px">Synchronisation</h2><div class="card"><div class="spread"><div><b>Sync is '+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b><p class="small mut" style="margin:4px 0 0">Explicit control, per the brief — never silent. The top-bar switch is the same control. When off, records are held on this device and labelled “held (sync off)” in the event bus.</p></div><button class="primary" onclick="document.getElementById(\'syncToggle\').click()">Toggle sync</button></div></div><div class="note" style="margin-top:12px">Two channels, one switch: windows on this device sync instantly over BroadcastChannel, and — while you are signed in — your other devices sync through your cloud account (Firestore metadata + Cloud Storage geometry, owner-only). Sync off stops both channels: nothing is sent and nothing is fetched. Simultaneous edits on two devices do not merge: the newer write wins, and the losing change is kept in the sync panel as a superseded entry you can re-apply or discard. Design\u2019s internal feature-tree state does not sync in this build. Tap the sync status beside the top-bar switch for status, usage and the outbox.</div>';
     insp=inspSection('Held records','<div class="mono" style="font-size:20px">'+S.events.filter(function(e){return e.sync.indexOf('held')===0;}).length+'</div><p class="small mut">events currently held locally</p>'); }
   else { center='<h2 style="font-size:17px;margin-bottom:8px">API & engine versions</h2>'+kv([['Platform API','pfstudio-api v1.3 (versioned)'],['Event schema','v2 — AssetRevisionCreated et al.'],['Viewport','three.js r128 (WebGL2)'],['Mesh Booleans','manifold-3d WASM (full build)'],['B-rep import','Built-in browser STEP/IGES parsers — faceted B-rep + planar/cylindrical tessellation'],['Sketch solver','planegcs WASM — FreeCAD PlaneGCS (full build)'],['This build','uploaded-model geometry — one shared model across the suite + three.js viewports + local file parsers']])+'<h3 style="font-size:14px;margin:16px 0 6px">PFCore contracts mirrored from the repo</h3>'+kv([['Project package','.pfsproj (project_package / project_archive)'],['Revision model','Revision graph — conflicts create parallel revisions, never last-write-wins (conflict.hpp)'],['Sync','Sync engine + coordinator + queue; event catalogue mirrored in this app\'s event bus'],['Measurement','Measurement::deviation() semantics — nominal zero, signed outside/inside'],['Licensing','Licensing / entitlements / seat tally / offline grace — modelled in PF3DControl (owner-only)'],['Mesh engine spec','Shared/GeometryEngine pfmesh: topology, metrics, QEM decimation, remesh, solid_builder']])+'<div class="note" style="margin-top:12px"><b>Repo audit baseline (2 Dec 2026):</b> paulhesketh76-max/PFStudio @ 8b8fbbe9 is a C++/Qt desktop codebase — the older 23-app programme (57 specified, 21 built), 178 CTest targets passing on macOS CI. It contains no Swift, JavaScript, Three.js or Python geometry engine, so <b>no code transfers to the browser</b>: this web build reuses its designs, data contracts, fixtures and algorithms only, in the audit\'s order — fixtures/qualification, PFCore contracts, pfmesh spec, Reverse recognition patterns, shell behaviour and design tokens.</div><p class="small mut" style="margin-top:10px">Traceability: every output records source, revision, parameters, kernel version, author and timestamp.</p>';
     insp=inspSection('Provenance','<p class="small mut">Exports from any app embed this version block so a result can always be traced to the exact engine that produced it.</p>'); }
@@ -6404,6 +6411,342 @@ if(typeof saveDockOrder==='function'){ var _saveDockOrderFB=saveDockOrder; saveD
     FB.auth.onAuthStateChanged(function(user){ fbAuthSettled=true; fbApplyUser(user||null); fbMaybeFailReturn(); });
   }catch(e){ FB.auth=null; FB.db=null; }
 })();
+</script>
+<style>
+#csStatus{display:flex;align-items:center;gap:7px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--ink2);padding:4px 10px;font-size:12px;min-height:2rem;max-width:300px}
+#csStatus:hover{border-color:var(--pap);color:#fff}
+#csStatusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csdot{width:8px;height:8px;border-radius:50%;background:#8b929c;flex:none}
+.csdot.ok{background:var(--ok)} .csdot.busy{background:var(--amb)} .csdot.warn{background:var(--warn)} .csdot.bad{background:var(--bad)}
+body.is-mobile #csStatus{max-width:118px;padding:3px 7px;font-size:11px}
+.csrules{white-space:pre-wrap;word-break:break-word;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:9px;font-size:11px;max-height:200px;overflow:auto;text-align:left}
+</style>
+<script>
+"use strict";
+/* ================= Cross-device sync (v4.0, batch backend-sync) =================
+   The cloud channel beside v3.9's local one. Same-device windows keep using
+   BroadcastChannel (instant); this channel carries the shared model and the
+   suite state between DEVICES through Paul's own Firebase project
+   (pf3d-studio, europe-west2, Blaze):
+     Firestore  users/{uid}/models/{checksum}   model metadata only (no geometry)
+                users/{uid}/projects/{id}        project record + modelChecksum slot
+                users/{uid}/suite/state          tasks, miles, delivs, vault, releases, seq, events (feed, cap 60)
+                users/{uid}/usage/state          metering: storedBytes, downloadedBytesMonth, opsMonth, month, allowanceBytes, tier
+     Storage    models/{uid}/{checksum}.bin      raw Float32Array tris bytes, application/octet-stream
+   Identity is the checksum everywhere (IndexedDB key = Storage object name =
+   Firestore doc id). Local IndexedDB stays the offline cache; the cloud copy
+   is the copy every device reconciles against. The existing S.sync toggle
+   gates BOTH channels; signed out, no cloud read or write is attempted.
+   Debounce (quota): cloud model writes coalesce over 2 s, suite writes over
+   5 s — never one write per render. Per upload the budget is 1 Storage put
+   (only for a new checksum) + 1 metadata write + 1 project-slot write + at
+   most 1 usage write.
+   Conflicts: last-write-wins by rev/updatedAt, VISIBLE, never silent. A
+   losing local change stays in the outbox marked superseded, with re-apply
+   and discard actions. Simultaneous edits do NOT merge — that is a
+   deliberate, recorded deviation from the briefs' parallel-revision rule
+   (audit R2.3 remains the successor track). Design internal state does not
+   sync in this batch (audit R2.2). No admin-console data of any kind is
+   written to Firestore or Storage by this code.
+   M5a contract, first page (schemaVersion 1): the models/{checksum}
+   document is {schemaVersion, name, fmt, size, checksum, blobKey, kind,
+   note, loadedAt, nTris, mn, mx, dims, vol, area, closed, openEdges,
+   badEdges, nonManifold, verts, units, frame, params, fittedParams, fits,
+   hasPf3dDoc, editRev, rev, projectId, updatedBy, originId, updatedAtMs,
+   updatedAt(server)}; the Storage object is the tris bytes for that
+   checksum and nothing else; the cross-device GeometryUpdated payload is
+   exactly that document. Security rules (owner-only) are shown in the sync
+   panel for pasting into the Firebase console. */
+var CS={ started:false, unsubs:[], storage:null, deviceLabel:'', outbox:[], knownRev:{},
+  usage:null, usageLoaded:false, lastSyncMs:0, lastNote:'', downloading:'', applying:false,
+  modelTimer:null, suiteTimer:null, suiteSeenMs:0, pushBusy:false };
+var CS_OUTBOX_KEY='pf3d-cloud-outbox-v1', CS_REV_KEY='pf3d-cloud-revs-v1', CS_DEV_KEY='pf3d-device-label';
+var CS_MODEL_DEBOUNCE=2000, CS_SUITE_DEBOUNCE=5000;
+var CS_TIERS={ hobbyist:{label:'Hobbyist', bytes:5*1024*1024*1024}, smallbusiness:{label:'Small business', bytes:50*1024*1024*1024} };
+function csDeviceLabel(){ if(CS.deviceLabel) return CS.deviceLabel; var l=''; try{ l=localStorage.getItem(CS_DEV_KEY)||''; }catch(e){}
+  if(!l) l=(typeof pf3dIsMobile==='function'&&pf3dIsMobile())?'Paul\u2019s phone':'This computer'; CS.deviceLabel=l; return l; }
+function csSetDeviceLabel(v){ CS.deviceLabel=(v&&String(v).trim())||csDeviceLabel(); try{ localStorage.setItem(CS_DEV_KEY, CS.deviceLabel); }catch(e){} }
+function csUid(){ return (typeof FB!=='undefined'&&FB.user&&FB.user.uid)?FB.user.uid:null; }
+function csCanSync(){ return !!(S.sync && csUid() && typeof FB!=='undefined' && FB.db); }
+function csStorage(){ if(CS.storage) return CS.storage; try{ if(typeof firebase!=='undefined'&&firebase.storage){ if(!firebase.apps||!firebase.apps.length) firebase.initializeApp(FB_CFG); CS.storage=firebase.storage(); } }catch(e){} return CS.storage; }
+function csUserRef(){ return FB.db.collection('users').doc(csUid()); }
+function csUsageRef(){ return csUserRef().collection('usage').doc('state'); }
+function csFmtBytes(n){ n=n||0; if(n>=1073741824) return (n/1073741824).toFixed(2)+' GB'; if(n>=1048576) return (n/1048576).toFixed(1)+' MB'; if(n>=1024) return (n/1024).toFixed(1)+' KB'; return n+' B'; }
+function csTimeStr(ms){ try{ return new Date(ms).toLocaleString('en-GB',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}); }catch(e){ return ''; } }
+function csMonth(){ var d=new Date(); return d.getFullYear()+'-'+('0'+(d.getMonth()+1)).slice(-2); }
+function projById(id){ for(var i=0;i<S.projects.length;i++) if(S.projects[i].id===id) return S.projects[i]; return null; }
+function csCurrentKey(){ if(!S.model) return null; return S.model.cloudKey||S.model.checksum||null; }
+function csSaveOutbox(){ try{ localStorage.setItem(CS_OUTBOX_KEY, JSON.stringify(CS.outbox)); }catch(e){} csRenderStatus(); }
+function csLoadOutbox(){ try{ CS.outbox=JSON.parse(localStorage.getItem(CS_OUTBOX_KEY)||'[]')||[]; }catch(e){ CS.outbox=[]; }
+  try{ CS.knownRev=JSON.parse(localStorage.getItem(CS_REV_KEY)||'{}')||{}; }catch(e){ CS.knownRev={}; } }
+function csSaveRevs(){ try{ localStorage.setItem(CS_REV_KEY, JSON.stringify(CS.knownRev)); }catch(e){} }
+function csPendingCount(){ return CS.outbox.filter(function(e){ return !e.superseded; }).length; }
+function csStatusInfo(){
+  if(!csUid()) return {t:'Sign in to sync across devices', c:''};
+  if(!S.sync) return {t:'Sync off — changes stay on this device', c:'warn'};
+  if(CS.downloading) return {t:'Downloading model…', c:'busy'};
+  if(CS.pushBusy) return {t:'Syncing…', c:'busy'};
+  if(CS.outbox.some(function(e){ return e.superseded; })) return {t:'A change was superseded — tap to review', c:'warn'};
+  if(!navigator.onLine) return {t:'Offline — '+csPendingCount()+' changes queued', c:'warn'};
+  if(csPendingCount()) return {t:'Not synced yet — will retry', c:'busy'};
+  if(CS.lastNote) return {t:CS.lastNote, c:'ok'};
+  return {t:'Synced', c:'ok'}; }
+function csRenderStatus(){ var b=document.getElementById('csStatusText'), d=document.getElementById('csDot'); if(!b) return;
+  var i=csStatusInfo(); b.textContent=i.t; if(d) d.className='csdot'+(i.c?' '+i.c:'');
+  var btn=document.getElementById('csStatus'); if(btn) btn.title='Cross-device sync: '+i.t+' — tap for the sync panel'; }
+/* ---------- outbox (local queue in this browser; retries in order) ---------- */
+function csEnqueue(entry){ entry.id='op'+Date.now().toString(36)+Math.random().toString(36).slice(2,7); entry.ts=Date.now(); entry.superseded=false;
+  if(entry.kind==='model') CS.outbox=CS.outbox.filter(function(e){ return !(e.kind==='model'&&e.projectId===entry.projectId&&!e.superseded); });
+  CS.outbox.push(entry); csSaveOutbox(); return entry; }
+function csRemoveEntry(id){ CS.outbox=CS.outbox.filter(function(e){ return e.id!==id; }); csSaveOutbox(); }
+function csEnqueueSuite(){ var ex=null; CS.outbox.forEach(function(e){ if(e.kind==='suite'&&!e.superseded) ex=e; });
+  if(ex) ex.ts=Date.now(); else CS.outbox.push({id:'opsuite', kind:'suite', ts:Date.now(), superseded:false}); csSaveOutbox(); }
+function csQueueSuite(){ if(CS.applying) return; csEnqueueSuite();
+  if(CS.suiteTimer) clearTimeout(CS.suiteTimer);
+  CS.suiteTimer=setTimeout(function(){ CS.suiteTimer=null; csFlushOutbox(); }, CS_SUITE_DEBOUNCE); }
+function csScheduleModelPush(){ if(CS.modelTimer) clearTimeout(CS.modelTimer);
+  CS.modelTimer=setTimeout(function(){ CS.modelTimer=null; csFlushOutbox(); }, CS_MODEL_DEBOUNCE); }
+function csOnModelChanged(){ if(!S.model) return; var meta=modelMetaOf(S.model); if(!meta) return;
+  csEnqueue({kind:'model', projectId:proj().id, blobKey:S.model.blobKey||S.model.checksum, meta:meta});
+  csScheduleModelPush(); csRenderStatus(); }
+/* ---------- usage metering (B12) ---------- */
+function csAllowanceBytes(){ var u=CS.usage; if(u&&u.allowanceBytes) return u.allowanceBytes; var t=(u&&u.tier)||'hobbyist'; return (CS_TIERS[t]||CS_TIERS.hobbyist).bytes; }
+function csLoadUsage(){ if(!csUid()||typeof FB==='undefined'||!FB.db) return Promise.resolve(null);
+  if(CS.usageLoaded) return Promise.resolve(CS.usage);
+  return csUsageRef().get().then(function(snap){ CS.usageLoaded=true;
+    if(snap.exists){ CS.usage=snap.data(); if(CS.usage.month!==csMonth()){ CS.usage.downloadedBytesMonth=0; CS.usage.opsMonth=0; CS.usage.month=csMonth(); } }
+    else CS.usage={storedBytes:0, downloadedBytesMonth:0, opsMonth:0, month:csMonth(), allowanceBytes:CS_TIERS.hobbyist.bytes, tier:'hobbyist'};
+    return CS.usage;
+  }).catch(function(){ CS.usageLoaded=true; if(!CS.usage) CS.usage={storedBytes:0, downloadedBytesMonth:0, opsMonth:0, month:csMonth(), allowanceBytes:CS_TIERS.hobbyist.bytes, tier:'hobbyist'}; return CS.usage; }); }
+var csUsageTimer=null;
+function csUsageAdd(dStored, dDown, dOps){ csLoadUsage().then(function(u){ if(!u) return;
+  u.storedBytes=Math.max(0,(u.storedBytes||0)+dStored); u.downloadedBytesMonth=(u.downloadedBytesMonth||0)+dDown; u.opsMonth=(u.opsMonth||0)+dOps; u.month=csMonth(); u.allowanceBytes=csAllowanceBytes(); if(!u.tier) u.tier='hobbyist';
+  if(csUsageTimer) clearTimeout(csUsageTimer);
+  csUsageTimer=setTimeout(function(){ csUsageTimer=null; if(!csUid()||typeof FB==='undefined'||!FB.db) return;
+    var w={}; for(var k in CS.usage) w[k]=CS.usage[k]; w.updatedAtMs=Date.now();
+    csUsageRef().set(w,{merge:true}).catch(function(){}); }, 1200); }); }
+function csRecomputeStored(){ var st=csStorage(); if(!st||!csUid()) return Promise.resolve(0);
+  return st.ref().child('models/'+csUid()).listAll().then(function(res){ var items=res.items||[], total=0, chain=Promise.resolve();
+    items.forEach(function(it){ chain=chain.then(function(){ return it.getMetadata().then(function(md){ total+=(md.size||0); }).catch(function(){}); }); });
+    return chain.then(function(){ return csLoadUsage().then(function(u){ if(u){ u.storedBytes=total; csUsageAdd(0,0,0); } return total; }); });
+  }).catch(function(){ return 0; }); }
+function csCheckAllowance(addBytes){ return csLoadUsage().then(function(u){ var stored=(u&&u.storedBytes)||0, allow=csAllowanceBytes();
+  if(stored+addBytes<=allow) return true;
+  var tier=(u&&u.tier)||'hobbyist';
+  toast('Cloud storage allowance reached: this model would take you to '+csFmtBytes(stored+addBytes)+' of your '+csFmtBytes(allow)+' '+((CS_TIERS[tier]||CS_TIERS.hobbyist).label)+' allowance — delete a model, upgrade your tier, or use cloud credits. The model stays on this device and was not uploaded.');
+  if(typeof logEvent==='function') logEvent('TaskStatusChanged','Cloud upload refused — over the '+csFmtBytes(allow)+' storage allowance');
+  return false; }); }
+/* ---------- write path ---------- */
+function csModelBuffer(entry){ if(S.model && (S.model.blobKey===entry.blobKey) && S.model.tris)
+    return Promise.resolve(S.model.tris.buffer.slice(S.model.tris.byteOffset, S.model.tris.byteOffset+S.model.tris.byteLength));
+  return modelLoadBlob(entry.blobKey); }
+function csMetaDoc(meta, key, rev, projectId){
+  var d={ schemaVersion:1, name:meta.name, fmt:meta.fmt, size:meta.size, checksum:key, blobKey:key, kind:meta.kind||'', note:meta.note||'',
+    loadedAt:meta.loadedAt||new Date().toISOString(), nTris:meta.nTris, mn:meta.mn, mx:meta.mx, dims:meta.dims, vol:meta.vol, area:meta.area,
+    closed:meta.closed, openEdges:meta.openEdges, badEdges:meta.badEdges, nonManifold:meta.nonManifold, verts:meta.verts,
+    units:meta.units, frame:meta.frame, params:meta.params||null, fittedParams:meta.fittedParams||null, fits:meta.fits||null,
+    hasPf3dDoc:!!meta.hasPf3dDoc, editRev:meta.editRev||0, rev:rev, projectId:projectId,
+    updatedBy:csDeviceLabel(), originId:WIN_ID, updatedAtMs:Date.now() };
+  var clean; try{ clean=JSON.parse(JSON.stringify(d)); }catch(e){ clean=d; }
+  try{ clean.updatedAt=firebase.firestore.FieldValue.serverTimestamp(); }catch(e){}
+  return clean; }
+function csPushModel(entry){ var meta=entry.meta; if(!meta) return Promise.resolve('ok');
+  var st=csStorage(); if(!st) return Promise.reject(new Error('Cloud Storage unavailable'));
+  var state={};
+  return csModelBuffer(entry).then(function(buf){ if(!buf) return null; state.buf=buf; return modelSha256(buf);
+  }).then(function(hash){ if(!state.buf) return 'skip';
+    var key=meta.editRev? (hash||meta.checksum) : (meta.checksum||hash); if(!key) return 'skip';
+    state.key=key; state.bytes=state.buf.byteLength;
+    state.ref=st.ref().child('models/'+csUid()+'/'+key+'.bin');
+    return state.ref.getMetadata().then(function(){ state.exists=true; }, function(err){ if(err&&err.code==='storage/object-not-found') state.exists=false; else throw err; });
+  }).then(function(res){ if(res==='skip') return 'skip';
+    if(state.exists) return false;
+    return csCheckAllowance(state.bytes).then(function(ok){ if(!ok){ var e=new Error('Over the storage allowance'); e.code='storage/allowance'; throw e; }
+      return state.ref.put(new Blob([state.buf],{type:'application/octet-stream'})).then(function(){ return true; }); });
+  }).then(function(uploaded){ if(uploaded==='skip') return 'skip'; state.uploaded=!!uploaded;
+    state.docRef=csUserRef().collection('models').doc(state.key); return state.docRef.get();
+  }).then(function(snap){ if(snap==='skip') return 'skip';
+    var remote=(snap&&snap.exists)? snap.data() : null;
+    if(remote && remote.originId && remote.originId!==WIN_ID && (remote.rev||0)>(CS.knownRev[state.key]||0)){
+      entry.superseded=true; entry.supersededNote='Superseded by '+(remote.updatedBy||'another device')+' at '+csTimeStr(remote.updatedAtMs||Date.now());
+      CS.lastNote=entry.supersededNote; csSaveOutbox(); csApplyRemoteModel(remote, false); return 'superseded'; }
+    state.rev=(((remote&&remote.rev)||CS.knownRev[state.key]||0))+1;
+    return state.docRef.set(csMetaDoc(meta, state.key, state.rev, entry.projectId)).then(function(){ return 'written'; });
+  }).then(function(res){ if(res==='skip'||res==='superseded') return res;
+    CS.knownRev[state.key]=state.rev; csSaveRevs();
+    if(S.model && (S.model.blobKey===entry.blobKey)) S.model.cloudKey=state.key;
+    return csUserRef().collection('projects').doc(entry.projectId).set({ name:(projById(entry.projectId)||{}).name||entry.projectId, modelChecksum:state.key, schemaVersion:1, updatedAtMs:Date.now(), updatedBy:csDeviceLabel(), originId:WIN_ID },{merge:true}).then(function(){
+      csUsageAdd(state.uploaded?state.bytes:0, 0, state.uploaded?3:2); CS.lastNote=''; return 'ok'; });
+  }); }
+function csPushSuite(){ if(CS.applying) return Promise.resolve('ok');
+  var doc={ schemaVersion:1, tasks:S.tasks, miles:S.miles, delivs:S.delivs, vault:S.vault, releases:S.releases, seq:S.seq,
+    events:(S.events||[]).slice(0,60), updatedBy:csDeviceLabel(), originId:WIN_ID, updatedAtMs:Date.now() };
+  try{ doc.updatedAt=firebase.firestore.FieldValue.serverTimestamp(); }catch(e){}
+  return csUserRef().collection('suite').doc('state').set(doc).then(function(){ csUsageAdd(0,0,1); return 'ok'; }); }
+function csPushSlot(entry){ return csUserRef().collection('projects').doc(entry.projectId).set({ modelChecksum:entry.checksum||null, updatedAtMs:Date.now(), updatedBy:csDeviceLabel(), originId:WIN_ID },{merge:true}).then(function(){ csUsageAdd(0,0,1); return 'ok'; }); }
+function csPushDelete(entry){ var st=csStorage(), key=entry.key, chain=Promise.resolve();
+  if(st&&key) chain=chain.then(function(){ return st.ref().child('models/'+csUid()+'/'+key+'.bin').delete().catch(function(){}); });
+  chain=chain.then(function(){ if(key) return csUserRef().collection('models').doc(key).delete().catch(function(){}); });
+  chain=chain.then(function(){ return csUserRef().collection('projects').doc(entry.projectId).set({ modelChecksum:null, updatedAtMs:Date.now(), updatedBy:csDeviceLabel(), originId:WIN_ID },{merge:true}); });
+  chain=chain.then(function(){ if(key){ delete CS.knownRev[key]; csSaveRevs(); } return csRecomputeStored().then(function(){ return 'ok'; }); });
+  return chain; }
+function csFlushOutbox(){ if(!csCanSync()||CS.pushBusy){ csRenderStatus(); return; }
+  var entry=null; for(var i=0;i<CS.outbox.length;i++){ if(!CS.outbox[i].superseded){ entry=CS.outbox[i]; break; } }
+  if(!entry){ csRenderStatus(); return; }
+  CS.pushBusy=true; csRenderStatus();
+  var done=function(res){ CS.pushBusy=false; if(res!=='superseded'){ csRemoveEntry(entry.id); CS.lastSyncMs=Date.now(); } csFlushOutbox(); };
+  var fail=function(err){ CS.pushBusy=false; entry.lastError=(err&&err.code)||'error'; csSaveOutbox(); csRenderStatus(); };
+  if(entry.kind==='model') csPushModel(entry).then(done, fail);
+  else if(entry.kind==='suite') csPushSuite(entry).then(done, fail);
+  else if(entry.kind==='slot') csPushSlot(entry).then(done, fail);
+  else if(entry.kind==='delete') csPushDelete(entry).then(done, fail);
+  else { CS.pushBusy=false; csRemoveEntry(entry.id); csFlushOutbox(); } }
+/* ---------- read path: apply a remote model ---------- */
+function csMetaFromDoc(d){ return { name:d.name, fmt:d.fmt, size:d.size, checksum:d.checksum, blobKey:d.checksum, kind:d.kind, note:d.note,
+  loadedAt:d.loadedAt, nTris:d.nTris, mn:d.mn, mx:d.mx, dims:d.dims, vol:d.vol, area:d.area, closed:d.closed, openEdges:d.openEdges,
+  badEdges:d.badEdges, nonManifold:d.nonManifold, verts:d.verts, units:d.units, frame:d.frame, params:d.params||null,
+  fittedParams:d.fittedParams||null, fits:d.fits||null, hasPf3dDoc:!!d.hasPf3dDoc, editRev:d.editRev||0 }; }
+function csApplyRemoteModel(data, force){ if(!data||!data.checksum) return; var key=data.checksum;
+  if(S.model && S.model.checksum===key && S.model.tris){ CS.knownRev[key]=Math.max(CS.knownRev[key]||0, data.rev||0); csSaveRevs(); return; }
+  if(!force && (data.rev||0)<=(CS.knownRev[key]||0)) return;
+  CS.knownRev[key]=data.rev||0; csSaveRevs();
+  var meta=csMetaFromDoc(data);
+  if(!S.modelByProject) S.modelByProject={};
+  if(data.projectId) S.modelByProject[data.projectId]=meta;
+  var forActive=!S.model || data.projectId===proj().id || S.model.checksum===key;
+  if(!forActive){ try{ _saveLocalOrig(); }catch(e){} csRenderStatus(); return; }
+  CS.lastNote='Updated on '+(data.updatedBy||'another device')+' at '+csTimeStr(data.updatedAtMs||Date.now())+' — this device now shows that version';
+  CS.applying=true; applyModelMeta(meta); CS.applying=false;
+  if(S.model) S.model.cloudKey=key;
+  try{ _saveLocalOrig(); }catch(e){}
+  modelLoadBlob(key).then(function(buf){
+    if(buf){ if(S.model&&S.model.checksum===key){ S.model.tris=new Float32Array(buf); S.model.needsReupload=false; modelSyncDesignBody(); } render(); csRenderStatus(); return; }
+    var st=csStorage(); if(!st){ render(); return; }
+    CS.downloading=data.name||'model'; csRenderStatus();
+    st.ref().child('models/'+csUid()+'/'+key+'.bin').getDownloadURL().then(function(url){ return fetch(url); }).then(function(r){ return r.arrayBuffer(); }).then(function(ab){
+      CS.downloading=''; modelSaveBlob(key, new Float32Array(ab));
+      if(S.model&&S.model.checksum===key){ S.model.tris=new Float32Array(ab); S.model.needsReupload=false; modelSyncDesignBody(); }
+      csUsageAdd(0, ab.byteLength, 1);
+      if(typeof logEvent==='function') logEvent('GeometryUpdated','Model downloaded from your cloud account: '+(data.name||key));
+      render(); csRenderStatus();
+    }).catch(function(err){ CS.downloading=''; csRenderStatus();
+      toast('Model was loaded from '+(data.name||'a file on another device')+' — its geometry could not be fetched, so re-upload the file to continue working on it.');
+      render(); });
+  }); }
+function csHandleRemoteModel(d){ var key=d.checksum; if(!key) return;
+  if((d.rev||0)<=(CS.knownRev[key]||0)) return;
+  var pending=CS.outbox.filter(function(e){ return e.kind==='model'&&!e.superseded&&e.projectId===d.projectId; });
+  if(pending.length && d.projectId===proj().id && S.model && S.model.checksum!==key){
+    pending.forEach(function(e){ e.superseded=true; e.supersededNote='Superseded by '+(d.updatedBy||'another device')+' at '+csTimeStr(d.updatedAtMs||Date.now()); });
+    csSaveOutbox();
+    toast('This model was updated on '+(d.updatedBy||'another device')+'. Your unsynced change here was not discarded — it is in the sync panel, where you can re-apply or discard it.'); }
+  csApplyRemoteModel(d, false); }
+function csFetchModel(key){ if(!csUid()||typeof FB==='undefined'||!FB.db) return;
+  csUserRef().collection('models').doc(key).get().then(function(snap){ if(snap.exists) csApplyRemoteModel(snap.data(), true); }).catch(function(){}); }
+function csRehydrate(){ if(!csCanSync()) return; var pid=proj().id;
+  csUserRef().collection('projects').doc(pid).get().then(function(snap){ if(!snap.exists) return;
+    var key=(snap.data()||{}).modelChecksum; if(!key) return;
+    if(S.model && (S.model.cloudKey===key||S.model.checksum===key) && S.model.tris) return;
+    csFetchModel(key); }).catch(function(){}); }
+/* ---------- listeners (one per collection, echo-suppressed) ---------- */
+function csStart(){ if(CS.started){ csFlushOutbox(); return; }
+  if(!csUid()||typeof FB==='undefined'||!FB.db){ csRenderStatus(); return; }
+  CS.started=true; var base=csUserRef();
+  var un1=base.collection('models').onSnapshot(function(snap){ if(!S.sync) return;
+    snap.docChanges().forEach(function(ch){ var d=ch.doc.data(); if(!d) return;
+      if(d.originId===WIN_ID){ if(d.checksum) CS.knownRev[d.checksum]=Math.max(CS.knownRev[d.checksum]||0, d.rev||0); return; }
+      if(ch.type==='removed'){ if(S.model&&S.model.checksum===ch.doc.id){ CS.lastNote='Model deleted on '+(d.updatedBy||'another device')+' — this device now shows the empty state'; _modelClearOrig(); csRenderStatus(); } return; }
+      csHandleRemoteModel(d); });
+  }, function(err){});
+  var un2=base.collection('projects').onSnapshot(function(snap){ if(!S.sync) return;
+    snap.docChanges().forEach(function(ch){ if(ch.type==='removed') return; var d=ch.doc.data(); if(!d||d.originId===WIN_ID) return;
+      if(ch.doc.id===proj().id){ var key=d.modelChecksum||null;
+        if(key!==csCurrentKey()){ if(key) csFetchModel(key);
+          else { CS.lastNote='Model cleared on '+(d.updatedBy||'another device')+' — this device now shows the empty state'; _modelClearOrig(); csRenderStatus(); } } } });
+  }, function(err){});
+  var un3=base.collection('suite').doc('state').onSnapshot(function(snap){ if(!S.sync||!snap.exists) return;
+    var d=snap.data(); if(!d||d.originId===WIN_ID) return;
+    if((d.updatedAtMs||0)<=CS.suiteSeenMs) return; CS.suiteSeenMs=d.updatedAtMs||0;
+    CS.applying=true;
+    if(d.tasks) S.tasks=d.tasks; if(d.miles) S.miles=d.miles; if(d.delivs) S.delivs=d.delivs;
+    if(d.vault){ S.vault=d.vault; if(typeof suiteMigrate==='function') suiteMigrate(); }
+    if(d.releases) S.releases=d.releases;
+    if(typeof d.seq==='number'&&d.seq>S.seq) S.seq=d.seq;
+    if(d.events) S.events=d.events;
+    try{ _saveLocalOrig(); }catch(e){}
+    CS.applying=false; render();
+  }, function(err){});
+  CS.unsubs=[un1,un2,un3];
+  csLoadUsage().then(function(){ csRenderStatus(); });
+  csRehydrate(); csFlushOutbox(); csRenderStatus(); }
+function csStop(){ CS.unsubs.forEach(function(u){ try{ u(); }catch(e){} }); CS.unsubs=[]; CS.started=false; CS.downloading=''; csRenderStatus(); }
+/* ---------- panel, re-apply / discard, delete, sync now ---------- */
+var CS_FS_RULES='rules_version = \u20192\u2019;\nservice cloud.firestore {\n  match /databases/{database}/documents {\n    match /profiles/{uid} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n    match /users/{uid}/{document=**} {\n      allow read, write: if request.auth != null && request.auth.uid == uid;\n    }\n  }\n}';
+var CS_ST_RULES='rules_version = \u20192\u2019;\nservice firebase.storage {\n  match /b/{bucket}/o {\n    match /models/{uid}/{file} {\n      allow read: if request.auth != null && request.auth.uid == uid;\n      allow write: if request.auth != null && request.auth.uid == uid\n        && request.resource.size < 200 * 1024 * 1024;\n    }\n  }\n}';
+function csOpenPanel(){ var u=CS.usage||{}, allow=csAllowanceBytes(), stored=u.storedBytes||0;
+  var sup=CS.outbox.filter(function(e){ return e.superseded; });
+  var h='<dl class="kv">'
+    +'<dt>Status</dt><dd>'+esc(csStatusInfo().t)+'</dd>'
+    +'<dt>Last synced</dt><dd>'+(CS.lastSyncMs?csTimeStr(CS.lastSyncMs):'Not yet this session')+'</dd>'
+    +'<dt>This device</dt><dd><span class="row"><input id="csDevLabel" value="'+esc(csDeviceLabel())+'" style="flex:1;min-width:0" aria-label="Device label"><button class="small" onclick="csSaveDevLabel()">Save</button></span></dd>'
+    +'<dt>Queued changes</dt><dd>'+csPendingCount()+' waiting'+(navigator.onLine?'':' (offline — they send on reconnect)')+'</dd>'
+    +'<dt>Cloud storage</dt><dd>'+csFmtBytes(stored)+' of '+csFmtBytes(allow)+' used · '+((CS_TIERS[u.tier||'hobbyist']||CS_TIERS.hobbyist).label)+' tier</dd>'
+    +'<dt>Downloaded this month</dt><dd>'+csFmtBytes(u.downloadedBytesMonth||0)+'</dd></dl>';
+  if(CS.lastNote) h+='<div class="note" style="margin-top:10px">'+esc(CS.lastNote)+'</div>';
+  if(sup.length) h+='<h3 style="margin:14px 0 6px">Superseded changes</h3><p class="small mut">A newer version from another device won. These changes were not discarded — re-apply one to make it the newest version, or discard it. Simultaneous edits do not merge in this build.</p>'
+    +sup.map(function(e){ return '<div class="card" style="margin-bottom:8px"><b>'+esc((e.meta&&e.meta.name)||'Model change')+'</b><div class="small mut">'+esc(e.supersededNote||'Superseded')+'</div><div class="row" style="margin-top:6px"><button class="small primary" onclick="csReapply(\''+e.id+'\')">Re-apply</button><button class="small" onclick="csDiscard(\''+e.id+'\')">Discard</button></div></div>'; }).join('');
+  h+='<div class="row" style="margin-top:12px"><button class="primary" onclick="csSyncNow()">Sync now</button>'
+    +(S.model?'<button onclick="csDeleteModel()">Delete model from all devices</button>':'')
+    +'<button onclick="closeModal()">Close</button></div>';
+  h+='<p class="small mut" style="margin-top:10px">What syncs: the shared model, each project\u2019s model slot, tasks, milestones, deliverables, the Vault register and releases, and the event feed. What does not: PF3DDesign\u2019s internal feature-tree state (it stays on the device that made it) and anything from the owner console (never synced). Upload cap 200 MB per model; models over 600k triangles are decimated for the viewport, exactly as on upload. Over your storage allowance an upload is refused with the reason — delete a model, upgrade your tier, or use cloud credits; nothing is billed silently. The education tier allowance is still to be set.</p>';
+  h+='<details style="margin-top:10px"><summary class="small" style="cursor:pointer">Backend setup — security rules &amp; data contract (schema v1)</summary>'
+    +'<p class="small mut" style="margin:8px 0 4px">Paste these into the Firebase console (project pf3d-studio) if they are not already live. They make every sync path owner-only: no other signed-in account, and no signed-out visitor, can read or write your models.</p>'
+    +'<p class="small" style="margin:6px 0 2px"><b>Firestore rules</b></p><pre class="csrules">'+esc(CS_FS_RULES)+'</pre>'
+    +'<p class="small" style="margin:8px 0 2px"><b>Storage rules</b></p><pre class="csrules">'+esc(CS_ST_RULES)+'</pre>'
+    +'<p class="small mut" style="margin-top:6px">Data contract v1: Firestore users/{your id}/models/{checksum} holds metadata only (name, format, size, checksum, triangle count, bounding box, volume, area, mesh checks, units, frame, params, rev, projectId, updatedBy, updatedAt); Cloud Storage models/{your id}/{checksum}.bin holds the geometry bytes and nothing else. Geometry never goes in Firestore.</p></details>';
+  modal('<h2>Cross-device sync</h2>'+h);
+  csLoadUsage(); }
+function csSaveDevLabel(){ var el=document.getElementById('csDevLabel'); if(el) csSetDeviceLabel(el.value);
+  toast('This device is now labelled \u201C'+csDeviceLabel()+'\u201D for sync.'); csOpenPanel(); }
+function csSyncNow(){ if(!csUid()){ toast('Sign in with Google to sync across devices.'); return; }
+  if(!S.sync){ toast('Sync is off — turn it on in the top bar and nothing is held back.'); return; }
+  csStart(); csFlushOutbox(); csRehydrate(); csRecomputeStored();
+  toast('Syncing now — queued changes are being sent and this device is re-checking the cloud copy.'); }
+function csReapply(id){ var e=null; CS.outbox.forEach(function(x){ if(x.id===id) e=x; }); if(!e||!e.meta) return;
+  modelLoadBlob(e.blobKey).then(function(buf){
+    if(!buf){ toast('That change\u2019s geometry is no longer stored on this device — re-upload the file to re-apply it.'); return; }
+    applyModelMeta(e.meta);
+    if(S.model){ S.model.tris=new Float32Array(buf); S.model.needsReupload=false; S.model.blobKey=e.blobKey; S.model.cloudKey=null; modelSyncDesignBody(); }
+    if(!S.modelByProject) S.modelByProject={}; S.modelByProject[e.projectId]=e.meta;
+    e.superseded=false; e.supersededNote=''; csSaveOutbox(); csScheduleModelPush(); render(); csOpenPanel();
+    toast('Change re-applied — it will sync as the newest version.'); }); }
+function csDiscard(id){ csRemoveEntry(id); csOpenPanel(); }
+function csDeleteModel(){ if(!S.model) return; var key=csCurrentKey()||S.model.checksum, pid=proj().id;
+  csEnqueue({kind:'delete', projectId:pid, key:key});
+  _modelClearOrig(); csFlushOutbox(); closeModal();
+  toast('Model deleted — it will be removed from your other devices too, and its cloud storage freed.'); }
+/* ---------- hooks into the existing app (wrap, never rewrite) ---------- */
+var _setSharedModelOrig=setSharedModel;
+setSharedModel=function(rec, file){ _setSharedModelOrig(rec, file); csOnModelChanged(); };
+var _modelSetTrisOrig=modelSetTris;
+modelSetTris=function(t, w){ _modelSetTrisOrig(t, w); if(S.model) S.model.cloudKey=null; csOnModelChanged(); };
+var _modelClearOrig=modelClear;
+modelClear=function(){ var pid=proj().id; _modelClearOrig(); csEnqueue({kind:'slot', projectId:pid, checksum:null}); csScheduleModelPush(); };
+var _switchProjectOrig=switchProject;
+switchProject=function(i){ _switchProjectOrig(i); if(csCanSync()) csRehydrate(); };
+var _saveLocalOrig=saveLocal;
+saveLocal=function(){ _saveLocalOrig(); csQueueSuite(); };
+if(typeof fbApplyUser==='function'){ var _fbApplyUserOrig=fbApplyUser;
+  fbApplyUser=function(user){ _fbApplyUserOrig(user); if(user){ if(S.sync) csStart(); } else csStop(); }; }
+if(typeof mobileToggleSync==='function'){ var _mobileToggleSyncOrig=mobileToggleSync;
+  mobileToggleSync=function(){ _mobileToggleSyncOrig(); if(S.sync){ csStart(); csFlushOutbox(); } else csStop(); }; }
+var _syncToggleEl=document.getElementById('syncToggle');
+if(_syncToggleEl) _syncToggleEl.addEventListener('click', function(){ if(S.sync){ csStart(); csFlushOutbox(); } else csStop(); });
+window.addEventListener('online', function(){ csRenderStatus(); csFlushOutbox(); });
+window.addEventListener('offline', function(){ csRenderStatus(); });
+setInterval(function(){ csRenderStatus(); }, 8000);
+csLoadOutbox(); csDeviceLabel(); csRenderStatus();
+setTimeout(function(){ if(typeof FB!=='undefined'&&FB.user&&S.sync) csStart(); }, 1200);
 </script>
 </body>
 </html>
