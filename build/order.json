@@ -225,9 +225,16 @@
       "file": "src/core/block07-print-mfg.js",
       "wrap": "js-open",
       "open": "<script>",
-      "lines": "4691-6122",
-      "note": "B7 print + CNC + manufacture + mold + texture + generate + optimise + stress (Step 7)",
-      "bytes": 244125
+      "lines": "4691-6087",
+      "note": "B7 print + CNC + manufacture + mold + texture + generate + optimise (Step 7)",
+      "bytes": 234879
+    },
+    {
+      "file": "src/apps/app-stress.js",
+      "wrap": "js-part",
+      "lines": "6088-6122",
+      "note": "PF3DStress app (Step 7)",
+      "bytes": 9246
     },
     {
       "file": "src/apps/app-inspect.js",
