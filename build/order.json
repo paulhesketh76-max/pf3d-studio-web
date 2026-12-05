@@ -109,9 +109,23 @@
       "file": "src/core/block05-home-platform.js",
       "wrap": "js-open",
       "open": "<script>",
-      "lines": "1264-1522",
-      "note": "B5 home + platform + vault + project (Step 7)",
-      "bytes": 52298
+      "lines": "1264-1325",
+      "note": "B5 suite home (Step 7; home.js in Step 10)",
+      "bytes": 17311
+    },
+    {
+      "file": "src/apps/app-platform.js",
+      "wrap": "js-part",
+      "lines": "1326-1342",
+      "note": "PFStudio platform services app (Step 7)",
+      "bytes": 6082
+    },
+    {
+      "file": "src/core/block05-vault-project.js",
+      "wrap": "js-part",
+      "lines": "1343-1522",
+      "note": "B5 vault + project (Step 7)",
+      "bytes": 28905
     },
     {
       "file": "src/apps/app-materials.js",
