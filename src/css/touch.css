@@ -1,0 +1,100 @@
+
+/* ===== Touch controls (mobile only — every rule scoped to body.is-mobile) ===== */
+body.is-mobile{touch-action:manipulation;overscroll-behavior:none}
+body.is-mobile button,body.is-mobile a,body.is-mobile input,body.is-mobile select,body.is-mobile label{touch-action:manipulation}
+body.is-mobile .vp canvas,body.is-mobile canvas.paintcv,body.is-mobile .sketchwrap svg,body.is-mobile .m-row.m-dragging{touch-action:none!important}
+body.is-mobile .vp,body.is-mobile .sketchwrap,body.is-mobile canvas.paintcv{overscroll-behavior:none}
+/* long-press feedback + drag */
+body.is-mobile .m-row{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+body.is-mobile .m-row.m-lp{background:rgba(255,122,26,.16);border-color:var(--pap);transform:scale(.99)}
+body.is-mobile .m-row.m-dragging{z-index:30;box-shadow:0 14px 30px rgba(0,0,0,.55);border-color:var(--pap);opacity:.96}
+/* bottom sheet (long-press menus, canvas context actions, account dropdown) */
+#mSheet{display:none}
+body.is-mobile #mSheet{display:block;position:fixed;inset:0;z-index:500}
+body.is-mobile #mSheet[hidden]{display:none}
+body.is-mobile #mSheet .m-scrim{position:absolute;inset:0;background:rgba(0,0,0,.62)}
+body.is-mobile #mSheet .m-panel{position:absolute;left:0;right:0;bottom:0;background:var(--panel2);border-top:1px solid var(--line2);border-radius:16px 16px 0 0;padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px));max-height:78vh;overflow:auto}
+body.is-mobile #mSheet .m-panel h3{font-size:15px;margin:4px 4px 10px}
+body.is-mobile #mSheet .m-act{display:flex;align-items:center;width:100%;min-height:52px;padding:12px 14px;margin-bottom:8px;background:var(--panel3);border:1px solid var(--line2);border-radius:10px;font-size:15px;text-align:left;color:var(--ink)}
+body.is-mobile #mSheet .m-act:active{border-color:var(--pap)}
+body.is-mobile #acctMenu{position:fixed!important;left:8px!important;right:8px!important;top:auto!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto;min-width:0;border-radius:14px;padding:8px;z-index:480}
+body.is-mobile #acctMenu button{min-height:52px;font-size:15px;padding:12px;border-radius:9px}
+/* viewcube becomes a tappable chip row on mobile (tap equivalent, not hover) */
+body.is-mobile .viewcube{display:flex;position:absolute;top:auto;bottom:34px;right:8px;left:8px;flex-direction:row;align-items:center;gap:6px;overflow-x:auto;padding:6px 8px}
+body.is-mobile .viewcube .vc-t{display:none}
+body.is-mobile .viewcube .row{flex-wrap:nowrap;gap:6px}
+body.is-mobile .viewcube button{min-height:44px;padding:8px 14px;font-size:13px}
+/* big slider thumbs + steppers */
+body.is-mobile input[type=range]{height:36px;min-height:36px;-webkit-appearance:none;appearance:none;background:transparent;touch-action:manipulation}
+body.is-mobile input[type=range]::-webkit-slider-runnable-track{height:6px;background:var(--panel3);border-radius:3px}
+body.is-mobile input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:30px;height:30px;border-radius:50%;background:var(--pap);border:2px solid #16100a;margin-top:-12px}
+body.is-mobile input[type=range]::-moz-range-thumb{width:28px;height:28px;border-radius:50%;background:var(--pap);border:2px solid #16100a}
+body.is-mobile input[type=range]::-moz-range-track{height:6px;background:var(--panel3);border-radius:3px}
+body.is-mobile .m-stepper{display:inline-flex;align-items:stretch;gap:6px;width:100%}
+body.is-mobile .m-stepper>input[type=range]{flex:1;min-width:0}
+body.is-mobile .m-step-btn{flex:0 0 48px;min-width:48px;min-height:44px;font-size:20px;font-weight:800;border-radius:9px;padding:0}
+body.is-mobile .m-numstep{display:inline-flex;gap:6px;align-items:stretch}
+body.is-mobile .m-numstep>input{flex:1;min-width:0}
+/* injected touch toolbars (paint / sketch) */
+body.is-mobile .m-toolbars{display:flex;flex-direction:column;gap:8px;margin:0 0 10px}
+body.is-mobile .m-tbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;background:var(--panel2);border:1px solid var(--pap);border-radius:11px;padding:9px 10px}
+body.is-mobile .m-tbar b{font-size:13px}
+body.is-mobile .m-tbar input[type=range]{flex:1;min-width:110px}
+body.is-mobile .m-tbar button{min-height:48px;padding:10px 16px;font-size:14px;font-weight:700}
+body.is-mobile .m-tbar button.on{background:var(--pap);color:#16100a;border-color:var(--pap)}
+body.is-mobile .sketchwrap{touch-action:none}
+body.is-mobile .sketchwrap .m-stroke{pointer-events:none}
+/* work area is the biggest thing on screen; panels never eat its width */
+body.is-mobile .center{padding:10px}
+body.is-mobile .vp[data-vp]{height:58vh!important;min-height:330px}
+body.is-mobile .cad{min-height:72vh}
+body.is-mobile .cad-vp{flex:1;min-height:52vh}
+body.is-mobile .sketchwrap{min-height:54vh}
+body.is-mobile .sketchwrap svg{min-height:54vh}
+body.is-mobile .ws-head{padding:8px 10px}
+body.is-mobile .ws-head h1{font-size:15px}
+body.is-mobile .bottom{font-size:11.5px}
+/* quick-launch tile grid on the mobile home */
+body.is-mobile .m-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;margin:0 0 6px}
+body.is-mobile .m-tile{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;background:transparent;border:none;border-radius:0;padding:0;color:var(--ink);cursor:pointer;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;position:relative}
+body.is-mobile .m-tile img{width:100%;height:auto;object-fit:contain;border-radius:9px;display:block;pointer-events:none}
+body.is-mobile .m-tile .ic{color:var(--pap);display:flex;pointer-events:none}
+body.is-mobile .m-tile .ic svg{width:44px;height:44px}
+body.is-mobile .m-tile span{font-size:10.5px;line-height:1.15;text-align:center;color:var(--ink2);max-width:100%;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;pointer-events:none}
+body.is-mobile .m-tile.m-lp{background:rgba(255,122,26,.2);border-color:var(--pap);transform:scale(1.06);box-shadow:0 12px 26px rgba(0,0,0,.55);z-index:20}
+body.is-mobile .m-tile.m-dragging{z-index:30;box-shadow:0 20px 38px rgba(0,0,0,.62);border-color:var(--pap);opacity:.97}
+/* reorder edit mode: every tile carries its own tap controls — no dragging needed */
+body.is-mobile .m-tiles.m-editing .m-tile{cursor:default}
+body.is-mobile .m-etile{background:var(--panel);border:1px solid var(--pap);border-radius:12px;padding:8px 4px;min-height:126px}
+body.is-mobile .m-ectl{display:flex;gap:4px;width:100%;margin-top:3px}
+body.is-mobile .m-ectl button{flex:1;min-height:40px;padding:4px 0;font-size:14px;font-weight:700;border-radius:8px;background:var(--panel3);border:1px solid var(--line2);color:var(--ink);cursor:pointer}
+body.is-mobile .m-ectl button:active{border-color:var(--pap);color:var(--pap2)}
+body.is-mobile .m-ectl button[disabled]{opacity:.3}
+body.is-mobile .m-sect{font-size:12px;text-transform:uppercase;letter-spacing:.08em;color:var(--mut);margin:16px 0 8px;display:flex;align-items:center;gap:10px}
+body.is-mobile .m-sect:after{content:"";flex:1;height:1px;background:var(--line)}
+body.is-mobile .m-sect small{text-transform:none;letter-spacing:0;font-size:11px}
+/* collapsible Quick Launch: home section header + the bar pinned in every app's top bar */
+body.is-mobile .m-ql-head{display:flex;align-items:center;gap:8px;width:100%;margin:16px 0 8px}
+body.is-mobile .m-ql-toggle{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:44px;padding:2px 0;background:none;border:none;color:var(--mut);font-size:12px;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;text-align:left}
+body.is-mobile .m-ql-toggle>span:first-child{flex:none}
+body.is-mobile .m-ql-toggle small{text-transform:none;letter-spacing:0;font-size:11px;flex:0 1 auto;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+body.is-mobile .m-ql-toggle:after{content:"";flex:1;height:1px;background:var(--line)}
+body.is-mobile .m-ql-toggle .m-ql-chev{flex:none;font-size:13px;color:var(--ink2)}
+body.is-mobile .m-ql-reorder{flex:none;min-height:40px;padding:8px 14px;border-radius:9px;border:1px solid var(--pap);background:rgba(255,122,26,.12);color:var(--pap2);font-size:13px;font-weight:700;cursor:pointer}
+body.is-mobile .m-ql-reorder.on{background:var(--pap);color:#16100a}
+body.is-mobile .mobile-backbar{flex-wrap:wrap}
+body.is-mobile .m-qlbar{flex:0 0 100%;width:100%;min-width:0}
+body.is-mobile .m-qlbar .m-ql-head{margin:4px 0 0}
+body.is-mobile .m-qlbar .m-ql-toggle{min-height:40px;color:var(--ink2)}
+body.is-mobile .m-qlbar .m-ql-toggle:after{display:none}
+body.is-mobile .m-qlbar .m-ql-toggle .m-ql-chev{margin-left:auto}
+body.is-mobile .m-qlbar .m-tiles{margin:6px 0 6px}
+/* sign-in / account card + bottom-sheet modal form on mobile */
+body.is-mobile .m-acct{display:flex;align-items:center;gap:10px;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;margin:0 0 4px}
+body.is-mobile .m-acct .m-txt{flex:1;min-width:0}
+body.is-mobile .m-acct b{display:block;font-size:14.5px}
+body.is-mobile .m-acct span{display:block;font-size:12.5px;color:var(--mut)}
+body.is-mobile .m-acct button{min-height:48px;padding:10px 16px;font-weight:700;flex:none}
+body.is-mobile .modal{top:auto!important;bottom:0;left:0!important;right:0;transform:none!important;width:100%!important;max-width:100%;max-height:92vh;border-radius:16px 16px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+body.is-mobile .modal input,body.is-mobile .modal select{min-height:48px;font-size:16px}
+body.is-mobile .modal button{min-height:48px;padding:10px 16px;font-size:14px}
