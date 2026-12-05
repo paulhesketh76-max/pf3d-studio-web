@@ -74,12 +74,12 @@
       "after": "\n"
     },
     {
-      "file": "src/core/block03-core-model.js",
+      "file": "src/core/core-model.js",
       "wrap": "js",
       "open": "<script>",
       "close": "</script>",
-      "lines": "499-822",
-      "note": "B3 core model",
+      "lines": "499-821",
+      "note": "B3 core model: APPS, MATERIALS, TILES, S, model engine, saveLocal/loadLocal (Step 10)",
       "bytes": 374854
     },
     {
