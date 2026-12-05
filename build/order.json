@@ -107,12 +107,26 @@
     },
     {
       "file": "src/core/block05-home-platform.js",
-      "wrap": "js",
+      "wrap": "js-open",
       "open": "<script>",
+      "lines": "1264-1522",
+      "note": "B5 home + platform + vault + project (Step 7)",
+      "bytes": 52298
+    },
+    {
+      "file": "src/apps/app-materials.js",
+      "wrap": "js-part",
+      "lines": "1523-1539",
+      "note": "PF3DMaterials app (Step 7)",
+      "bytes": 4921
+    },
+    {
+      "file": "src/core/block05-control.js",
+      "wrap": "js-close",
       "close": "</script>",
-      "lines": "1264-2424",
-      "note": "B5 home + platform apps",
-      "bytes": 186671
+      "lines": "1540-2445",
+      "note": "B5 Control section (Step 7; app-control.js in Step 9)",
+      "bytes": 129452
     },
     {
       "file": "src/core/block06-design-a.js",
