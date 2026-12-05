@@ -49,3 +49,5 @@ with assemble → verify → push → live md5 check. If any step is not
 byte-identical, stop and revert that step only.
 
 Step 7 deviation (5 Dec 2026): vault+project stay merged in `src/core/block05-vault-project.js` and convert stays in `src/core/block06-repair-convert.js` instead of one file per app — same bytes, just fewer files.
+
+Step 9–10 splits (5 Dec 2026): Design landed as three modules at original positions (`app-design.js` head, `app-design-ui.js`, `app-design-features.js`) and shell as two (`shell.js`, `shell-viewports.js`) — same split-files rule as Step 6, no reordering. app.css audit: 116 rules, only 3 mention an app id — it is shared suite chrome, so it stays whole.
