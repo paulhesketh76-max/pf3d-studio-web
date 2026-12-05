@@ -237,10 +237,10 @@
       "bytes": 3344
     },
     {
-      "file": "src/core/block07-mfg-rest.js",
+      "file": "src/apps/app-manufacture.js",
       "wrap": "js-part",
       "lines": "5540-5612",
-      "note": "B7 manufacture section (Step 7; app-manufacture.js)",
+      "note": "PF3DManufacture app (Step 7)",
       "bytes": 16690
     },
     {
