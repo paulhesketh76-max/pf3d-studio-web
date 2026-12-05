@@ -47,3 +47,5 @@ Steps 2–10 subdivide the whole-block fragments (`core/block05-…` etc.)
 into the finer modules in `sprint/module-split-design.md`. Each step ends
 with assemble → verify → push → live md5 check. If any step is not
 byte-identical, stop and revert that step only.
+
+Step 7 deviation (5 Dec 2026): vault+project stay merged in `src/core/block05-vault-project.js` and convert stays in `src/core/block06-repair-convert.js` instead of one file per app — same bytes, just fewer files.
