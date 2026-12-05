@@ -127,12 +127,26 @@
       "bytes": 1240269
     },
     {
-      "file": "src/core/block08-splash-dock-sync-init.js",
+      "file": "src/core/block08-dock.js",
+      "wrap": "js-part",
+      "lines": "6161-6396",
+      "note": "B8 dock part: splash wrap + dock + render wrap #1 + apps dropdown (Step 4; renamed dock.js in Step 5)",
+      "bytes": 29761
+    },
+    {
+      "file": "src/core/sync-local.js",
+      "wrap": "js-part",
+      "lines": "6397-6470",
+      "note": "B8 cross-window sync + render wrap #2 (Step 4)",
+      "bytes": 9096
+    },
+    {
+      "file": "src/core/block08-init.js",
       "wrap": "js-close",
       "close": "</script>",
-      "lines": "6161-6487",
-      "note": "B8 splash/dock/sync/init minus SPLASH data (Step 2)",
-      "bytes": 40342
+      "lines": "6471-6487",
+      "note": "B8 wiring & init (Step 4; renamed init.js in Step 5)",
+      "bytes": 1485
     },
     {
       "file": "src/core/mobile.js",
