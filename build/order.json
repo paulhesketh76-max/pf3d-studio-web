@@ -1,5 +1,5 @@
 {
-  "source": "shipped v4.9 index.html (collapse-back)",
+  "source": "shipped v4.9 index.html, commit 95fd454d",
   "source_md5": "2f7f991d8c10d3d00d99fed6b5f291f2",
   "source_bytes": 3914442,
   "note": "v4.9: Control dashboard accordion (v4.8) replaced with collapse-back \u2014 card tap navigates to its section, section header chevron returns to dashboard. Home-screen logo + full licence keys (v4.8) untouched. Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) \u2014 still one <script> pair when assembled.",
