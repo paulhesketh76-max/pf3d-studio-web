@@ -1,0 +1,32 @@
+</head>
+<body>
+
+<header id="topbar">
+  <div class="brand"><svg class="hexmark" width="30" height="30" viewBox="0 0 40 40" aria-hidden="true"><path d="M20 3 35 11.5v17L20 37 5 28.5v-17L20 3Z" fill="none" stroke="#ff7a1a" stroke-width="3.4"/><path d="M20 12.5 27.5 20 20 27.5 12.5 20Z" fill="#ff7a1a" opacity=".9"/></svg><div><span class="pf3d">PF3D</span> <span class="appname" id="brandApp">STUDIO</span><span>A 3D Print Forge product</span></div></div>
+  <nav class="menus" id="menus" aria-label="Global menu"></nav>
+  <div id="topright">
+    <button id="appsBtn" class="primary" style="min-height:2rem">Apps ▾</button>
+    <span class="syncwrap" title="Explicit synchronisation control — when off, nothing syncs and changes stay on this device">
+      <span id="syncLabel">Sync on</span>
+      <button id="syncToggle" class="switchbtn" role="switch" aria-checked="true" aria-label="Sync"><span class="knob"></span></button>
+    </span>
+    <button id="csStatus" type="button" onclick="csOpenPanel()" title="Cross-device sync status — tap for detail, usage and the sync panel"><span class="csdot" id="csDot"></span><span id="csStatusText">Sign in to sync across devices</span></button>
+    <select id="projSelect" aria-label="Active project"></select>
+    <div style="position:relative">
+      <button id="notifBtn" class="notifbtn" onclick="notifOpen()" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2Z"/></svg><span id="notifBadge" class="notif-badge" hidden>0</span></button>
+    </div>
+    <div style="position:relative">
+      <button class="avatar" id="acctBtn" aria-label="Account">P</button>
+      <div class="dropdown" id="acctMenu" style="right:0;left:auto;position:absolute"></div>
+    </div>
+  </div>
+</header>
+
+<nav id="quickDock" aria-label="Quick launch"></nav>
+<main id="view"></main>
+<div id="appsPanel" hidden></div>
+<div id="splash" hidden><img id="splashImg" alt=""><div class="splashbar"><i></i></div></div>
+<div id="modalRoot"></div>
+<div id="toasts"></div>
+<input type="file" id="modelFileInput" accept=".stl,.obj,.ply,.3mf,.step,.stp,.iges,.igs,.dxf,.json" style="display:none" onchange="modelFilePicked(this)">
+<div id="dropHint" role="status" aria-live="polite"></div>
