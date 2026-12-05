@@ -83,11 +83,11 @@
       "bytes": 374854
     },
     {
-      "file": "src/core/block04-shell-a.js",
+      "file": "src/core/shell.js",
       "wrap": "js-open",
       "open": "<script>",
       "lines": "823-1198",
-      "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 6; shell.js in Step 10)",
+      "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10)",
       "bytes": 62462
     },
     {
@@ -98,11 +98,11 @@
       "bytes": 5465
     },
     {
-      "file": "src/core/block04-shell-b.js",
+      "file": "src/core/shell-viewports.js",
       "wrap": "js-close",
       "close": "</script>",
-      "lines": "1249-1263",
-      "note": "B4 shell part 2: heat maps + viewports tail (Step 6; shell.js in Step 10)",
+      "lines": "1249-1262",
+      "note": "B4 shell part 2: heat maps + mount/refit viewports + VP_BUILD (Step 10; shell module 2 of 2)",
       "bytes": 1867
     },
     {
