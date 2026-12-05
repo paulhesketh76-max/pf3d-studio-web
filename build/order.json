@@ -1,8 +1,8 @@
 {
-  "source": "shipped v4.8 index.html, commit 53a4607b",
-  "source_md5": "4ab66363a0943fcd92b719880401b653",
-  "source_bytes": 3914992,
-  "note": "v4.8: Control dashboard accordion + home-screen logo + full licence keys stored (step-up reveal). Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) — still one <script> pair when assembled.",
+  "source": "shipped v4.9 index.html (collapse-back)",
+  "source_md5": "2f7f991d8c10d3d00d99fed6b5f291f2",
+  "source_bytes": 3914442,
+  "note": "v4.9: Control dashboard accordion (v4.8) replaced with collapse-back \u2014 card tap navigates to its section, section header chevron returns to dashboard. Home-screen logo + full licence keys (v4.8) untouched. Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) \u2014 still one <script> pair when assembled.",
   "fragments": [
     {
       "file": "src/head.html",
@@ -45,7 +45,7 @@
       "close": "</style>",
       "lines": "22-246",
       "note": "CSS main",
-      "bytes": 81911
+      "bytes": 82122
     },
     {
       "file": "src/css/mobile.css",
@@ -89,7 +89,7 @@
       "close": "</script>",
       "lines": "823-1263",
       "note": "B4 shell",
-      "bytes": 69544
+      "bytes": 69794
     },
     {
       "file": "src/core/block05-home-platform.js",
@@ -98,7 +98,7 @@
       "close": "</script>",
       "lines": "1264-2424",
       "note": "B5 home + platform apps",
-      "bytes": 187682
+      "bytes": 186671
     },
     {
       "file": "src/core/block06-design-geometry.js",
@@ -199,7 +199,7 @@
       "open": "<script>",
       "close": "</script>",
       "lines": "7376-7704",
-      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
+      "note": "B12 cloud sync v4.0 \u2014 MUST load last (Step 4: sync module)",
       "bytes": 31934
     },
     {
