@@ -166,11 +166,25 @@
     },
     {
       "file": "src/core/block06-rest.js",
+      "wrap": "js-part",
+      "lines": "3660-4430",
+      "note": "B6 Split section (Step 7; app-split.js in Step 8)",
+      "bytes": 115788
+    },
+    {
+      "file": "src/apps/app-mesh.js",
+      "wrap": "js-part",
+      "lines": "4431-4484",
+      "note": "PFMesh app (Step 7)",
+      "bytes": 6389
+    },
+    {
+      "file": "src/core/block06-repair-convert.js",
       "wrap": "js-close",
       "close": "</script>",
-      "lines": "3660-4690",
-      "note": "B6 Split/Mesh/Repair/Convert sections (Step 6; app-split/app-mesh/app-repair/app-convert in Steps 7-8)",
-      "bytes": 152629
+      "lines": "4485-4689",
+      "note": "B6 Repair + Convert sections (Step 7)",
+      "bytes": 30452
     },
     {
       "file": "src/core/block07-print-mfg.js",
