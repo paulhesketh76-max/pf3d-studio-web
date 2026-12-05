@@ -135,12 +135,12 @@
       "bytes": 40342
     },
     {
-      "file": "src/core/block09-mobile.js",
+      "file": "src/core/mobile.js",
       "wrap": "js",
       "open": "<script>",
       "close": "</script>",
       "lines": "6488-6662",
-      "note": "B9 mobile",
+      "note": "B9 mobile (Step 3: leaf core module)",
       "bytes": 12379
     },
     {
@@ -153,12 +153,12 @@
       "bytes": 9600
     },
     {
-      "file": "src/core/block10-touch.js",
+      "file": "src/core/touch.js",
       "wrap": "js",
       "open": "<script>",
       "close": "</script>",
       "lines": "6764-7129",
-      "note": "B10 touch",
+      "note": "B10 touch (Step 3: leaf core module)",
       "bytes": 26143
     },
     {
