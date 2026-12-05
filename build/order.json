@@ -222,11 +222,11 @@
       "bytes": 24480
     },
     {
-      "file": "src/core/block07-print-mfg.js",
+      "file": "src/apps/app-print.js",
       "wrap": "js-open",
       "open": "<script>",
       "lines": "4691-5519",
-      "note": "B7 print section (Step 7; app-print.js in Step 9)",
+      "note": "PF3DPrint app incl. printer profile database (Step 9)",
       "bytes": 139628
     },
     {
