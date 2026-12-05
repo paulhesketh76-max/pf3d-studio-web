@@ -143,11 +143,11 @@
       "bytes": 129452
     },
     {
-      "file": "src/core/block06-design-a.js",
+      "file": "src/apps/app-design.js",
       "wrap": "js-open",
       "open": "<script>",
       "lines": "2425-2436",
-      "note": "B6 Design head: banner + comment to designParams (Step 6; app-design.js in Step 9)",
+      "note": "PF3DDesign app head: use strict + banner (Step 9; Design in 3 modules at original positions)",
       "bytes": 746
     },
     {
@@ -158,10 +158,10 @@
       "bytes": 6952
     },
     {
-      "file": "src/core/block06-design-b.js",
+      "file": "src/apps/app-design-ui.js",
       "wrap": "js-part",
       "lines": "2502-2874",
-      "note": "B6 Design rest: CADIC icons + RENDER.design to export (Step 6; app-design.js in Step 9)",
+      "note": "PF3DDesign UI: CADIC icons + RENDER.design + export (Step 9; Design module 2 of 3)",
       "bytes": 54431
     },
     {
@@ -172,10 +172,10 @@
       "bytes": 40511
     },
     {
-      "file": "src/core/block06-design-c.js",
+      "file": "src/apps/app-design-features.js",
       "wrap": "js-part",
       "lines": "3291-3419",
-      "note": "B6 import driver + body mgmt + feature/surface/Hole Wizard actions (Step 6; app-design.js in Step 9)",
+      "note": "PF3DDesign features: import driver + body mgmt + feature/surface/Hole Wizard actions (Step 9; Design module 3 of 3)",
       "bytes": 14887
     },
     {
