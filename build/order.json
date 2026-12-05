@@ -1,0 +1,192 @@
+{
+  "source": "shipped v4.7 index.html, commit 70fa2eb7",
+  "source_md5": "355fdb2e1b02b7cb23e57ce05e4c299c",
+  "source_bytes": 3910910,
+  "note": "Step 1 mechanical split: fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order.",
+  "fragments": [
+    {
+      "file": "src/head.html",
+      "wrap": "html",
+      "lines": "1-14",
+      "note": "doctype, head, 6 external scripts",
+      "bytes": 827
+    },
+    {
+      "file": "src/vendor/manifold-glue.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "15-19",
+      "note": "B1 manifold-3d glue",
+      "bytes": 82469
+    },
+    {
+      "file": "src/vendor/manifold-wasm.b64",
+      "wrap": "js-data",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "20-20",
+      "note": "B2 MANIFOLD_WASM_B64",
+      "bytes": 723690
+    },
+    {
+      "file": "src/vendor/helvetiker-font.json",
+      "wrap": "json-data",
+      "open": "<script type=\"application/json\" id=\"pf3d-helvetiker-font\">",
+      "close": "</script>",
+      "lines": "21-21",
+      "note": "helvetiker font JSON",
+      "bytes": 63182
+    },
+    {
+      "file": "src/css/core.css",
+      "wrap": "css",
+      "open": "<style>",
+      "close": "</style>",
+      "lines": "22-246",
+      "note": "CSS main",
+      "bytes": 81911
+    },
+    {
+      "file": "src/css/mobile.css",
+      "wrap": "css",
+      "open": "<style id=\"pf3d-mobile-css\">",
+      "close": "</style>",
+      "lines": "247-331",
+      "note": "CSS mobile pf3d-mobile-css",
+      "bytes": 7305
+    },
+    {
+      "file": "src/body.html",
+      "wrap": "html",
+      "lines": "332-363",
+      "note": "</head>, body markup",
+      "bytes": 2393
+    },
+    {
+      "file": "src/css/app.css",
+      "wrap": "css",
+      "open": "<style>",
+      "close": "</style>",
+      "lines": "364-497",
+      "note": "CSS app (blank line b'\\n' follows close tag)",
+      "bytes": 377910,
+      "after": "\n"
+    },
+    {
+      "file": "src/core/block03-core-model.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "499-822",
+      "note": "B3 core model",
+      "bytes": 374854
+    },
+    {
+      "file": "src/core/block04-shell.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "823-1263",
+      "note": "B4 shell",
+      "bytes": 69247
+    },
+    {
+      "file": "src/core/block05-home-platform.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "1264-2424",
+      "note": "B5 home + platform apps",
+      "bytes": 184068
+    },
+    {
+      "file": "src/core/block06-design-geometry.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "2425-4690",
+      "note": "B6 Design + geometry apps",
+      "bytes": 313151
+    },
+    {
+      "file": "src/core/block07-print-mfg.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "4691-6156",
+      "note": "B7 Print + mfg/eng apps",
+      "bytes": 250339
+    },
+    {
+      "file": "src/core/block08-splash-dock-sync-init.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "6157-6487",
+      "note": "B8 splash/dock/sync/init",
+      "bytes": 1280611
+    },
+    {
+      "file": "src/core/block09-mobile.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "6488-6662",
+      "note": "B9 mobile",
+      "bytes": 12379
+    },
+    {
+      "file": "src/css/touch.css",
+      "wrap": "css",
+      "open": "<style id=\"pf3d-touch-css\">",
+      "close": "</style>",
+      "lines": "6663-6763",
+      "note": "CSS touch pf3d-touch-css",
+      "bytes": 9600
+    },
+    {
+      "file": "src/core/block10-touch.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "6764-7129",
+      "note": "B10 touch",
+      "bytes": 26143
+    },
+    {
+      "file": "src/core/block11-firebase.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "7130-7366",
+      "note": "B11 Firebase auth",
+      "bytes": 17664
+    },
+    {
+      "file": "src/css/sync.css",
+      "wrap": "css",
+      "open": "<style>",
+      "close": "</style>",
+      "lines": "7367-7375",
+      "note": "CSS sync",
+      "bytes": 811
+    },
+    {
+      "file": "src/core/block12-sync-cloud.js",
+      "wrap": "js",
+      "open": "<script>",
+      "close": "</script>",
+      "lines": "7376-7704",
+      "note": "B12 cloud sync v4.0",
+      "bytes": 31934
+    },
+    {
+      "file": "src/tail.html",
+      "wrap": "html",
+      "lines": "7705-7706",
+      "note": "</body></html>",
+      "bytes": 16
+    }
+  ]
+}
