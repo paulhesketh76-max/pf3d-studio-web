@@ -251,11 +251,18 @@
       "bytes": 6129
     },
     {
+      "file": "src/apps/app-texture.js",
+      "wrap": "js-part",
+      "lines": "5641-5671",
+      "note": "PF3DTexture app (Step 7)",
+      "bytes": 5816
+    },
+    {
       "file": "src/core/block07-texture-generate.js",
       "wrap": "js-part",
-      "lines": "5641-6037",
-      "note": "B7 texture + generate (Step 7)",
-      "bytes": 62023
+      "lines": "5672-6037",
+      "note": "B7 generate section (Step 7; app-generate.js)",
+      "bytes": 56207
     },
     {
       "file": "src/apps/app-optimise.js",
