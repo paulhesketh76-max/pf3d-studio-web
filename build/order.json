@@ -162,12 +162,12 @@
       "bytes": 26143
     },
     {
-      "file": "src/core/block11-firebase.js",
+      "file": "src/core/firebase.js",
       "wrap": "js",
       "open": "<script>",
       "close": "</script>",
       "lines": "7130-7366",
-      "note": "B11 Firebase auth",
+      "note": "B11 Firebase auth (Step 3: leaf core module)",
       "bytes": 17664
     },
     {
