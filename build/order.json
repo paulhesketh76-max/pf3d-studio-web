@@ -194,12 +194,12 @@
       "bytes": 811
     },
     {
-      "file": "src/core/block12-sync-cloud.js",
+      "file": "src/core/sync-cloud.js",
       "wrap": "js",
       "open": "<script>",
       "close": "</script>",
       "lines": "7376-7704",
-      "note": "B12 cloud sync v4.0",
+      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
       "bytes": 31934
     },
     {
