@@ -239,9 +239,23 @@
     {
       "file": "src/core/block07-mfg-rest.js",
       "wrap": "js-part",
-      "lines": "5540-6037",
-      "note": "B7 manufacture + mold + texture + generate (Step 7)",
-      "bytes": 84842
+      "lines": "5540-5612",
+      "note": "B7 manufacture section (Step 7; app-manufacture.js)",
+      "bytes": 16690
+    },
+    {
+      "file": "src/apps/app-mold.js",
+      "wrap": "js-part",
+      "lines": "5613-5640",
+      "note": "PF3DMold app (Step 7)",
+      "bytes": 6129
+    },
+    {
+      "file": "src/core/block07-texture-generate.js",
+      "wrap": "js-part",
+      "lines": "5641-6037",
+      "note": "B7 texture + generate (Step 7)",
+      "bytes": 62023
     },
     {
       "file": "src/apps/app-optimise.js",
