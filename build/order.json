@@ -1,15 +1,15 @@
 {
-  "source": "shipped v4.7 index.html, commit 70fa2eb7",
-  "source_md5": "355fdb2e1b02b7cb23e57ce05e4c299c",
-  "source_bytes": 3910910,
-  "note": "Step 1 mechanical split: fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order.",
+  "source": "shipped v4.8 index.html, commit 53a4607b",
+  "source_md5": "4ab66363a0943fcd92b719880401b653",
+  "source_bytes": 3914992,
+  "note": "v4.8: Control dashboard accordion + home-screen logo + full licence keys stored (step-up reveal). Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) — still one <script> pair when assembled.",
   "fragments": [
     {
       "file": "src/head.html",
       "wrap": "html",
       "lines": "1-14",
       "note": "doctype, head, 6 external scripts",
-      "bytes": 827
+      "bytes": 998
     },
     {
       "file": "src/vendor/manifold-glue.js",
@@ -89,7 +89,7 @@
       "close": "</script>",
       "lines": "823-1263",
       "note": "B4 shell",
-      "bytes": 69247
+      "bytes": 69544
     },
     {
       "file": "src/core/block05-home-platform.js",
@@ -98,7 +98,7 @@
       "close": "</script>",
       "lines": "1264-2424",
       "note": "B5 home + platform apps",
-      "bytes": 184068
+      "bytes": 187682
     },
     {
       "file": "src/core/block06-design-geometry.js",
@@ -119,13 +119,20 @@
       "bytes": 250339
     },
     {
-      "file": "src/core/block08-splash-dock-sync-init.js",
-      "wrap": "js",
+      "file": "src/core/splash-data.js",
+      "wrap": "js-open",
       "open": "<script>",
+      "lines": "6157-6160",
+      "note": "B8 splash data: SPLASH data URIs only (Step 2)",
+      "bytes": 1240269
+    },
+    {
+      "file": "src/core/block08-splash-dock-sync-init.js",
+      "wrap": "js-close",
       "close": "</script>",
-      "lines": "6157-6487",
-      "note": "B8 splash/dock/sync/init",
-      "bytes": 1280611
+      "lines": "6161-6487",
+      "note": "B8 splash/dock/sync/init minus SPLASH data (Step 2)",
+      "bytes": 40342
     },
     {
       "file": "src/core/block09-mobile.js",
