@@ -31,11 +31,13 @@ function ok(msg) { console.log('ok: ' + msg); }
 
 // (1) syntax checks
 const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), 'pf3d-verify-'));
+let jsChecked = 0;
 try {
   for (const e of order.fragments) {
     const file = path.join(root, e.file);
-    if (e.wrap === 'js' || e.wrap === 'js-data') {
+    if (e.wrap === 'js' || e.wrap === 'js-data' || e.wrap === 'js-open' || e.wrap === 'js-part' || e.wrap === 'js-close') {
       // node --check needs a .js file; the .b64 data file is checked as JS too
+      jsChecked++;
       const tmp = path.join(tmpDir, path.basename(e.file).replace(/[^A-Za-z0-9._-]/g, '_') + '.js');
       fs.copyFileSync(file, tmp);
       try {
@@ -51,7 +53,7 @@ try {
       }
     }
   }
-  if (!failures.length) ok('node --check passed on all 13 js/js-data fragments; JSON valid');
+  if (!failures.length) ok(`node --check passed on all ${jsChecked} js/js-data fragments; JSON valid`);
 } finally {
   fs.rmSync(tmpDir, { recursive: true, force: true });
 }
