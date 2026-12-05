@@ -1,0 +1,8 @@
+
+#csStatus{display:flex;align-items:center;gap:7px;background:transparent;border:1px solid var(--line);border-radius:6px;color:var(--ink2);padding:4px 10px;font-size:12px;min-height:2rem;max-width:300px}
+#csStatus:hover{border-color:var(--pap);color:#fff}
+#csStatusText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.csdot{width:8px;height:8px;border-radius:50%;background:#8b929c;flex:none}
+.csdot.ok{background:var(--ok)} .csdot.busy{background:var(--amb)} .csdot.warn{background:var(--warn)} .csdot.bad{background:var(--bad)}
+body.is-mobile #csStatus{max-width:118px;padding:3px 7px;font-size:11px}
+.csrules{white-space:pre-wrap;word-break:break-word;background:var(--bg2);border:1px solid var(--line);border-radius:6px;padding:9px;font-size:11px;max-height:200px;overflow:auto;text-align:left}
