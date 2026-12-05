@@ -78,6 +78,11 @@ nav.menus{display:flex;align-items:stretch;flex-wrap:wrap}
 .switchbtn[aria-checked="true"]{background:var(--pap);border-color:var(--pap)}
 .switchbtn[aria-checked="true"] .knob{left:23px;background:#16100a}
 .avatar{width:30px;height:30px;border-radius:50%;background:var(--panel3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;font-weight:700;color:var(--amb);cursor:pointer;padding:0}
+.notifbtn{position:relative;width:30px;height:30px;border-radius:50%;background:var(--panel3);border:1px solid var(--line2);display:flex;align-items:center;justify-content:center;color:var(--ink2);cursor:pointer;padding:0}
+.notifbtn:hover{color:var(--pap);border-color:var(--pap)}
+.notifbtn svg{width:17px;height:17px}
+.notif-badge{position:absolute;top:-4px;right:-5px;min-width:16px;height:16px;padding:0 4px;border-radius:8px;background:var(--pap);color:#16100a;font-size:10px;font-weight:700;line-height:16px;text-align:center;box-sizing:border-box}
+body.is-mobile .notifbtn{width:44px;height:44px;min-height:44px}
 
 /* ---------- layout ---------- */
 #view{flex:1;overflow:auto;min-height:0}
@@ -326,6 +331,9 @@ body.is-mobile img,body.is-mobile svg,body.is-mobile canvas{max-width:100%}
     </span>
     <button id="csStatus" type="button" onclick="csOpenPanel()" title="Cross-device sync status — tap for detail, usage and the sync panel"><span class="csdot" id="csDot"></span><span id="csStatusText">Sign in to sync across devices</span></button>
     <select id="projSelect" aria-label="Active project"></select>
+    <div style="position:relative">
+      <button id="notifBtn" class="notifbtn" onclick="notifOpen()" aria-label="Notifications"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 22c1.1 0 2-.9 2-2h-4a2 2 0 0 0 2 2Zm6-6v-5c0-3.07-1.63-5.64-4.5-6.32V4a1.5 1.5 0 0 0-3 0v.68C7.64 5.36 6 7.92 6 11v5l-2 2v1h16v-1l-2-2Z"/></svg><span id="notifBadge" class="notif-badge" hidden>0</span></button>
+    </div>
     <div style="position:relative">
       <button class="avatar" id="acctBtn" aria-label="Account">P</button>
       <div class="dropdown" id="acctMenu" style="right:0;left:auto;position:absolute"></div>
@@ -717,7 +725,10 @@ var S = {
   vault:[
     {id:'VA-5', name:'Material cert — PETG', type:'Certificate', rev:'—', st:'Approved', by:'Paul', when:'30 Nov 2026', sum:'19ac…77f0'}
   ],
-  audit:[]
+  audit:[],
+  layouts:[],
+  notifSeen:[],
+  onboarded:false
 };
 function proj(){ return S.projects[S.projectIdx]; }
 /* ================= v3.7 shared local store (Project P7 + Vault V7) =================
@@ -786,6 +797,7 @@ function logEvent(type, detail){
   S.seq++; S.events.unshift({id:'EVT-'+S.seq, t:nowT(), type:type, detail:detail, sync:S.sync?'synced':'held (sync off)'});
   if(S.events.length>60) S.events.pop();
   var b=document.getElementById('evtLog'); if(b) b.innerHTML = S.events.slice(0,8).map(evtRow).join('');
+  if(typeof renderNotifBell==='function') renderNotifBell();
 }
 function evtRow(e){ return '<div><span class="t">'+e.t+'</span> <b style="color:var(--sil)">'+e.type+'</b> — '+esc(e.detail)+' <span class="mut">['+e.sync+']</span></div>'; }
 function esc(s){ return String(s==null?'':s).replace(/[&<>"]/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c];}); }
@@ -822,12 +834,15 @@ var MENUS = [
    ['Review AI proposals (2 waiting)','aiProposals()',''],['—'],
    ['AI may propose — never release','aiPolicy()','']]},
  {label:'Window', items:[
-   ['Pop out current app','popOut()',''],['Open current app on another screen…','popOutLink()',''],['Windows open now…','windowsBox()',''],['Saved layout: Engineering','applyLayout()',''],['Saved layout: Manufacturing','applyLayout()','']]},
+   ['Pop out current app','popOut()',''],['Open current app on another screen…','popOutLink()',''],['Windows open now…','windowsBox()',''],['—'],
+   ['Save current layout…','layoutSaveAsk()',''],['Manage layouts…','layoutManage()',''],['—'],
+   ['Layout: Engineering','applyLayoutIdx(0)',''],['Layout: Manufacturing','applyLayoutIdx(1)','']]},
  {label:'Help', items:[
    ['About PF3D Studio (web build)','aboutBox()',''],['Honest limits of this build','limitsBox()',''],
-   ['Keyboard shortcuts','keysBox()',''],['—'],['Brief status register','statusBox()','']]}
+   ['Keyboard shortcuts','keysBox()',''],['Take the tour','studioTour(0)',''],['—'],['Brief status register','statusBox()','']]}
 ];
 function buildMenus(){
+  if(typeof windowMenuItems==='function'){ MENUS.forEach(function(m){ if(m.label==='Window') m.items=windowMenuItems(); }); }
   document.getElementById('menus').innerHTML = MENUS.map(function(m,i){
     return '<div class="menu"><button data-menu="'+i+'" aria-haspopup="true">'+m.label+'</button><div class="dropdown">'+
       m.items.map(function(it){ return it[0]==='—' ? '<div class="sep"></div>' :
@@ -841,7 +856,7 @@ function buildMenus(){
       document.getElementById('acctMenu').style.display='none';
       if(!was) m.classList.add('open'); });
   });
-  document.addEventListener('click',function(){ document.querySelectorAll('.menu.open').forEach(function(x){x.classList.remove('open');}); document.getElementById('acctMenu').style.display='none'; });
+  if(!buildMenus._bound){ buildMenus._bound=true; document.addEventListener('click',function(){ document.querySelectorAll('.menu.open').forEach(function(x){x.classList.remove('open');}); document.getElementById('acctMenu').style.display='none'; }); }
 }
 var undoStack=[], redoStack=[];
 function pushUndo(label, fn){ undoStack.push({label:label, fn:fn}); if(undoStack.length>30) undoStack.shift(); redoStack=[]; }
@@ -875,7 +890,114 @@ function applyWSZ(ws){ ws.style.setProperty('--railw',WSZ.rail+'px'); ws.style.s
 function togglePanel(which){ if(which==='insp') WSP.insp=!WSP.insp; else WSP.bottom=!WSP.bottom; var ws=document.querySelector('.ws'); if(ws){ ws.classList.toggle('no-insp',!WSP.insp); ws.classList.toggle('no-bottom',!WSP.bottom); } refitSoon(); }
 function toggleMaxWork(){ WSP.max=!WSP.max; var ws=document.querySelector('.ws'); if(ws) ws.classList.toggle('ws-max',WSP.max); var b=document.getElementById('maxBtn'); if(b) b.textContent=WSP.max?'Restore panels':'Maximise work window'; refitSoon(); if(!ws) toast(WSP.max?'Work window maximised.':'Panels restored.'); }
 function resetLayout(){ WSP={insp:true,bottom:true,max:false}; WSZ={rail:196,insp:300,bottom:0}; render(); toast('Workspace layout reset.'); }
-function applyLayout(){ toast('Layout applied (rail, inspector and bottom panel restored to the saved arrangement).'); resetLayout(); }
+/* ================= v4.6 — Finish Studio (app 01) =================
+   Saved monitor layouts, notifications, first-run onboarding, Projects →
+   Project links, Recent outputs. Studio surfaces only; no other app's core
+   is touched. Every number, list and notification here comes from live
+   state — nothing is invented. */
+var STUDIO_BUILTIN_LAYOUTS=[
+  {name:'Engineering', wsp:{insp:true,bottom:true,max:false}, wsz:{rail:196,insp:300,bottom:0}, route:'design', step:'model'},
+  {name:'Manufacturing', wsp:{insp:true,bottom:false,max:false}, wsz:{rail:196,insp:260,bottom:0}, route:'print', step:'setup'}
+];
+function studioAllLayouts(){ return STUDIO_BUILTIN_LAYOUTS.concat(S.layouts||[]); }
+function studioRouteKnown(id){ var ok=false; APPS.forEach(function(a){ if(a.id===id) ok=true; }); return ok; }
+function sanitiseLayouts(arr){ if(!Array.isArray(arr)) return []; var out=[];
+  arr.forEach(function(l){ if(!l || typeof l.name!=='string' || !l.name.trim()) return;
+    var w=l.wsp||{}, z=l.wsz||{};
+    out.push({name:l.name.trim().slice(0,40), wsp:{insp:!!w.insp,bottom:!!w.bottom,max:!!w.max}, wsz:{rail:+z.rail||196,insp:+z.insp||300,bottom:+z.bottom||0}, route:(typeof l.route==='string' && studioRouteKnown(l.route))?l.route:'studio', step:typeof l.step==='string'?l.step:''}); });
+  return out.slice(0,12); }
+function saveStudioProfile(){
+  try{ var rec={}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old) rec=_old; }catch(e){}
+    rec.email='paulhesketh76@gmail.com'; rec.tileOrder=QUICK_IDS.slice(); rec.tileOrderUpdated=profileTileUpdated;
+    rec.layouts=(S.layouts||[]).slice(0,12); rec.onboarded=!!S.onboarded; rec.notifSeen=(S.notifSeen||[]).slice(0,120);
+    localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); }catch(e){}
+  if(typeof fbSaveCloudProfile==='function') fbSaveCloudProfile();
+}
+function layoutSaveAsk(){ modal('<h2>Save current layout</h2><p class="small mut">Saves the current arrangement — panels, panel sizes, and the app open now — under a name, in your profile. Saved layouts appear in the Window menu and follow you between devices when signed in.</p><div class="field"><label>Layout name</label><input id="layoutName" value="" placeholder="e.g. Review"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="layoutSave()">Save layout</button></div>'); setTimeout(function(){ var el=document.getElementById('layoutName'); if(el) el.focus(); },30); }
+function layoutSave(){ var el=document.getElementById('layoutName'); var name=(el&&el.value||'').trim(); if(!name){ toast('Give the layout a name first.'); return; }
+  var rec={name:name, wsp:{insp:WSP.insp,bottom:WSP.bottom,max:WSP.max}, wsz:{rail:WSZ.rail,insp:WSZ.insp,bottom:WSZ.bottom}, route:S.route, step:S.step[S.route]||''};
+  var found=-1; (S.layouts||[]).forEach(function(l,i){ if(l.name===name) found=i; });
+  if(found>=0) S.layouts[found]=rec;
+  else { if(S.layouts.length>=12){ toast('Twelve saved layouts is the limit — delete one in Manage layouts first.'); return; } S.layouts.push(rec); }
+  saveStudioProfile(); closeModal(); if(typeof buildMenus==='function') buildMenus();
+  logEvent('Workspace.LayoutSaved','Layout saved: '+name+' ('+((rec.route?appById(rec.route).name:'')+(rec.step?' · '+rec.step:''))+')');
+  toast('Layout saved: '+name+' — it is in the Window menu now.'); render(); }
+function layoutManage(){ var all=studioAllLayouts();
+  var rows=all.map(function(l,i){ var builtin=i<STUDIO_BUILTIN_LAYOUTS.length;
+    return '<div class="card" style="margin-bottom:8px"><div class="spread"><div><b>'+esc(l.name)+'</b>'+(builtin?' <span class="chip">Built-in</span>':'')+'<div class="tiny mut">'+esc((l.route?appById(l.route).name:'')+(l.step?' · '+l.step:''))+' · panels '+(l.wsp.insp?'inspector':'no inspector')+(l.wsp.bottom?' + bottom':'')+'</div></div><div class="row"><button class="small primary" onclick="applyLayoutIdx('+i+')">Apply</button>'+(builtin?'':'<button class="small" onclick="layoutRenameAsk('+i+')">Rename</button><button class="small" onclick="layoutDelete('+i+')">Delete</button>')+'</div></div></div>'; }).join('');
+  modal('<h2>Saved layouts</h2><p class="small mut">Built-in layouts cannot be deleted or renamed. Your saved layouts live in your profile and follow you between devices when signed in.</p>'+rows+'<div class="row" style="justify-content:flex-end"><button onclick="layoutSaveAsk()">Save current layout…</button><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function layoutDelete(i){ var u=i-STUDIO_BUILTIN_LAYOUTS.length; if(u<0){ toast('Built-in layouts cannot be deleted.'); return; }
+  var l=S.layouts[u]; if(!l) return; var name=l.name; S.layouts.splice(u,1); saveStudioProfile(); if(typeof buildMenus==='function') buildMenus();
+  logEvent('Workspace.LayoutDeleted','Layout deleted: '+name); toast('Layout deleted: '+name); layoutManage(); }
+function layoutRenameAsk(i){ var u=i-STUDIO_BUILTIN_LAYOUTS.length; if(u<0){ toast('Built-in layouts cannot be renamed.'); return; }
+  var l=S.layouts[u]; if(!l) return;
+  modal('<h2>Rename layout</h2><div class="field"><label>New name</label><input id="layoutRename" value="'+esc(l.name)+'"></div><div class="row" style="justify-content:flex-end"><button onclick="closeModal()">Cancel</button><button class="primary" onclick="layoutRename('+i+')">Rename</button></div>'); setTimeout(function(){ var el=document.getElementById('layoutRename'); if(el) el.focus(); },30); }
+function layoutRename(i){ var u=i-STUDIO_BUILTIN_LAYOUTS.length; if(u<0) return; var l=S.layouts[u]; if(!l) return;
+  var el=document.getElementById('layoutRename'); var name=(el&&el.value||'').trim(); if(!name){ toast('Give the layout a name first.'); return; }
+  var clash=studioAllLayouts().some(function(x,j){ return j!==i && x.name===name; });
+  if(clash){ toast('There is already a layout called “'+name+'”.'); return; }
+  var old=l.name; l.name=name; saveStudioProfile(); if(typeof buildMenus==='function') buildMenus();
+  logEvent('Workspace.LayoutRenamed','Layout renamed: '+old+' → '+name); closeModal(); toast('Layout renamed: '+name); layoutManage(); }
+function applyLayoutObj(l){ closeModal();
+  WSP={insp:!!l.wsp.insp,bottom:!!l.wsp.bottom,max:!!l.wsp.max};
+  WSZ={rail:l.wsz.rail||196,insp:l.wsz.insp||300,bottom:l.wsz.bottom||0};
+  if(l.route){ S.route=l.route; if(l.step) S.step[l.route]=l.step; else if(!S.step[l.route]) S.step[l.route]=defaultStep(l.route); }
+  logEvent('Workspace.LayoutApplied','Layout applied: '+l.name+' ('+((l.route?appById(l.route).name:'')+(l.step?' · '+l.step:''))+')');
+  toast('Layout applied: '+l.name); render(); }
+function applyLayoutIdx(i){ var all=studioAllLayouts(); var l=all[i]; if(!l){ toast('No saved layout there.'); return; } applyLayoutObj(l); }
+function applyLayout(name){ var all=studioAllLayouts(); for(var i=0;i<all.length;i++) if(all[i].name===name){ applyLayoutIdx(i); return; } toast('No saved layout called “'+name+'”.'); }
+function windowMenuItems(){ var items=[['Pop out current app','popOut()',''],['Open current app on another screen…','popOutLink()',''],['Windows open now…','windowsBox()',''],['—'],['Save current layout…','layoutSaveAsk()',''],['Manage layouts…','layoutManage()',''],['—']];
+  studioAllLayouts().forEach(function(l,i){ items.push(['Layout: '+l.name,'applyLayoutIdx('+i+')','']); });
+  return items; }
+/* ---- notifications (v4.6): every item comes from live state ---- */
+function studioNotifications(){ var out=[];
+  if(typeof CTL!=='undefined' && CTL && CTL.alerts){ CTL.alerts.forEach(function(a){ if(a.status==='Open') out.push({key:'AL:'+a.id, sev:a.sev||'Medium', title:'Control alert — '+a.id, text:a.text, when:a.when||'', kind:'alert'}); }); }
+  if(!S.sync){ var held=S.events.filter(function(e){ return e.sync && e.sync.indexOf('held')===0; }).length;
+    out.push({key:'sync-off', sev:'Medium', title:'Sync is off', text:held+' event'+(held===1?'':'s')+' held on this device — turn Sync on in the top bar to send them.', when:'', kind:'sync'}); }
+  if(typeof CS!=='undefined' && CS && CS.outbox){ var sup=CS.outbox.filter(function(e){ return e.superseded; }).length;
+    if(sup) out.push({key:'sync-superseded', sev:'Low', title:'Superseded sync changes', text:sup+' change'+(sup===1?'':'s')+' from another device was superseded — re-apply or discard them in the sync panel.', when:'', kind:'sync'}); }
+  S.events.slice(0,5).forEach(function(e){ out.push({key:'EVT:'+e.id, sev:'Low', title:e.type, text:e.detail, when:e.t||'', kind:'event'}); });
+  return out; }
+function studioNotifUnread(){ var seen=S.notifSeen||[]; return studioNotifications().filter(function(n){ return seen.indexOf(n.key)<0; }).length; }
+function renderNotifBell(){ var b=document.getElementById('notifBadge'); if(!b) return; var u=0; try{ u=studioNotifUnread(); }catch(e){ u=0; } b.textContent=u; b.hidden=(u===0); var btn=document.getElementById('notifBtn'); if(btn) btn.setAttribute('aria-label','Notifications'+(u?(' — '+u+' unread'):' — none unread')); }
+function notifOpen(){ var items=studioNotifications(); var unread=studioNotifUnread();
+  var rows=items.length? items.map(function(n){
+    var chip='<span class="chip" style="'+(n.sev==='High'?'border-color:var(--bad);color:var(--bad)':n.sev==='Medium'?'border-color:var(--warn);color:var(--warn)':'')+'">'+esc(n.sev)+'</span>';
+    var btn=n.kind==='alert'?'<button class="small" onclick="closeModal();openApp(\'control\')">Open in Control</button>':(n.kind==='sync'&&typeof csOpenPanel==='function'?'<button class="small" onclick="closeModal();csOpenPanel()">Open sync panel</button>':'');
+    return '<div class="card" style="margin-bottom:8px"><div class="spread"><div><b>'+esc(n.title)+'</b> '+chip+'<div class="small" style="color:var(--ink2);margin-top:4px">'+esc(n.text)+'</div>'+(n.when?'<div class="tiny mut">'+esc(n.when)+'</div>':'')+'</div><div class="row">'+btn+'</div></div></div>'; }).join('')
+    : '<p class="mut">Nothing new — no open Control alerts, no held sync changes, no recent activity.</p>';
+  modal('<h2>Notifications'+(unread?' ('+unread+' unread)':'')+'</h2>'+rows+'<div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>');
+  var changed=false; items.forEach(function(n){ if((S.notifSeen||[]).indexOf(n.key)<0){ S.notifSeen.push(n.key); changed=true; } });
+  if(S.notifSeen.length>120) S.notifSeen=S.notifSeen.slice(-120);
+  if(changed) saveStudioProfile();
+  renderNotifBell(); }
+/* ---- first-run onboarding tour (v4.6) ---- */
+var STUDIO_TOUR_STEPS=[
+ {t:'Welcome to PF3D Studio', b:'This is the suite home: one workspace holding all 21 PF3D apps. One model, uploaded once, is shared by every app — there are no sample models.'},
+ {t:'Upload a model', b:'Use Upload model — on the dashboard, in the File menu, or the top bar — to bring in your own STL, OBJ, 3MF, STEP or IGES file. Every app then works on that same model.'},
+ {t:'Find an app', b:'The dock below the top bar holds your apps. Click a tile to open it, drag tiles to reorder them (the order is saved to your profile), or press Ctrl+K for Quick Select.'},
+ {t:'Work on another screen', b:'Drag a tile out of the dock to open that app in its own window on another monitor. All open windows stay in sync.'},
+ {t:'Sync and your profile', b:'Sign in with Google (top-right avatar) and turn Sync on to carry your model and profile between devices. Saved monitor layouts live in the Window menu.'}
+];
+function studioTour(step){ step=step||0; if(step<0) step=0; if(step>=STUDIO_TOUR_STEPS.length){ studioTourDone(); return; }
+  var s=STUDIO_TOUR_STEPS[step];
+  modal('<h2>'+esc(s.t)+'</h2><p class="small" style="line-height:1.6">'+esc(s.b)+'</p><p class="tiny mut">Step '+(step+1)+' of '+STUDIO_TOUR_STEPS.length+' — PF3D Studio tour</p><div class="row" style="justify-content:space-between"><button onclick="studioTourSkip()">Skip tour</button><span class="row">'+(step>0?'<button onclick="studioTour('+(step-1)+')">Back</button>':'')+'<button class="primary" onclick="studioTour('+(step+1)+')">'+(step===STUDIO_TOUR_STEPS.length-1?'Finish':'Next')+'</button></span></div>'); }
+function studioTourDone(){ if(!S.onboarded){ S.onboarded=true; saveStudioProfile(); logEvent('Workspace.TourCompleted','First-run tour completed'); } closeModal(); toast('Tour done — you can re-open it any time from Help → Take the tour.'); }
+function studioTourSkip(){ if(!S.onboarded){ S.onboarded=true; saveStudioProfile(); logEvent('Workspace.TourSkipped','First-run tour skipped'); } closeModal(); }
+function studioMaybeOnboard(){ if(S.onboarded) return; if(S.route!=='studio') return; studioTour(0); }
+/* ---- Recent outputs (v4.6): Vault assets, releases, export events ---- */
+function studioRecentOutputs(){ var out=[], relIds={};
+  (S.releases||[]).forEach(function(r){ var a=vaultById(r.assetId); relIds[r.assetId]=true; out.push({name:(a?a.name:(r.assetName||r.assetId)), app:'vault', assetId:r.assetId, when:r.when||'', detail:'Released'+(r.letter?' · Rev '+r.letter:'')}); });
+  (S.vault||[]).forEach(function(v){ if(relIds[v.id]) return; var l=vaultLatest(v); out.push({name:v.name, app:'vault', assetId:v.id, when:(l&&l.when)||v.when||'', detail:'Rev '+(v.rev||'—')+' · '+(v.st||'')}); });
+  S.events.forEach(function(e){ if(e.type && e.type.indexOf('Export')>=0){ var app=(e.type.split('.')[0]||'').toLowerCase(); var known=false; APPS.forEach(function(a){ if(a.id===app) known=true; }); if(!known) app='studio'; out.push({name:e.detail, app:app, assetId:'', when:e.t||'', detail:e.type}); } });
+  return out.slice(0,8); }
+function studioRecentOutputsHTML(){ var outs=studioRecentOutputs();
+  if(!outs.length) return '<div class="secttl">Recent outputs</div><div class="card"><p class="small mut" style="margin:0">No outputs yet — upload a model and register it in Vault, or export a project summary, and recent outputs will appear here.</p></div>';
+  return '<div class="secttl">Recent outputs</div><div class="card">'+outs.map(function(o){
+    return '<div class="spread" style="padding:5px 0;border-bottom:1px solid var(--line)"><div><b>'+esc(o.name)+'</b> <span class="chip">'+esc(appById(o.app).name)+'</span><div class="tiny mut">'+esc(o.detail||'')+(o.when?' · '+esc(o.when):'')+'</div></div><button class="small ghost" onclick="studioOpenOutput(\''+o.app+'\',\''+(o.assetId||'')+'\')">Open</button></div>'; }).join('')+'</div>'; }
+function studioOpenOutput(app, assetId){ if(app==='vault' && assetId){ for(var i=0;i<S.vault.length;i++) if(S.vault[i].id===assetId) vaultSel=i; openApp('vault'); return; } openApp(app); }
+/* ---- Projects → Project link (v4.6): Studio selects, Project holds contents ---- */
+function openProjectStep(i, step){ if(i!==S.projectIdx) switchProject(i); S.step.project=step||'tasks'; openApp('project'); }
 function splitElFromEvent(e){ var t=e.target; return (t&&t.closest)? t.closest('.split') : null; }
 document.addEventListener('pointerdown',function(e){
   var s=splitElFromEvent(e); if(!s) return;
@@ -922,7 +1044,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s beam check — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v4.5 — upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v4.6 — Studio (app 01) finished: real saved monitor layouts, notifications, first-run onboarding, Projects linked into Project tasks and milestones, and a Recent outputs list on the dashboard. Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -1090,9 +1212,9 @@ function viewStudio(){
     '<div id="qsResults"></div>'+
     '<div class="secttl">Universal Sync (UPE) — workflow</div><div class="card"><div class="spread"><b>Live Sync '+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b><span class="small mut">All screens synchronised to the same project · pop-out windows stand in for drag-to-monitor (desktop-only in the brief)</span></div><div class="pipe" style="margin-top:10px">'+[['1 · Scan','PF3DReverse'],['2 · Design','PF3DDesign'],['3 · Mesh','PFMesh'],['4 · Split','PF3DSplit'],['5 · Prepare','PF3DPrint']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+' · <span class="ok">Synced</span></span></div>';}).join('')+'</div></div>'+
     '<div class="secttl">Active project</div><div class="card"><div class="spread"><div><h3>'+esc(p.name)+' <span class="chip">Rev '+p.rev+'</span></h3><p class="small mut" style="margin:4px 0 0">'+p.id+' · '+p.units+' · '+p.frame+' · material '+matById(p.material).name+' · updated '+p.updated+'</p></div><div class="row"><button class="primary" onclick="modelMenuUpload()">Upload model</button><button onclick="openApp(\'design\')"'+(modelLoaded()?'':' disabled')+'>Open in Design</button><button onclick="openApp(\'reverse\')"'+(modelLoaded()?'':' disabled')+'>Open in Reverse</button><button onclick="openApp(\'vault\')">Vault</button></div></div>'+
-    '<div class="grid g3" style="margin-top:12px"><div><div class="small mut">Model volume</div><b class="mono">'+(S.model? fmt(S.model.vol/1000,1)+' cm³':'—')+'</b></div><div><div class="small mut">Mass ('+matById(p.material).name+')</div><b class="mono">'+(S.model? fmt(S.model.vol/1000*matById(p.material).density,0)+' g':'—')+'</b></div><div><div class="small mut">Open tasks</div><b class="mono">'+projTasks().filter(function(t){return t.st!=='Done';}).length+' of '+projTasks().length+'</b></div></div>'+(S.model? '<p class="small mut" style="margin:10px 0 0">Model: <b style="color:var(--ink)">'+esc(S.model.name)+'</b> · '+S.model.nTris.toLocaleString()+' triangles · '+fmt(S.model.dims[0],1)+' × '+fmt(S.model.dims[1],1)+' × '+fmt(S.model.dims[2],1)+' mm — the same model in every app.</p>' : '<p class="small mut" style="margin:10px 0 0">No model uploaded yet for this project.</p>')+'</div>'+
+    '<div class="grid g3" style="margin-top:12px"><div><div class="small mut">Model volume</div><b class="mono">'+(S.model? fmt(S.model.vol/1000,1)+' cm³':'—')+'</b></div><div><div class="small mut">Mass ('+matById(p.material).name+')</div><b class="mono">'+(S.model? fmt(S.model.vol/1000*matById(p.material).density,0)+' g':'—')+'</b></div><div><div class="small mut">Open tasks</div><a href="javascript:void(0)" onclick="openProjectStep(S.projectIdx,\'tasks\')" title="Open this project\u2019s tasks in PF3DProject" style="color:var(--pap)"><b class="mono">'+projTasks().filter(function(t){return t.st!=='Done';}).length+' of '+projTasks().length+'</b></a></div></div>'+(S.model? '<p class="small mut" style="margin:10px 0 0">Model: <b style="color:var(--ink)">'+esc(S.model.name)+'</b> · '+S.model.nTris.toLocaleString()+' triangles · '+fmt(S.model.dims[0],1)+' × '+fmt(S.model.dims[1],1)+' × '+fmt(S.model.dims[2],1)+' mm — the same model in every app.</p>' : '<p class="small mut" style="margin:10px 0 0">No model uploaded yet for this project.</p>')+'</div>'+
     '<div class="secttl">Favourites</div><div class="grid g3">'+customerApps().filter(function(a){return S.favs[a.id];}).map(appCard).join('')+'</div>'+
-    '<div class="secttl">Suite pipeline</div><div class="pipe">'+[['Set up','Studio · Project · Vault'],['Create / recover','Design · Generate · Reverse'],['Prepare','Mesh · Repair · Split · Convert'],['Define','Materials · Texture · Stress · Optimise'],['Make','Manufacture · Print · CNC · Mold'],['Verify & release','Inspect · Vault']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div>';
+    '<div class="secttl">Suite pipeline</div><div class="pipe">'+[['Set up','Studio · Project · Vault'],['Create / recover','Design · Generate · Reverse'],['Prepare','Mesh · Repair · Split · Convert'],['Define','Materials · Texture · Stress · Optimise'],['Make','Manufacture · Print · CNC · Mold'],['Verify & release','Inspect · Vault']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div>' + studioRecentOutputsHTML();
     insp=inspSection('Project context', kv([['Project',esc(p.name)],['ID',p.id],['Revision',p.rev],['Units',p.units],['Frame',p.frame],['Material',matById(p.material).name]]))+
       inspSection('Synchronisation','<p class="small">Sync is <b>'+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b> — controlled explicitly from the top bar. When off, event records are held locally and marked as such.</p>')+
       inspSection('Recent events','<div class="log">'+S.events.slice(0,5).map(evtRow).join('')+'</div>')+
@@ -1102,11 +1224,11 @@ function viewStudio(){
     var cats=['Suite','Engineering','Geometry','Manufacturing','Quality','Management','Platform'];
     center='<h2 style="font-size:19px;margin-bottom:4px">Apps launcher</h2><p class="mut" style="margin-top:0">19 customer applications. PF3DControl is not listed — it is the owner\'s private admin console, reached only through the owner access check.</p><div class="qs"><input id="qsInput" type="search" placeholder="Search applications…" oninput="qsFilter(this.value)"></div><div id="qsResults"><div class="grid g3">'+customerApps().map(appCard).join('')+'</div></div>'+
     cats.map(function(c){ var l=customerApps().filter(function(a){return a.cat===c;}); if(l.length) return '<div class="secttl">'+c+'</div><div class="grid g3">'+l.map(appCard).join('')+'</div>'; return ''; }).join('');
-    insp=inspSection('Launcher', kv([['Applications','19 customer + 1 owner-only'],['Favourites',Object.keys(S.favs).filter(function(k){return S.favs[k];}).length],['Waves','1 shell · 2 geometry · 3 manufacturing · 4 quality']]))+inspSection('Naming','<p class="small mut"><b>PF3DStudio</b> is this suite workspace. <b>PFStudio</b> is the shared platform services app (registry, event bus, sync). <b>PF3DControl</b> is the identity/licensing authority — owner-only in this build.</p>');
+    insp=inspSection('Launcher', kv([['Applications','19 customer + 1 owner-only'],['Favourites',Object.keys(S.favs).filter(function(k){return S.favs[k];}).length],['Waves','1 shell · 2 geometry · 3 manufacturing · 4 quality']]))+inspSection('Naming','<p class="small mut"><b>PF3DStudio</b> is this suite workspace. <b>PFStudio</b> is the shared platform services app (registry, event bus, sync). <b>PF3DControl</b> is the identity/licensing authority — owner-only in this build. Studio = project summary, selection and creation; Project = contents of the active project.</p>');
   }
   else if(step==='projects'){
-    center='<h2 style="font-size:19px;margin-bottom:10px">Projects</h2><div class="grid g2">'+S.projects.map(function(pr,i){ return '<div class="card"><div class="spread"><h3>'+esc(pr.name)+'</h3>'+(i===S.projectIdx?'<span class="chip st-Tested">Active</span>':'<button class="small" onclick="switchProject('+i+')">Make active</button>')+'</div><dl class="kv" style="margin-top:8px"><dt>ID</dt><dd>'+pr.id+'</dd><dt>Revision</dt><dd>'+pr.rev+'</dd><dt>Units / frame</dt><dd>'+pr.units+' · '+pr.frame+'</dd><dt>Material</dt><dd>'+matById(pr.material).name+'</dd><dt>Updated</dt><dd>'+pr.updated+'</dd><dt>Model</dt><dd>'+((S.modelByProject&&S.modelByProject[pr.id])?esc(S.modelByProject[pr.id].name):'No model uploaded')+'</dd></dl><div class="row" style="margin-top:8px"><button class="small" onclick="projUpload('+i+')">Upload model</button></div></div>'; }).join('')+'</div><div class="row" style="margin-top:12px"><button class="primary" onclick="newProject()">New project</button><button onclick="checkpoint()">Save checkpoint</button></div>';
-    insp=inspSection('Data model','<p class="small mut">Projects carry a UUID, explicit units and coordinate frame. Apps exchange references and revisions — never mutable shared objects. The original scan in every project is immutable; derivatives are separate and traceable.</p>');
+    center='<h2 style="font-size:19px;margin-bottom:10px">Projects</h2><div class="grid g2">'+S.projects.map(function(pr,i){ return '<div class="card"><div class="spread"><h3>'+esc(pr.name)+'</h3>'+(i===S.projectIdx?'<span class="chip st-Tested">Active</span>':'<button class="small" onclick="switchProject('+i+')">Make active</button>')+'</div><dl class="kv" style="margin-top:8px"><dt>ID</dt><dd>'+pr.id+'</dd><dt>Revision</dt><dd>'+pr.rev+'</dd><dt>Units / frame</dt><dd>'+pr.units+' · '+pr.frame+'</dd><dt>Material</dt><dd>'+matById(pr.material).name+'</dd><dt>Updated</dt><dd>'+pr.updated+'</dd><dt>Model</dt><dd>'+((S.modelByProject&&S.modelByProject[pr.id])?esc(S.modelByProject[pr.id].name):'No model uploaded')+'</dd></dl><div class="row" style="margin-top:8px"><button class="small" onclick="projUpload('+i+')">Upload model</button><button class="small" onclick="openProjectStep('+i+',\'tasks\')">Tasks</button><button class="small" onclick="openProjectStep('+i+',\'milestones\')">Milestones</button></div></div>'; }).join('')+'</div><div class="row" style="margin-top:12px"><button class="primary" onclick="newProject()">New project</button><button onclick="checkpoint()">Save checkpoint</button></div>';
+    insp=inspSection('Data model','<p class="small mut">Projects carry a UUID, explicit units and coordinate frame. Apps exchange references and revisions — never mutable shared objects. The original scan in every project is immutable; derivatives are separate and traceable. Studio owns project summary, selection and creation; Project owns the contents of the active project.</p>');
   }
   else if(step==='account'){
     var tileOrderNow=(typeof QUICK_IDS!=='undefined'?QUICK_IDS:[]), tileSavedLabel=(typeof profileTileUpdatedLabel==='function'?profileTileUpdatedLabel():'—'), tileCustom=(typeof isCustomTileOrder==='function'?isCustomTileOrder():false);
@@ -1924,7 +2046,7 @@ RENDER.control=function(app){
     '<div class="grid g2" style="margin-top:12px"><div class="card"><h3>Token consumption — last 14 days (from the ledger)</h3>'+ctlBarChart(dayVals, labels)+'</div>'+
     '<div class="card"><h3>Seats by licence</h3>'+CTL.licences.map(function(l){ var u2=ctlSeatsUsed(l.id); return '<div style="margin-bottom:10px"><div class="spread"><span class="small">'+esc(l.product)+'</span><span class="mono small">'+u2+' / '+l.seats+'</span></div><div class="bar" style="margin-top:4px"><i class="'+(u2>=l.seats?'warn':'ok')+'" style="width:'+(l.seats?Math.round(u2/l.seats*100):0)+'%"></i></div></div>'; }).join('')+'<h3 style="margin-top:14px">Users by role</h3>'+Object.keys(CTL_ROLES).map(function(r){ var n=CTL.users.filter(function(x){return x.role===r;}).length; return '<div class="spread" style="margin-bottom:4px"><span class="small">'+CTL_ROLES[r]+'</span><b class="mono">'+n+'</b></div>'; }).join('')+'</div></div>'+
     '<div class="card" style="margin-top:12px"><h3>Recent audit activity — five most recent</h3><div class="log">'+CTL.audit.slice(0,5).map(function(a){ return '<div><span class="t">'+esc(a.t)+'</span> <b style="color:var(--amb)">'+esc(a.cat)+'</b> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'</div>'; }).join('')+'</div><div class="row" style="margin-top:8px"><button class="small" onclick="setStep(\'control\',\'audit\')">Open audit trail</button>'+(openAlerts?'<button class="small" onclick="setStep(\'control\',\'security\')">Review '+openAlerts+' open alert'+(openAlerts>1?'s':'')+'</button>':'')+'</div></div>';
-    insp=inspSection('Console status', kv([['Console','PF3DControl — build v4.5'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. Every figure on this dashboard is computed live from the stored console state. The identity, licensing and token <i>services</i> are not real: there is no server behind this console yet, and it does not pretend otherwise.</p>');
+    insp=inspSection('Console status', kv([['Console','PF3DControl — build v4.6'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. Every figure on this dashboard is computed live from the stored console state. The identity, licensing and token <i>services</i> are not real: there is no server behind this console yet, and it does not pretend otherwise.</p>');
   }
   return wsFrame(app, rail, center, insp);
 };
@@ -6005,9 +6127,9 @@ function sanitiseTileOrder(saved){ if(!saved||!saved.length) return null; var or
   if(rawP){ var prof=JSON.parse(rawP); if(prof && prof.tileOrder){ fromProfile=sanitiseTileOrder(prof.tileOrder); if(fromProfile && prof.tileOrderUpdated) profileTileUpdated=prof.tileOrderUpdated; } }
   if(fromProfile){ QUICK_IDS=fromProfile; }
   else { var raw=localStorage.getItem('pf3d-dock-order'); if(raw){ var legacy=sanitiseTileOrder(JSON.parse(raw)); if(legacy){ QUICK_IDS=legacy; profileTileUpdated=new Date().toISOString(); try{ localStorage.setItem(PROFILE_KEY, JSON.stringify({email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated})); }catch(e){} } } }
-  if(typeof S!=='undefined'){ S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _pr=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_pr){ if(Array.isArray(_pr.printers)) S.profile.printers=_pr.printers; if(_pr.printerOverrides) S.profile.printerOverrides=_pr.printerOverrides; if(Array.isArray(_pr.customPrinters)) S.profile.customPrinters=_pr.customPrinters; if(_pr.activeMachine&&typeof PRT!=='undefined') PRT.machine=_pr.activeMachine; } }catch(e){} }
+  if(typeof S!=='undefined'){ S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _pr=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_pr){ if(Array.isArray(_pr.printers)) S.profile.printers=_pr.printers; if(_pr.printerOverrides) S.profile.printerOverrides=_pr.printerOverrides; if(Array.isArray(_pr.customPrinters)) S.profile.customPrinters=_pr.customPrinters; if(_pr.activeMachine&&typeof PRT!=='undefined') PRT.machine=_pr.activeMachine; if(Array.isArray(_pr.layouts)) S.layouts=sanitiseLayouts(_pr.layouts); if(_pr.onboarded===true) S.onboarded=true; if(Array.isArray(_pr.notifSeen)) S.notifSeen=_pr.notifSeen.slice(0,120); } }catch(e){} }
 }catch(e){} })();
-function saveDockOrder(){ try{ profileTileUpdated=new Date().toISOString(); var rec={email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','customPrinters','activeMachine'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:rec.email}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; } }catch(e){} }
+function saveDockOrder(){ try{ profileTileUpdated=new Date().toISOString(); var rec={email:'paulhesketh76@gmail.com', tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','customPrinters','activeMachine','layouts','onboarded','notifSeen'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:rec.email}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; } }catch(e){} }
 function profileTileUpdatedLabel(){ if(!profileTileUpdated) return 'Default order — not customised yet'; try{ return new Date(profileTileUpdated).toLocaleString('en-GB',{day:'numeric',month:'short',year:'numeric',hour:'2-digit',minute:'2-digit'}); }catch(e){ return profileTileUpdated; } }
 function isCustomTileOrder(){ return QUICK_IDS.join(',')!==DEFAULT_QUICK_IDS.join(','); }
 function resetTileOrder(){ QUICK_IDS=DEFAULT_QUICK_IDS.slice(); saveDockOrder(); renderDock(); logEvent('Workspace.TileOrderReset','Tile order reset to default — saved to your profile'); toast('Tile order reset to default — saved to your profile.'); if(S.route==='studio' && S.step.studio==='account') render(); }
@@ -6142,7 +6264,7 @@ function fillPopWindow(w, id){ var a=appById(id);
   logEvent('Window.PoppedOut', a.name+' — opened on another screen (top bar only)'); }
 window.addEventListener('resize',function(){ var d=document.getElementById('quickDock'); if(d) document.documentElement.style.setProperty('--dockh', d.offsetHeight+'px'); updateDockArrows(); });
 var _render = render;
-render = function(){ _render(); var b=document.getElementById('brandApp'); if(b) b.textContent = SHORT[S.route]||'STUDIO'; renderDock(); };
+render = function(){ _render(); var b=document.getElementById('brandApp'); if(b) b.textContent = SHORT[S.route]||'STUDIO'; renderDock(); if(typeof renderNotifBell==='function') renderNotifBell(); };
 /* ================= Apps dropdown (Small / Medium / Large) ================= */
 var appsSize='m', appsQuery='';
 function toggleAppsPanel(force){
@@ -6261,7 +6383,7 @@ function onSyncMessage(m){ if(!m || m.from===WIN_ID) return;
   else if(m.kind==='bye'){ delete openAppsReg[m.from]; } }
 window.addEventListener('storage', function(e){ if(!e.key || !e.newValue || !S.sync) return;
   if(e.key===SYNC_STATE_KEY){ try{ var m=JSON.parse(e.newValue); if(m && m.from!==WIN_ID) applySyncSnapshot(m.snap); }catch(err){} }
-  else if(e.key===PROFILE_KEY){ try{ var prof=JSON.parse(e.newValue); if(prof && prof.tileOrder){ var ord=sanitiseTileOrder(prof.tileOrder); if(ord && ord.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=ord; if(prof.tileOrderUpdated) profileTileUpdated=prof.tileOrderUpdated; lastSyncHash=''; renderDock(); var p2=document.getElementById('appsPanel'), g2=document.getElementById('appsGrid'); if(p2 && !p2.hidden && g2) g2.innerHTML=appsTiles(appsQuery); queueSyncBroadcast(); } } }catch(err){} } });
+  else if(e.key===PROFILE_KEY){ try{ var prof=JSON.parse(e.newValue); if(prof && prof.tileOrder){ var ord=sanitiseTileOrder(prof.tileOrder); if(ord && ord.join(',')!==QUICK_IDS.join(',')){ QUICK_IDS=ord; if(prof.tileOrderUpdated) profileTileUpdated=prof.tileOrderUpdated; lastSyncHash=''; renderDock(); var p2=document.getElementById('appsPanel'), g2=document.getElementById('appsGrid'); if(p2 && !p2.hidden && g2) g2.innerHTML=appsTiles(appsQuery); queueSyncBroadcast(); } } if(prof && Array.isArray(prof.layouts)){ var _ly=sanitiseLayouts(prof.layouts); if(JSON.stringify(_ly)!==JSON.stringify(S.layouts||[])){ S.layouts=_ly; if(typeof buildMenus==='function') buildMenus(); render(); } } if(prof && prof.onboarded===true) S.onboarded=true; if(prof && Array.isArray(prof.notifSeen)) S.notifSeen=prof.notifSeen.slice(0,120); }catch(err){} } });
 function initSync(){ DETACHED=document.body.classList.contains('detached');
   try{ if('BroadcastChannel' in window){ syncBC=new BroadcastChannel('pf3d-studio-sync'); syncBC.onmessage=function(ev){ onSyncMessage(ev.data); }; } }catch(e){ syncBC=null; }
   /* Pick up the shared state a still-open window left in local storage (only if
@@ -6289,6 +6411,7 @@ S.step.studio='empty'; S.step.design='model'; S.step.reverse='import';
 logEvent('Session.Started','PF3D Studio web build — local processing, nothing uploaded');
 logEvent('Project.Loaded', proj().name+' ('+proj().code+') · Rev '+proj().rev);
 render();
+setTimeout(function(){ if(typeof studioMaybeOnboard==='function') studioMaybeOnboard(); }, 600);
 initSync();
 if(typeof modelRestore==='function') modelRestore();
 </script>
@@ -7059,7 +7182,7 @@ function fbApplyUser(user){
 }
 function fbProfileDoc(){ return FB.db.collection('profiles').doc(FB.user.uid); }
 function fbWriteLocalProfile(email){
-  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','customPrinters','activeMachine'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
+  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','customPrinters','activeMachine','layouts','onboarded','notifSeen'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
   if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:email||FB_OWNER_EMAIL}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; }
 }
 function fbLoadCloudProfile(user){
@@ -7070,6 +7193,10 @@ function fbLoadCloudProfile(user){
       FB.profileSource='cloud';
       if(d.name && S.profile) S.profile.name=d.name;
       if(S.profile){ if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
+      if(Array.isArray(d.layouts)){ S.layouts=sanitiseLayouts(d.layouts); }
+      if(d.onboarded===true) S.onboarded=true;
+      if(Array.isArray(d.notifSeen)) S.notifSeen=d.notifSeen.slice(0,120);
+      if(Array.isArray(d.layouts) || d.onboarded===true || Array.isArray(d.notifSeen)){ if(typeof saveStudioProfile==='function') saveStudioProfile(); }
       if(d.activeMachine && typeof PRT!=='undefined') PRT.machine=d.activeMachine;
       var cloudOrder=(typeof sanitiseTileOrder==='function')?sanitiseTileOrder(d.tileOrder):null;
       if(cloudOrder){
@@ -7106,7 +7233,7 @@ function fbSaveCloudProfile(){
   if(fbSaveTimer) clearTimeout(fbSaveTimer);
   fbSaveTimer=setTimeout(function(){
     fbSaveTimer=null;
-    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), updatedAt:new Date().toISOString()};
+    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), layouts:(S.layouts||[]).slice(0,12), onboarded:!!S.onboarded, notifSeen:(S.notifSeen||[]).slice(0,120), updatedAt:new Date().toISOString()};
     fbProfileDoc().set(rec,{merge:true}).then(function(){ FB.profileSource='cloud'; }).catch(function(){ /* Firestore queues writes while offline and retries; the local record remains the fallback. */ });
   }, 350);
 }
