@@ -135,11 +135,11 @@
       "bytes": 4921
     },
     {
-      "file": "src/core/block05-control.js",
+      "file": "src/apps/app-control.js",
       "wrap": "js-close",
       "close": "</script>",
       "lines": "1540-2445",
-      "note": "B5 Control section (Step 7; app-control.js in Step 9)",
+      "note": "PF3DControl app — OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
       "bytes": 129452
     },
     {
