@@ -179,10 +179,10 @@
       "bytes": 14887
     },
     {
-      "file": "src/core/block06-reverse.js",
+      "file": "src/apps/app-reverse.js",
       "wrap": "js-part",
       "lines": "3420-3495",
-      "note": "B6 PF3DReverse section (Step 6; app-reverse.js in Step 8)",
+      "note": "PF3DReverse app (Step 8)",
       "bytes": 20810
     },
     {
