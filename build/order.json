@@ -225,9 +225,23 @@
       "file": "src/core/block07-print-mfg.js",
       "wrap": "js-open",
       "open": "<script>",
-      "lines": "4691-6037",
-      "note": "B7 print + CNC + manufacture + mold + texture + generate (Step 7)",
-      "bytes": 227814
+      "lines": "4691-5519",
+      "note": "B7 print section (Step 7; app-print.js in Step 9)",
+      "bytes": 139628
+    },
+    {
+      "file": "src/apps/app-cnc.js",
+      "wrap": "js-part",
+      "lines": "5520-5539",
+      "note": "PF3DCNC app (Step 7)",
+      "bytes": 3344
+    },
+    {
+      "file": "src/core/block07-mfg-rest.js",
+      "wrap": "js-part",
+      "lines": "5540-6037",
+      "note": "B7 manufacture + mold + texture + generate (Step 7)",
+      "bytes": 84842
     },
     {
       "file": "src/apps/app-optimise.js",
