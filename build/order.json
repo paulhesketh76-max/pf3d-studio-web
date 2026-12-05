@@ -179,12 +179,19 @@
       "bytes": 6389
     },
     {
+      "file": "src/apps/app-repair.js",
+      "wrap": "js-part",
+      "lines": "4485-4533",
+      "note": "PF3DRepair app (Step 7)",
+      "bytes": 5972
+    },
+    {
       "file": "src/core/block06-repair-convert.js",
       "wrap": "js-close",
       "close": "</script>",
-      "lines": "4485-4689",
-      "note": "B6 Repair + Convert sections (Step 7)",
-      "bytes": 30452
+      "lines": "4534-4689",
+      "note": "B6 Convert section (Step 7; app-convert.js)",
+      "bytes": 24480
     },
     {
       "file": "src/core/block07-print-mfg.js",
