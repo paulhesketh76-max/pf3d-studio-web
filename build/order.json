@@ -2,7 +2,7 @@
   "source": "shipped v4.9 index.html, commit 95fd454d",
   "source_md5": "2f7f991d8c10d3d00d99fed6b5f291f2",
   "source_bytes": 3914442,
-  "note": "v4.9: Control dashboard accordion (v4.8) replaced with collapse-back \u2014 card tap navigates to its section, section header chevron returns to dashboard. Home-screen logo + full licence keys (v4.8) untouched. Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) \u2014 still one <script> pair when assembled.",
+  "note": "v4.9: Control dashboard accordion (v4.8) replaced with collapse-back — card tap navigates to its section, section header chevron returns to dashboard. Home-screen logo + full licence keys (v4.8) untouched. Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) — still one <script> pair when assembled. Step 6: shared services extracted as four modules at original positions (geometry-bracket, geometry-design, interchange-parsers, interchange-cad); B4/B6 remainders split at existing banners.",
   "fragments": [
     {
       "file": "src/head.html",
@@ -83,13 +83,27 @@
       "bytes": 374854
     },
     {
-      "file": "src/core/block04-shell.js",
-      "wrap": "js",
+      "file": "src/core/block04-shell-a.js",
+      "wrap": "js-open",
       "open": "<script>",
+      "lines": "823-1198",
+      "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 6; shell.js in Step 10)",
+      "bytes": 62462
+    },
+    {
+      "file": "src/core/geometry-bracket.js",
+      "wrap": "js-part",
+      "lines": "1199-1248",
+      "note": "B4 bracketGroup (Step 6: geometry module 1 of 2)",
+      "bytes": 5465
+    },
+    {
+      "file": "src/core/block04-shell-b.js",
+      "wrap": "js-close",
       "close": "</script>",
-      "lines": "823-1263",
-      "note": "B4 shell",
-      "bytes": 69794
+      "lines": "1249-1263",
+      "note": "B4 shell part 2: heat maps + viewports tail (Step 6; shell.js in Step 10)",
+      "bytes": 1867
     },
     {
       "file": "src/core/block05-home-platform.js",
@@ -101,13 +115,62 @@
       "bytes": 186671
     },
     {
-      "file": "src/core/block06-design-geometry.js",
-      "wrap": "js",
+      "file": "src/core/block06-design-a.js",
+      "wrap": "js-open",
       "open": "<script>",
+      "lines": "2425-2436",
+      "note": "B6 Design head: banner + comment to designParams (Step 6; app-design.js in Step 9)",
+      "bytes": 746
+    },
+    {
+      "file": "src/core/geometry-design.js",
+      "wrap": "js-part",
+      "lines": "2437-2501",
+      "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along — it sits between the two functions)",
+      "bytes": 6952
+    },
+    {
+      "file": "src/core/block06-design-b.js",
+      "wrap": "js-part",
+      "lines": "2502-2874",
+      "note": "B6 Design rest: CADIC icons + RENDER.design to export (Step 6; app-design.js in Step 9)",
+      "bytes": 54431
+    },
+    {
+      "file": "src/core/interchange-parsers.js",
+      "wrap": "js-part",
+      "lines": "2875-3290",
+      "note": "B6 CAD/mesh import parsers: geoStats/geoClosed/geoOpenEdges + STL/OBJ/PLY/3MF/STEP/IGES/DXF (Step 6: interchange module 1 of 2)",
+      "bytes": 40511
+    },
+    {
+      "file": "src/core/block06-design-c.js",
+      "wrap": "js-part",
+      "lines": "3291-3419",
+      "note": "B6 import driver + body mgmt + feature/surface/Hole Wizard actions (Step 6; app-design.js in Step 9)",
+      "bytes": 14887
+    },
+    {
+      "file": "src/core/block06-reverse.js",
+      "wrap": "js-part",
+      "lines": "3420-3495",
+      "note": "B6 PF3DReverse section (Step 6; app-reverse.js in Step 8)",
+      "bytes": 20810
+    },
+    {
+      "file": "src/core/interchange-cad.js",
+      "wrap": "js-part",
+      "lines": "3496-3659",
+      "note": "B6 CAD interchange: cadDoc/cadSolids/cadExport + STEP/IGES/DXF/3MF writers (Step 6: interchange module 2 of 2)",
+      "bytes": 22185
+    },
+    {
+      "file": "src/core/block06-rest.js",
+      "wrap": "js-close",
       "close": "</script>",
-      "lines": "2425-4690",
-      "note": "B6 Design + geometry apps",
-      "bytes": 313151
+      "lines": "3660-4690",
+      "note": "B6 Split/Mesh/Repair/Convert sections (Step 6; app-split/app-mesh/app-repair/app-convert in Steps 7-8)",
+      "bytes": 152629
     },
     {
       "file": "src/core/block07-print-mfg.js",
@@ -199,7 +262,7 @@
       "open": "<script>",
       "close": "</script>",
       "lines": "7376-7704",
-      "note": "B12 cloud sync v4.0 \u2014 MUST load last (Step 4: sync module)",
+      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
       "bytes": 31934
     },
     {
