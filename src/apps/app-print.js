@@ -15,6 +15,15 @@ function printHint(){ toast('Use the browser Print command — this workspace la
    the Printers stage ("Use this printer") or by the FDM fallback button;
    prtMachine() then uses the first installed printer, or CoreXY 220 when
    nothing is installed. */
+/* Per-printer identity (v5.18): an installed printer is a UNIT, not a model
+   id. S.profile.printerUnits holds one record per physical printer —
+   {iid, modelId, name} — so the same model can be installed four times and
+   each unit keeps its own name and its own dial-in settings. The iid is
+   the unique key everywhere a unit is addressed (machine id, tune store,
+   print-popup checkboxes, fleet rows); the model id is only ever the
+   database row the unit is. S.profile.printers stays as the derived list
+   of distinct model ids, so the dock / Firebase / sync copy points that
+   carry it keep working unchanged. */
 var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
   pattern:'Grid', speed:50, support:'Standard', adhesion:'Skirt', /* Grid is the default pattern: it is the one the slicer spike proved
      (bore hollow at every height), and CuraEngine 4.6.1's Gyroid fills the bore in the thin boss annulus (409 FILL segments at layer 75)
@@ -339,24 +348,82 @@ var PRT_DB_SRC={
  geeetech:'Geeetech wiki (wiki.geeetech.com)',};
 function prtLayerFor(mc){ if(mc.db&&mc.row&&mc.row.tech==='Resin'){ var L=0.05, lo=mc.row.layerMin, hi=mc.row.layerMax; if(lo!=null&&L<lo)L=lo; if(hi!=null&&L>hi)L=hi; return L; } return mc.process==='MSLA'?0.05 : mc.process==='DMLS'?0.03 : 0.2; }
 /* ---------- installed set: lives in the profile record (brief §D1) ---------- */
-function prtProfile(){ if(typeof S==='undefined') return {printers:[],printerOverrides:{},customPrinters:[]};
+function prtProfile(){ if(typeof S==='undefined') return {printers:[],printerOverrides:{},customPrinters:[],printerUnits:[],printerTune:{}};
   if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'};
   if(!Array.isArray(S.profile.printers)) S.profile.printers=[];
+  if(!Array.isArray(S.profile.printerUnits)) S.profile.printerUnits=[];
   if(!S.profile.printerOverrides||typeof S.profile.printerOverrides!=='object') S.profile.printerOverrides={};
   if(!S.profile.printerTune||typeof S.profile.printerTune!=='object') S.profile.printerTune={};
   if(!Array.isArray(S.profile.customPrinters)) S.profile.customPrinters=[];
+  /* v5.18 migration: installed printers used to be a set of model ids
+     (S.profile.printers). Each physical unit now has its own record in
+     S.profile.printerUnits. A profile with printers but no units migrates
+     once, here, lazily: one unit per installed model, iid 'u-'+modelId,
+     name brand+' '+model, and any model-keyed printerTune entry moves to
+     that unit's iid so existing dial-in settings survive. Idempotent —
+     re-running it on an un-saved profile rebuilds the same units — and
+     it runs on every load path (local, cloud, cross-window) because they
+     all come through here before any printer is shown. */
+  if(!S.profile._unitsMigrated){
+    S.profile._unitsMigrated=true;
+    if(S.profile.printerUnits.length===0 && S.profile.printers.length){
+      var seenM={};
+      S.profile.printers.forEach(function(id){
+        if(seenM[id]) return; seenM[id]=true;
+        var row=prtRowRaw(id); if(!row) return;
+        var unit={iid:'u-'+id, modelId:id, name:row.brand+' '+row.model};
+        S.profile.printerUnits.push(unit);
+        if(S.profile.printerTune && S.profile.printerTune[id] && !S.profile.printerTune[unit.iid]){
+          S.profile.printerTune[unit.iid]=S.profile.printerTune[id]; delete S.profile.printerTune[id]; }
+      });
+    }
+  }
   return S.profile; }
+/* ---------- per-printer units (v5.18) ---------- */
+function prtUnitByIid(iid){ var p=prtProfile(); for(var i=0;i<p.printerUnits.length;i++) if(p.printerUnits[i].iid===iid) return p.printerUnits[i]; return null; }
+function prtNextIid(modelId){ var p=prtProfile(), base='u-'+modelId, iid=base, n=2;
+  function taken(x){ for(var i=0;i<p.printerUnits.length;i++) if(p.printerUnits[i].iid===x) return true; return false; }
+  while(taken(iid)) iid=base+'-'+(n++);
+  return iid; }
+/* Default name: brand + model, exactly as the machine was always shown
+   ("Anycubic Kobra X"). A second unit of the same name gets " 2", then
+   " 3" — the number counts units sharing the name, so the two Centauri
+   Carbon 2 variants (same model name, different rows) number against
+   each other too. The name is only a default: Rename changes it. */
+function prtDefaultUnitName(row){ var p=prtProfile(), base=row.brand+' '+row.model, name=base, n=2;
+  function taken(x){ for(var i=0;i<p.printerUnits.length;i++) if(p.printerUnits[i].name===x) return true; return false; }
+  while(taken(name)) name=base+' '+(n++);
+  return name; }
+function prtAddUnit(modelId){ var p=prtProfile(); var row=prtRowRaw(modelId); if(!row) return null;
+  var unit={iid:prtNextIid(modelId), modelId:modelId, name:prtDefaultUnitName(row)};
+  p.printerUnits.push(unit); prtSyncPrintersList(); return unit; }
+/* S.profile.printers is the derived distinct-model list (legacy shape,
+   still what the sync copy points carry): rebuild it from the units. */
+function prtSyncPrintersList(){ var p=prtProfile(), seen={}; p.printers=[];
+  p.printerUnits.forEach(function(u){ if(!seen[u.modelId]){ seen[u.modelId]=true; p.printers.push(u.modelId); } }); }
 function prtDbRow(id){ for(var i=0;i<PRT_PRINTER_DB.length;i++) if(PRT_PRINTER_DB[i].id===id) return PRT_PRINTER_DB[i]; return null; }
 function prtCustomRow(id){ var p=prtProfile(); for(var i=0;i<p.customPrinters.length;i++) if(p.customPrinters[i].id===id) return p.customPrinters[i]; return null; }
 function prtRowRaw(id){ return prtDbRow(id)||prtCustomRow(id); }
 function prtRow(id){ var raw=prtRowRaw(id); if(!raw) return null; var ov=prtProfile().printerOverrides[id]||{}; var r={}; for(var k in raw) r[k]=raw[k]; for(var k2 in ov) r[k2]=ov[k2]; return r; }
-function prtIsInstalled(id){ return prtProfile().printers.indexOf(id)>=0; }
-function prtSaveProfile(){ var p=prtProfile();
+function prtIsInstalled(id){ var p=prtProfile(); for(var i=0;i<p.printerUnits.length;i++) if(p.printerUnits[i].modelId===id) return true; return false; }
+function prtInstalledCount(id){ var n=0, p=prtProfile(); p.printerUnits.forEach(function(u){ if(u.modelId===id) n++; }); return n; }
+/* Rename a unit (v5.18): the name is the unit's label everywhere it is
+   listed. Names must stay unique across units so two Kobra X units can
+   never again be told apart only by position. */
+function prtRenameUnit(iid){ var p=prtProfile(); var unit=prtUnitByIid(iid); if(!unit) return;
+  var el=document.getElementById('nm-'+iid); var name=el? String(el.value).trim() : '';
+  if(!name){ toast('Give the printer a name — it cannot be blank.'); return; }
+  var clash=null; p.printerUnits.forEach(function(u){ if(u.iid!==iid&&u.name===name) clash=u; });
+  if(clash){ toast('Another printer is already called \u201c'+name+'\u201d — pick a different name.'); return; }
+  var old=unit.name; unit.name=name; prtSaveProfile();
+  logEvent('TaskStatusChanged','Print: printer renamed — '+old+' is now '+name);
+  toast('Renamed — '+old+' is now '+name+'.'); render(); }
+function prtSaveProfile(){ var p=prtProfile(); prtSyncPrintersList();
   try{ var rec={}; try{ var raw=localStorage.getItem(PROFILE_KEY); if(raw) rec=JSON.parse(raw)||{}; }catch(e){}
     rec.email=p.email||'paulhesketh76@gmail.com';
     if(typeof QUICK_IDS!=='undefined') rec.tileOrder=QUICK_IDS.slice();
     if(typeof profileTileUpdated!=='undefined'&&profileTileUpdated) rec.tileOrderUpdated=profileTileUpdated;
-    rec.printers=p.printers.slice(); rec.printerOverrides=p.printerOverrides; rec.printerTune=p.printerTune||{}; rec.customPrinters=p.customPrinters;
+    rec.printers=p.printers.slice(); rec.printerUnits=p.printerUnits; rec.printerOverrides=p.printerOverrides; rec.printerTune=p.printerTune||{}; rec.customPrinters=p.customPrinters;
     rec.activeMachine=PRT.machine; rec.printersUpdated=new Date().toISOString();
     localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); }catch(e){}
   if(typeof fbSaveCloudProfile==='function'){ try{ fbSaveCloudProfile(); }catch(e){} }
@@ -389,7 +456,7 @@ function prtKeySpec(r){ if(!r) return '';
 function prtFlagNotes(r){ var out=[]; if(r&&r.flags){ if(r.flags.indexOf('year?')>=0) out.push('Year unconfirmed'); if(r.flags.indexOf('spec?')>=0) out.push('Spec disputed between sources'); } return out; }
 function prtTechChip(r){ if(r.tech==='Resin') return 'Resin · '+(r.sub||'MSLA'); if(r.tech==='Specialist') return 'Specialist · '+(r.sub||''); return 'FDM'; }
 /* ---------- database/custom row -> machine profile (M2 process defaults) ---------- */
-function prtToMachine(row){ var r=prtRow(row.id)||row; var isResin=r.tech==='Resin', isSpec=r.tech==='Specialist';
+function prtToMachine(row, unit){ var r=prtRow(row.id)||row; var isResin=r.tech==='Resin', isSpec=r.tech==='Specialist';
   var proc=isResin?'MSLA':(isSpec?(r.sub||'SLS'):'FDM');
   /* Specialist rate/power defaults are the validated bureau-profile rates for
      the same process (PRT_MACHINES: SLS £9.50/2.60 kW, MJF £11.00/3.10 kW,
@@ -397,53 +464,75 @@ function prtToMachine(row){ var r=prtRow(row.id)||row; var isResin=r.tech==='Res
      measurement for this printer; set your own under "My figures / edit". */
   var rateDef=isResin?2.40:(isSpec?({SLS:9.50,MJF:11.00,DMLS:38.00}[proc]||9.50):1.10);
   var powDef=isResin?0.12:(isSpec?({SLS:2.60,MJF:3.10,DMLS:4.50}[proc]||2.60):0.28);
-  return {id:r.id, name:r.brand+' '+r.model, process:proc, sub:isResin?(r.sub||'MSLA'):(isSpec?proc:null),
+  return {id:unit? unit.iid : r.id, modelId:r.id, name:unit? unit.name : (r.brand+' '+r.model), modelName:r.brand+' '+r.model, process:proc, sub:isResin?(r.sub||'MSLA'):(isSpec?proc:null),
     vol:r.vol, rate:(r.rate!=null? r.rate : rateDef), power:(r.power!=null? r.power : powDef),
     mats:isResin?'resin':(isSpec?(proc==='DMLS'?'metal':'powder'):'fdm'), validated:null, db:true, custom:!!r.custom, row:r,
     note:prtKeySpec(r)+(r.custom?' · your custom profile':' · database profile — specs from '+r.brand)}; }
 function prtInstalledMachines(){ var p=prtProfile(), out=[];
-  p.printers.forEach(function(id){ var row=prtRowRaw(id); if(row) out.push(prtToMachine(row)); }); return out; }
+  p.printerUnits.forEach(function(u){ var row=prtRowRaw(u.modelId); if(row) out.push(prtToMachine(row,u)); }); return out; }
 function prtEffectiveMachines(){ return prtInstalledMachines().concat(PRT_MACHINES); }
 /* ---------- install / remove (I2, I3) ---------- */
 function prtBureauRow(id){ for(var i=0;i<PRT_BUREAU.length;i++) if(PRT_BUREAU[i].id===id) return PRT_BUREAU[i]; return null; }
-function prtInstall(id){ var p=prtProfile(); if(p.printers.indexOf(id)>=0) return;
+/* v5.18: installing the same model twice creates a second UNIT — there is
+   no duplicate refusal any more. Each unit gets its own iid and its own
+   default name ("Anycubic Kobra X", then "Anycubic Kobra X 2"). */
+function prtInstall(id){ var p=prtProfile();
   if(prtBureauRow(id)){ toast('That is a bureau profile — no printer to install. Use it as a slicing profile instead.'); return; }
   var row=prtRowRaw(id); if(!row) return;
-  p.printers.push(id); prtSaveProfile();
-  logEvent('PrinterInstalled','Printer installed — '+row.brand+' '+row.model+' added to My printers');
-  toast('Installed — '+row.brand+' '+row.model+' added to My printers'); render(); }
-function prtRemove(id){ var p=prtProfile(); var row=prtRowRaw(id);
-  p.printers=p.printers.filter(function(x){ return x!==id; }); delete p.printerOverrides[id];
-  if(p.printerTune) delete p.printerTune[id]; if(typeof PRT_MY_OPEN!=='undefined') delete PRT_MY_OPEN[id];
-  var wasSlicing=PRT.machine===id; if(wasSlicing){ PRT.machine=''; PRT.layer=prtLayerFor(prtMachine()); }
-  prtSaveProfile(); logEvent('PrinterRemoved','Printer removed from My printers — '+(row? row.brand+' '+row.model : id));
-  toast(wasSlicing? 'Removed printer was the slicing profile — now using '+prtMachine().name+'.' : 'Removed '+(row? row.brand+' '+row.model : id)+' from My printers'); render(); }
+  var unit=prtAddUnit(id); if(!unit) return;
+  prtSaveProfile();
+  logEvent('PrinterInstalled','Printer installed — '+unit.name+' added to My printers');
+  toast('Installed — '+unit.name+' added to My printers'); render(); }
+/* v5.18: id is a unit iid (My printers / Printers stage) or a model id
+   (database browse row) — either way exactly ONE physical unit goes, and
+   its dial-in settings go with it. Model-level overrides are shared by
+   every unit of that model, so they are cleared only when the last unit
+   of the model is removed. */
+function prtRemove(id){ var p=prtProfile();
+  var unit=prtUnitByIid(id);
+  if(!unit){ var found=null; p.printerUnits.forEach(function(u){ if(!found&&u.modelId===id) found=u; }); unit=found; }
+  if(!unit) return;
+  var row=prtRowRaw(unit.modelId);
+  p.printerUnits=p.printerUnits.filter(function(u){ return u.iid!==unit.iid; });
+  prtSyncPrintersList();
+  if(p.printerTune) delete p.printerTune[unit.iid];
+  if(typeof PRT_MY_OPEN!=='undefined') delete PRT_MY_OPEN[unit.iid];
+  if(typeof PRT_EDITING!=='undefined'&&PRT_EDITING===unit.iid) PRT_EDITING='';
+  var anyLeft=false; p.printerUnits.forEach(function(u){ if(u.modelId===unit.modelId) anyLeft=true; });
+  if(!anyLeft) delete p.printerOverrides[unit.modelId];
+  var wasSlicing=PRT.machine===unit.iid; if(wasSlicing){ PRT.machine=''; PRT.layer=prtLayerFor(prtMachine()); }
+  prtSaveProfile(); logEvent('PrinterRemoved','Printer removed from My printers — '+unit.name);
+  toast(wasSlicing? 'Removed printer was the slicing profile — now using '+prtMachine().name+'.' : 'Removed '+unit.name+' from My printers'); render(); }
 /* ---------- per-printer overrides: user-filled n/v fields + rate/power (I5, M2) ---------- */
 var PRT_EDITING='';
 function prtToggleEdit(id){ PRT_EDITING=(PRT_EDITING===id)? '' : id; render(); }
-function prtOvVal(id, field){ var el=document.getElementById('ov-'+field); return el? el.value.trim() : ''; }
-function prtSaveOverrides(id){ var p=prtProfile(); var ov={}; var raw=prtRowRaw(id); if(!raw) return;
+function prtOvVal(id, field){ var el=document.getElementById('ov-'+id+'-'+field); return el? el.value.trim() : ''; }
+/* v5.18: id is a unit iid; overrides are per MODEL (published figures for
+   the model, shared by every unit of it), so they are stored under the
+   unit's modelId while the form fields are keyed by the iid. */
+function prtSaveOverrides(id){ var p=prtProfile(); var unit=prtUnitByIid(id); var modelId=unit? unit.modelId : id;
+  var ov={}; var raw=prtRowRaw(modelId); if(!raw) return;
   function numF(f){ var v=prtOvVal(id,f); if(v==='') return; var n=Number(v); if(!isNaN(n)) ov[f]=n; }
   function listF(f){ var v=prtOvVal(id,f); if(v==='') return; var a=v.split(',').map(function(s){ return Number(s.trim()); }).filter(function(n){ return !isNaN(n)&&n>0; }); if(a.length) ov[f]=a; }
   ['nozzleMax','bedMax','speedMax','layerMin','layerMax','rate','power'].forEach(numF); listF('nozzle');
   var vx=Number(prtOvVal(id,'volX')), vy=Number(prtOvVal(id,'volY')), vz=prtOvVal(id,'volZ');
   if(vx>0&&vy>0) ov.vol=[vx,vy,(vz===''||vz==='belt')? null : Number(vz)];
-  if(Object.keys(ov).length) p.printerOverrides[id]=ov; else delete p.printerOverrides[id];
+  if(Object.keys(ov).length) p.printerOverrides[modelId]=ov; else delete p.printerOverrides[modelId];
   prtSaveProfile(); logEvent('TaskStatusChanged','Print: per-printer details saved for '+(raw.brand+' '+raw.model)+' (profile overrides — the database row is unchanged)');
   toast('Saved — your figures for '+raw.brand+' '+raw.model+' now apply on this profile.'); render(); }
-function prtOvField(label, field, val, hint){ return '<div class="field"><label>'+label+'</label><input id="ov-'+field+'" type="text" inputmode="decimal" value="'+(val==null?'':esc(String(val)))+'" placeholder="Not published">'+(hint?'<p class="tiny mut">'+hint+'</p>':'')+'</div>'; }
-function prtEditForm(mc){ var r=mc.row, raw=prtRowRaw(mc.id);
+function prtOvField(id, label, field, val, hint){ return '<div class="field"><label>'+label+'</label><input id="ov-'+id+'-'+field+'" type="text" inputmode="decimal" value="'+(val==null?'':esc(String(val)))+'" placeholder="Not published">'+(hint?'<p class="tiny mut">'+hint+'</p>':'')+'</div>'; }
+function prtEditForm(mc){ var r=mc.row, raw=prtRowRaw(mc.modelId||mc.id);
   function eff(f){ return r[f]; }
   var h='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><p class="small mut">Fields the manufacturer does not publish are yours to fill — values are stored on your profile as overrides and never edit the database row. Leave a field blank to clear it back to the published figure.</p><div class="row">'
-   + prtOvField('Build volume X (mm)','volX', r.vol? r.vol[0] : '')
-   + prtOvField('Build volume Y (mm)','volY', r.vol? r.vol[1] : '')
-   + prtOvField('Build volume Z (mm) — blank or "belt" = no limit','volZ', r.vol? (r.vol[2]==null?'belt':r.vol[2]) : '')+'</div><div class="row">';
-  if(r.tech==='Resin'){ h+= prtOvField('Layer min (mm)','layerMin', eff('layerMin')) + prtOvField('Layer max (mm)','layerMax', eff('layerMax')) + prtOvField('Max speed (mm/h)','speedMax', eff('speedMax')); }
-  else if(r.tech==='Specialist'){ h+= prtOvField('Layer min (mm)','layerMin', eff('layerMin')) + prtOvField('Layer max (mm)','layerMax', eff('layerMax')) + prtOvField('Max build speed — as published by the manufacturer','speedMax', eff('speedMax')); }
-  else { h+= prtOvField('Nozzle sizes (mm, comma list)','nozzle', r.nozzle? r.nozzle.join(', ') : '') + prtOvField('Max nozzle temp (°C)','nozzleMax', eff('nozzleMax')) + prtOvField('Max bed temp (°C)','bedMax', eff('bedMax')) + prtOvField('Max speed (mm/s)','speedMax', eff('speedMax')); }
+   + prtOvField(mc.id,'Build volume X (mm)','volX', r.vol? r.vol[0] : '')
+   + prtOvField(mc.id,'Build volume Y (mm)','volY', r.vol? r.vol[1] : '')
+   + prtOvField(mc.id,'Build volume Z (mm) — blank or "belt" = no limit','volZ', r.vol? (r.vol[2]==null?'belt':r.vol[2]) : '')+'</div><div class="row">';
+  if(r.tech==='Resin'){ h+= prtOvField(mc.id,'Layer min (mm)','layerMin', eff('layerMin')) + prtOvField(mc.id,'Layer max (mm)','layerMax', eff('layerMax')) + prtOvField(mc.id,'Max speed (mm/h)','speedMax', eff('speedMax')); }
+  else if(r.tech==='Specialist'){ h+= prtOvField(mc.id,'Layer min (mm)','layerMin', eff('layerMin')) + prtOvField(mc.id,'Layer max (mm)','layerMax', eff('layerMax')) + prtOvField(mc.id,'Max build speed — as published by the manufacturer','speedMax', eff('speedMax')); }
+  else { h+= prtOvField(mc.id,'Nozzle sizes (mm, comma list)','nozzle', r.nozzle? r.nozzle.join(', ') : '') + prtOvField(mc.id,'Max nozzle temp (°C)','nozzleMax', eff('nozzleMax')) + prtOvField(mc.id,'Max bed temp (°C)','bedMax', eff('bedMax')) + prtOvField(mc.id,'Max speed (mm/s)','speedMax', eff('speedMax')); }
   h+='</div><div class="row">'
-   + prtOvField('Machine rate (£/h)','rate', r.rate, 'Process default £'+fmt(mc.process==='MSLA'?2.40:({SLS:9.50,MJF:11.00,DMLS:38.00}[mc.process]||1.10),2)+'/h until you set your own')
-   + prtOvField('Power draw (kW)','power', r.power, 'Process default '+(mc.process==='MSLA'?'0.12':({SLS:2.60,MJF:3.10,DMLS:4.50}[mc.process]||'0.28'))+' kW until you set your own')
+   + prtOvField(mc.id,'Machine rate (£/h)','rate', r.rate, 'Process default £'+fmt(mc.process==='MSLA'?2.40:({SLS:9.50,MJF:11.00,DMLS:38.00}[mc.process]||1.10),2)+'/h until you set your own')
+   + prtOvField(mc.id,'Power draw (kW)','power', r.power, 'Process default '+(mc.process==='MSLA'?'0.12':({SLS:2.60,MJF:3.10,DMLS:4.50}[mc.process]||'0.28'))+' kW until you set your own')
    +'</div><div class="row"><button class="primary small" onclick="prtSaveOverrides(\''+mc.id+'\')">Save my figures</button><button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">Close</button></div>'
    +(raw&&raw.custom?'':'<p class="tiny mut" style="margin-top:6px">Published figures for reference: '+esc(prtKeySpec(raw||r))+'</p>')+'</div>';
   return h; }
@@ -468,15 +557,18 @@ function prtCustomSave(){ var C=PRT_CUST, p=prtProfile();
     p.customPrinters=p.customPrinters.map(function(r){ return r.id===C.editId? row : r; }); }
   else { row.id='custom-'+(prtSlug(brand+'-'+model)||'printer'); var base=row.id, n=2; while(prtRowRaw(row.id)) row.id=base+'-'+(n++);
     row.year=null; p.customPrinters.push(row); }
-  if(p.printers.indexOf(row.id)<0) p.printers.push(row.id);
+  if(!C.editId) prtAddUnit(row.id); /* a custom printer is one physical unit; its unit is created here, not via the printers list */
   prtSaveProfile(); logEvent('PrinterInstalled','Custom printer '+(C.editId?'updated':'added')+' — '+brand+' '+model+' (stored on your profile, not in the database)');
   PRT_CUST.open=false; PRT_CUST.editId=null;
   toast((C.editId?'Updated':'Added')+' — '+brand+' '+model+' is in My printers.'); render(); }
 function prtCustomDelete(id){ var p=prtProfile(); var r=prtCustomRow(id); if(!r) return;
   p.customPrinters=p.customPrinters.filter(function(x){ return x.id!==id; });
-  p.printers=p.printers.filter(function(x){ return x!==id; }); delete p.printerOverrides[id];
-  if(p.printerTune) delete p.printerTune[id]; if(typeof PRT_MY_OPEN!=='undefined') delete PRT_MY_OPEN[id];
-  if(PRT.machine===id){ PRT.machine=''; PRT.layer=prtLayerFor(prtMachine()); }
+  /* deleting the custom printer removes its unit(s) too — tune included */
+  var doomed=[]; p.printerUnits.forEach(function(u){ if(u.modelId===id) doomed.push(u.iid); });
+  p.printerUnits=p.printerUnits.filter(function(u){ return u.modelId!==id; });
+  prtSyncPrintersList(); delete p.printerOverrides[id];
+  doomed.forEach(function(iid){ if(p.printerTune) delete p.printerTune[iid]; if(typeof PRT_MY_OPEN!=='undefined') delete PRT_MY_OPEN[iid]; if(typeof PRT_EDITING!=='undefined'&&PRT_EDITING===iid) PRT_EDITING=''; });
+  if(doomed.indexOf(PRT.machine)>=0){ PRT.machine=''; PRT.layer=prtLayerFor(prtMachine()); }
   prtSaveProfile(); logEvent('PrinterRemoved','Custom printer deleted — '+r.brand+' '+r.model);
   toast('Deleted custom printer '+r.brand+' '+r.model+'.'); render(); }
 /* ---------- database browser (D3) ----------
@@ -493,10 +585,10 @@ function prtBrowseList(){ var B=PRT_BROWSE, q=B.q.trim().toLowerCase();
     if(B.fits){ if(!modelLoaded()) return false; if(!prtVolFits(r.vol, S.model.dims)) return false; }
     return true; });
   return rows; }
-function prtDbRowHTML(r){ var inst=prtIsInstalled(r.id), flags=prtFlagNotes(r);
+function prtDbRowHTML(r){ var inst=prtIsInstalled(r.id), n=prtInstalledCount(r.id), flags=prtFlagNotes(r);
   return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>'+esc(r.brand)+' '+esc(r.model)+'</b> <span class="chip">'+r.year+'</span> <span class="chip">'+prtTechChip(r)+'</span>'
    +(flags.length? ' <span class="chip" style="border-color:var(--warn,#ffb03a);color:var(--warn,#ffb03a)">'+flags.join(' · ')+'</span>' : '')
-   +'</div>'+(inst? '<span class="row" style="gap:6px"><span class="small ok">Installed ✓</span><button class="small" onclick="prtRemove(\''+r.id+'\')">Remove</button></span>' : '<button class="small primary" onclick="prtInstall(\''+r.id+'\')">Install</button>')+'</div>'
+   +'</div>'+(inst? '<span class="row" style="gap:6px"><span class="small ok">Installed ✓'+(n>1?' ×'+n:'')+'</span><button class="small" onclick="prtRemove(\''+r.id+'\')">'+(n>1?'Remove one':'Remove')+'</button></span>' : '<button class="small primary" onclick="prtInstall(\''+r.id+'\')">Install</button>')+'</div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd><dt>Source</dt><dd style="font-family:var(--sans)">'+esc(PRT_DB_SRC[r.src]||r.brand)+'</dd></dl></div>'; }
 function prtDbListHTML(){ var rows=prtBrowseList();
   return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026, plus specialist commercial machines. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
@@ -606,8 +698,9 @@ function prtSendVisible(mine){ var J=PRT_SEND_JUMP;
   return mine.filter(function(mc){ if(J.tech&&prtSendTech(mc)!==J.tech) return false; if(J.brand&&mc.row.brand!==J.brand) return false; if(J.model&&mc.row.model!==J.model) return false; if(J.variant&&mc.id!==J.variant) return false; return true; }); }
 /* ---------- My printers + browser: the Printers rail step (I1) ---------- */
 function prtMyPrinterCard(mc){ var r=mc.row, isSlicing=prtMachine().id===mc.id;
-  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+'</div>'
-   +'<span class="row" style="gap:6px">'+(isSlicing?'':'<button class="small primary" onclick="prtSetMachine(\''+mc.id+'\')">Use this printer</button>')+'<button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">'+(PRT_EDITING===mc.id?'Close details':'My figures / edit')+'</button>'+(mc.custom? '<button class="small" onclick="prtCustomEdit(\''+mc.id+'\')">Edit printer</button><button class="small" onclick="prtCustomDelete(\''+mc.id+'\')">Delete</button>' : '<button class="small" onclick="prtRemove(\''+mc.id+'\')">Remove</button>')+'</span></div>'
+  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b>'+(mc.name!==mc.modelName?' <span class="small mut">'+esc(mc.modelName)+'</span>':'')+' <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+'</div>'
+   +'<span class="row" style="gap:6px">'+(isSlicing?'':'<button class="small primary" onclick="prtSetMachine(\''+mc.id+'\')">Use this printer</button>')+'<button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">'+(PRT_EDITING===mc.id?'Close details':'My figures / edit')+'</button>'+(mc.custom? '<button class="small" onclick="prtCustomEdit(\''+mc.modelId+'\')">Edit printer</button><button class="small" onclick="prtCustomDelete(\''+mc.modelId+'\')">Delete</button>' : '<button class="small" onclick="prtRemove(\''+mc.id+'\')">Remove</button>')+'</span></div>'
+   +'<div class="row" style="margin-top:8px"><div class="field" style="flex:1;margin-bottom:0"><label>Printer name — shown in My printers and in the Print popup</label><input id="nm-'+mc.id+'" type="text" value="'+esc(mc.name)+'"></div><button class="small" style="align-self:flex-end" onclick="prtRenameUnit(\''+mc.id+'\')">Rename</button></div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd>'
    +'<dt>Rate / power</dt><dd>£'+fmt(mc.rate,2)+' / h · '+mc.power+' kW — process default rate, not a measurement for this printer; set your own under “My figures / edit”</dd>'
    +'<dt>Profile</dt><dd style="font-family:var(--sans)">'+(mc.custom?'Your custom profile — stored on your profile only':'Database profile — specs from '+esc(r.brand)+' ('+esc(PRT_DB_SRC[r.src]||'')+')')+'</dd></dl>'
@@ -678,7 +771,7 @@ function prtPrintPopup(){ var mine=prtInstalledMachines();
 var PRT_FLEET_DB={};
 var PRT_FLEET_LEGACY={corexy220:0, enclosed300:1, msla218:2, sls300:3, dmls250:4};
 function prtFleetRows(){ var rows=PRT_FLEET.slice();
-  prtInstalledMachines().forEach(function(mc){ if(!PRT_FLEET_DB[mc.id]) PRT_FLEET_DB[mc.id]={name:mc.name, process:mc.process, status:'Idle', job:'—', prog:0, mat:'—', mid:mc.id}; rows.push(PRT_FLEET_DB[mc.id]); });
+  prtInstalledMachines().forEach(function(mc){ if(!PRT_FLEET_DB[mc.id]) PRT_FLEET_DB[mc.id]={name:mc.name, process:mc.process, status:'Idle', job:'—', prog:0, mat:'—', mid:mc.id}; else if(PRT_FLEET_DB[mc.id].name!==mc.name) PRT_FLEET_DB[mc.id].name=mc.name; /* v5.18: a rename follows the unit into the fleet */ rows.push(PRT_FLEET_DB[mc.id]); });
   return rows; }
 function prtFleetRowFor(id){ var rows=prtFleetRows();
   for(var i=0;i<rows.length;i++){ if(rows[i].mid===id) return rows[i]; }
@@ -702,6 +795,9 @@ var prtMissingToasted='';
    installed printer instead. */
 function prtMachine(){ var inst=prtInstalledMachines();
   if(PRT.machine){ for(var i=0;i<inst.length;i++) if(inst[i].id===PRT.machine) return inst[i];
+    /* legacy: a saved choice from before v5.18 is a model id, not a unit
+       iid — the first unit of that model is the same printer. */
+    for(var k=0;k<inst.length;k++) if(inst[k].modelId===PRT.machine) return inst[k];
     for(var j=0;j<PRT_MACHINES.length;j++) if(PRT_MACHINES[j].id===PRT.machine) return PRT_MACHINES[j];
     var row=prtDbRow(PRT.machine);
     if(row&&prtMissingToasted!==PRT.machine){ prtMissingToasted=PRT.machine; var nm=row.brand+' '+row.model; setTimeout(function(){ toast(nm+' is not installed on this device yet — showing CoreXY 220 until your printers sync.'); },60); }
@@ -1366,13 +1462,20 @@ VP_BUILD.print=function(vp){ var mc=prtMachine();
    — the same source as the Printers stage — so nothing is orphaned or
    duplicated. PRT_MACHINES stays in the code as slicing defaults.
    Dial-in values are stored per printer only — they are NOT yet fed into
-   the CuraEngine slice or the estimate (that wiring is a follow-on). */
+   the CuraEngine slice or the estimate (that wiring is a follow-on).
+   v5.18: an installed printer is a unit with its own iid and name
+   (S.profile.printerUnits). Installing the same model twice makes two
+   units ("Anycubic Kobra X", "Anycubic Kobra X 2"), each renamed in its
+   own menu and each with its own dial-in settings in printerTune. */
 var PRT_MY_ADD=false;
 var PRT_MY_OPEN={};
 function prtMyAddToggle(){ PRT_MY_ADD=!PRT_MY_ADD; render(); }
 function prtMyToggle(id){ if(PRT_MY_OPEN[id]) delete PRT_MY_OPEN[id]; else PRT_MY_OPEN[id]=true; render(); }
 function prtTnField(id, label, field, val){ return '<div class="field"><label>'+label+'</label><input id="tn-'+id+'-'+field+'" type="text" inputmode="decimal" value="'+(val==null?'':esc(String(val)))+'" placeholder="Not set"></div>'; }
-function prtSaveTune(id){ var p=prtProfile(); var raw=prtRowRaw(id); if(!raw) return;
+/* v5.18: id is a unit iid — dial-in settings live in printerTune keyed
+   by the iid, so tuning one Kobra X never touches the other three. */
+function prtSaveTune(id){ var p=prtProfile(); var unit=prtUnitByIid(id); if(!unit) return;
+  var raw=prtRowRaw(unit.modelId); if(!raw) return;
   var t={};
   function numF(f, min){ var el=document.getElementById('tn-'+id+'-'+f); var v=el? String(el.value).trim() : ''; if(v==='') return; var n=Number(v); if(isNaN(n)) return; if(min!=null&&n<min) return; t[f]=n; }
   numF('offX'); numF('offY'); numF('offZ');
@@ -1380,11 +1483,12 @@ function prtSaveTune(id){ var p=prtProfile(); var raw=prtRowRaw(id); if(!raw) re
   numF('retract', 0); numF('printSpeed', 0.01);
   if(!p.printerTune||typeof p.printerTune!=='object') p.printerTune={};
   if(Object.keys(t).length) p.printerTune[id]=t; else delete p.printerTune[id];
-  prtSaveProfile(); logEvent('TaskStatusChanged','Print: dial-in settings saved for '+(raw.brand+' '+raw.model));
-  toast('Saved — dial-in settings for '+raw.brand+' '+raw.model+' stored on your profile.'); render(); }
+  prtSaveProfile(); logEvent('TaskStatusChanged','Print: dial-in settings saved for '+unit.name);
+  toast('Saved — dial-in settings for '+unit.name+' stored on your profile.'); render(); }
 function prtTuneForm(mc){ var tune=(prtProfile().printerTune||{})[mc.id]||{};
   function val(f){ return tune[f]==null? '' : tune[f]; }
-  var h='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><p class="small mut">Dial-in settings for this printer — stored on your profile, per printer. Offsets shift the print on the bed; the rest are your tuned values for this machine. Blank clears a value.</p><div class="row">'
+  var h='<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><div class="field"><label>Printer name — shown in My printers and in the Print popup</label><div class="row"><input id="nm-'+mc.id+'" type="text" value="'+esc(mc.name)+'" style="flex:1"><button class="small" onclick="prtRenameUnit(\''+mc.id+'\')">Rename</button></div><p class="tiny mut">Model: '+esc(mc.modelName)+' — the name is yours; the model never changes.</p></div>'
+   +'<p class="small mut">Dial-in settings for this printer — stored on your profile, per printer. Offsets shift the print on the bed; the rest are your tuned values for this machine. Blank clears a value.</p><div class="row">'
    + prtTnField(mc.id,'X offset (mm)','offX', val('offX')) + prtTnField(mc.id,'Y offset (mm)','offY', val('offY')) + prtTnField(mc.id,'Z offset (mm)','offZ', val('offZ')) + '</div><div class="row">'
    + prtTnField(mc.id,'Nozzle diameter (mm)','nozzleDia', val('nozzleDia')) + prtTnField(mc.id,'Flow / extrusion multiplier','flow', val('flow')) + prtTnField(mc.id,'Nozzle temp (°C)','nozzleTemp', val('nozzleTemp')) + '</div><div class="row">'
    + prtTnField(mc.id,'Bed temp (°C)','bedTemp', val('bedTemp')) + prtTnField(mc.id,'Retraction distance (mm)','retract', val('retract')) + prtTnField(mc.id,'Print speed (mm/s)','printSpeed', val('printSpeed')) + '</div>'
@@ -1392,12 +1496,12 @@ function prtTuneForm(mc){ var tune=(prtProfile().printerTune||{})[mc.id]||{};
   return h; }
 function prtMyPrinterMenu(mc){ var open=!!PRT_MY_OPEN[mc.id], tune=(prtProfile().printerTune||{})[mc.id], isSlicing=prtMachine().id===mc.id;
   var tuned=tune&&Object.keys(tune).length>0;
-  var h='<div class="card" style="margin-top:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+prtTechChip(mc.row)+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+(tuned?' <span class="chip">Dial-in set</span>':'')+'<div class="small mut">'+prtVolStr(mc.vol)+' · '+esc(prtKeySpec(mc.row))+'</div></div><button class="small" onclick="prtMyToggle(\''+mc.id+'\')">'+(open?'▾ Collapse':'▸ Dial-in settings')+'</button></div>'
+  var h='<div class="card" style="margin-top:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b>'+(mc.name!==mc.modelName?' <span class="small mut">'+esc(mc.modelName)+'</span>':'')+' <span class="chip">'+prtTechChip(mc.row)+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+(tuned?' <span class="chip">Dial-in set</span>':'')+'<div class="small mut">'+esc(mc.modelName)+' · '+prtVolStr(mc.vol)+' · '+esc(prtKeySpec(mc.row))+'</div></div><button class="small" onclick="prtMyToggle(\''+mc.id+'\')">'+(open?'▾ Collapse':'▸ Dial-in settings')+'</button></div>'
    +(open? prtTuneForm(mc) : '')+'</div>';
   return h; }
 function prtMyPrintersSection(mc, compat){ var mine=prtInstalledMachines();
   var addOpen=PRT_MY_ADD||mine.length===0;
-  var h='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>My printers</h3><p class="small mut">Your installed printers — add one, then open it to dial in its settings. Slicing and the estimate use your first installed printer, or the printer you pick when you send a job.</p></div><span class="chip">'+(mc.db? prtTechChip(mc.row) : mc.process)+'</span></div>'
+  var h='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>My printers</h3><p class="small mut">Your installed printers — add one, then open it to name it and dial in its settings. Install the same model more than once and each physical printer gets its own name and settings. Slicing and the estimate use your first installed printer, or the printer you pick when you send a job.</p></div><span class="chip">'+(mc.db? prtTechChip(mc.row) : mc.process)+'</span></div>'
    +(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')
    +'<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><div class="spread"><div><b>Add a printer</b><p class="small mut">Pick the technology, then the manufacturer, then the model — the printer joins My printers below.</p></div><button class="small" onclick="prtMyAddToggle()">'+(addOpen?'▾ Collapse':'▸ Add a printer')+'</button></div>'
    +(addOpen? prtJumpHTML() : '')+'</div>'
