@@ -609,9 +609,9 @@ function prtBrowseList(){ var B=PRT_BROWSE, q=B.q.trim().toLowerCase();
     return true; });
   return rows; }
 function prtDbRowHTML(r){ var inst=prtIsInstalled(r.id), n=prtInstalledCount(r.id), flags=prtFlagNotes(r);
-  return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>'+esc(r.brand)+' '+esc(r.model)+'</b> <span class="chip">'+r.year+'</span> <span class="chip">'+prtTechChip(r)+'</span>'
+  return '<div class="card menucard" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>'+esc(r.brand)+' '+esc(r.model)+'</b> <span class="chip">'+r.year+'</span> <span class="chip tech">'+prtTechChip(r)+'</span>'
    +(flags.length? ' <span class="chip" style="border-color:var(--warn,#ffb03a);color:var(--warn,#ffb03a)">'+flags.join(' · ')+'</span>' : '')
-   +'</div>'+(inst? '<span class="row" style="gap:6px"><span class="small ok">Installed ✓'+(n>1?' ×'+n:'')+'</span><button class="small" onclick="prtInstall(\''+r.id+'\')">Add Another</button><button class="small" onclick="prtRemove(\''+r.id+'\')">'+(n>1?'Remove one':'Remove')+'</button></span>' : '<button class="small primary" onclick="prtInstall(\''+r.id+'\')">Add</button>')+'</div>'
+   +'</div>'+(inst? '<span class="row" style="gap:6px"><span class="small ok">Installed ✓'+(n>1?' ×'+n:'')+'</span><button class="small primary" onclick="prtInstall(\''+r.id+'\')">Add Another</button><button class="small" onclick="prtRemove(\''+r.id+'\')">'+(n>1?'Remove one':'Remove')+'</button></span>' : '<button class="small primary" onclick="prtInstall(\''+r.id+'\')">Add</button>')+'</div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd><dt>Source</dt><dd style="font-family:var(--sans)">'+esc(PRT_DB_SRC[r.src]||r.brand)+'</dd></dl></div>'; }
 function prtDbListHTML(){ var rows=prtBrowseList();
   return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026, plus specialist commercial machines. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
@@ -662,7 +662,7 @@ function prtJumpSelHTML(label, n, key, placeholder, opts, disabled){
   h+=opts.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.sel?' selected':'')+'>'+esc(o.l)+'</option>'; }).join('');
   return h+'</select></div>'; }
 function prtBureauRowHTML(r){ var mc=null; PRT_MACHINES.forEach(function(m){ if(m.id===r.id) mc=m; });
-  return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>PF3D bureau &mdash; '+esc(r.model)+'</b> <span class="chip">Specialist · '+esc(r.sub)+'</span> <span class="chip">Bureau profile</span></div></div>'
+  return '<div class="card menucard" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>PF3D bureau &mdash; '+esc(r.model)+'</b> <span class="chip tech">Specialist · '+esc(r.sub)+'</span> <span class="chip">Bureau profile</span></div></div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Profile</dt><dd style="font-family:var(--sans)">'+esc(mc? mc.validated : '')+' — '+esc(mc? mc.note : '')+'</dd></dl>'
    +'<p class="small mut" style="margin-top:8px"><b>Bureau profile — no printer to send to; slicing profile only.</b> There is no machine to install and no printer a job can be sent to. Use it as the slicing profile for the estimate, or route the job to a bureau in PF3DManufacture.</p>'
    +'<div class="row" style="margin-top:8px"><button class="small primary" onclick="prtSetMachine(\''+r.id+'\')">Use as slicing profile</button></div></div>'; }
@@ -675,7 +675,7 @@ function prtJumpHTML(){ var J=PRT_JUMP;
   var row=null;
   if(J.model){ if(showVariant){ if(J.variant) row=prtJumpRow(J.variant); } else if(variants.length===1) row=variants[0]; }
   var specN=PRT_PRINTER_DB.filter(function(r){ return r.tech==='Specialist'; }).length;
-  var h='<div class="card" style="margin-top:12px"><h3>Find a printer &mdash; jump menus</h3><p class="small mut">Pick the technology first, then the manufacturer, then the model. If a model comes in different variants, a fourth menu appears &mdash; otherwise picking the model is the last step. Specialist covers commercial/industrial printing (SLS, MJF, DMLS metal) — including bureau profiles, which have no printer to send to and are slicing profiles only.</p><div class="row">'
+  var h='<div class="card menucard" style="margin-top:12px"><h3>Find a printer &mdash; jump menus</h3><p class="small mut">Pick the technology first, then the manufacturer, then the model. If a model comes in different variants, a fourth menu appears &mdash; otherwise picking the model is the last step. Specialist covers commercial/industrial printing (SLS, MJF, DMLS metal) — including bureau profiles, which have no printer to send to and are slicing profiles only.</p><div class="row">'
    +prtJumpSelHTML('Technology','1','tech','Choose technology...', techs.map(function(t){ return {v:t,l:t,sel:J.tech===t}; }), false)
    +prtJumpSelHTML('Manufacturer','2','brand','Choose manufacturer...', brands.map(function(b){ return {v:b,l:b,sel:J.brand===b}; }), !J.tech)
    +prtJumpSelHTML('Model','3','model','Choose model...', models.map(function(m){ return {v:m,l:m,sel:J.model===m}; }), !J.brand);
@@ -721,16 +721,16 @@ function prtSendVisible(mine){ var J=PRT_SEND_JUMP;
   return mine.filter(function(mc){ if(J.tech&&prtSendTech(mc)!==J.tech) return false; if(J.brand&&mc.row.brand!==J.brand) return false; if(J.model&&mc.row.model!==J.model) return false; if(J.variant&&mc.id!==J.variant) return false; return true; }); }
 /* ---------- My printers + browser: the Printers rail step (I1) ---------- */
 function prtMyPrinterCard(mc){ var r=mc.row, isSlicing=prtMachine().id===mc.id;
-  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b>'+(mc.name!==mc.modelName?' <span class="small mut">'+esc(mc.modelName)+'</span>':'')+' <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+'</div>'
+  return '<div class="card menucard" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b>'+(mc.name!==mc.modelName?' <span class="small mut">'+esc(mc.modelName)+'</span>':'')+' <span class="chip tech">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+'</div>'
    +'<span class="row" style="gap:6px">'+(isSlicing?'':'<button class="small primary" onclick="prtSetMachine(\''+mc.id+'\')">Use this printer</button>')+'<button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">'+(PRT_EDITING===mc.id?'Close details':'My figures / edit')+'</button>'+(mc.custom? '<button class="small" onclick="prtCustomEdit(\''+mc.modelId+'\')">Edit printer</button><button class="small" onclick="prtCustomDelete(\''+mc.modelId+'\')">Delete</button>' : '<button class="small" onclick="prtRemove(\''+mc.id+'\')">Remove</button>')+'</span></div>'
-   +'<div class="row" style="margin-top:8px"><div class="field" style="flex:1;margin-bottom:0"><label>Printer name — shown in My printers and in the Print popup</label><input id="nm-'+mc.id+'" type="text" value="'+esc(mc.name)+'"></div><button class="small" style="align-self:flex-end" onclick="prtRenameUnit(\''+mc.id+'\')">Rename</button><button class="small" style="align-self:flex-end" onclick="prtInstall(\''+mc.modelId+'\')">Add Another</button></div>'
+   +'<div class="row" style="margin-top:8px"><div class="field" style="flex:1;margin-bottom:0"><label>Printer name — shown in My printers and in the Print popup</label><input id="nm-'+mc.id+'" type="text" value="'+esc(mc.name)+'"></div><button class="small" style="align-self:flex-end" onclick="prtRenameUnit(\''+mc.id+'\')">Rename</button><button class="small primary" style="align-self:flex-end" onclick="prtInstall(\''+mc.modelId+'\')">Add Another</button></div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd>'
    +'<dt>Rate / power</dt><dd>£'+fmt(mc.rate,2)+' / h · '+mc.power+' kW — process default rate, not a measurement for this printer; set your own under “My figures / edit”</dd>'
    +'<dt>Profile</dt><dd style="font-family:var(--sans)">'+(mc.custom?'Your custom profile — stored on your profile only':'Database profile — specs from '+esc(r.brand)+' ('+esc(PRT_DB_SRC[r.src]||'')+')')+'</dd></dl>'
    +(PRT_EDITING===mc.id? prtEditForm(mc) : '')+'</div>'; }
-function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="card" style="margin-top:12px"><h3>Add a printer not listed</h3><p class="small mut">Own a printer the database does not carry — an older model, a kit build, a machine we missed? Add it here. It is stored on your profile only and is never written into the database.</p><div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomNew()">Add a custom printer</button></div></div>';
+function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="card menucard" style="margin-top:12px"><h3>Add a printer not listed</h3><p class="small mut">Own a printer the database does not carry — an older model, a kit build, a machine we missed? Add it here. It is stored on your profile only and is never written into the database.</p><div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomNew()">Add a custom printer</button></div></div>';
   function f(label, key, ph){ return '<div class="field"><label>'+label+'</label><input value="'+esc(String(C[key]))+'" placeholder="'+(ph||'')+'" onchange="PRT_CUST.'+key+'=this.value"></div>'; }
-  var h='<div class="card" style="margin-top:12px"><h3>'+(C.editId?'Edit custom printer':'Add a printer not listed')+'</h3><div class="row">'+f('Brand','brand','e.g. Creality')+f('Model','model','e.g. Ender-3 V2')+'</div>'
+  var h='<div class="card menucard" style="margin-top:12px"><h3>'+(C.editId?'Edit custom printer':'Add a printer not listed')+'</h3><div class="row">'+f('Brand','brand','e.g. Creality')+f('Model','model','e.g. Ender-3 V2')+'</div>'
    +'<div class="field"><label>Technology</label><select onchange="PRT_CUST.tech=this.value;render()"><option'+(C.tech==='FDM'?' selected':'')+'>FDM</option><option'+(C.tech==='Resin'?' selected':'')+'>Resin</option></select></div>'
    +'<div class="row">'+f('Build volume X (mm) — required','x','220')+f('Build volume Y (mm) — required','y','220')+f('Build volume Z (mm) — blank = belt','z','250')+'</div>';
   if(C.tech==='Resin'){ h+='<div class="row">'+f('LCD (e.g. 10.1" 12K)','lcd')+f('Layer min (mm)','layerMin','0.01')+f('Layer max (mm)','layerMax','0.15')+f('Max speed (mm/h)','speedMax','105')+'</div>'; }
@@ -740,9 +740,9 @@ function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="ca
 function prtPrintersStep(){ var mine=prtInstalledMachines(), B=PRT_BROWSE, hasM=modelLoaded();
   var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM, resin and specialist commercial machines (FDM and resin from 2021–2026; specialist machines as listed). Installing a printer here makes it available in Print, Split and Manufacture in the same moment; Use the jump menus below to find a printer in the database, or browse the full list.</p>'
    +'<h3 style="font-size:14px;margin:14px 0 8px">My printers</h3>'
-   +(mine.length? mine.map(prtMyPrinterCard).join('') : '<div class="card"><p class="small">No printers installed yet — browse the database below.</p></div>')
+   +(mine.length? mine.map(prtMyPrinterCard).join('') : '<div class="card menucard"><p class="small">No printers installed yet — browse the database below.</p></div>')
    + prtJumpHTML()
-   +'<div class="card" style="margin-top:12px"><h3>Browse database — '+PRT_PRINTER_DB.length+' printers</h3>'
+   +'<div class="card menucard" style="margin-top:12px"><h3>Browse database — '+PRT_PRINTER_DB.length+' printers</h3>'
    +'<div class="field"><label>Search by brand or model</label><input type="search" placeholder="e.g. k1, photon, saturn…" value="'+esc(B.q)+'" oninput="PRT_BROWSE.q=this.value;prtBrowseRefresh()"></div>'
    +'<div class="row"><div class="field"><label>Technology</label><select onchange="PRT_BROWSE.tech=this.value;prtBrowseRefresh()"><option'+(B.tech==='All'?' selected':'')+'>All</option><option'+(B.tech==='FDM'?' selected':'')+'>FDM</option><option'+(B.tech==='Resin'?' selected':'')+'>Resin</option><option'+(B.tech==='Specialist'?' selected':'')+'>Specialist</option></select></div></div>'
    +'<div class="row"><div class="field"><label>Min build X (mm)</label><input type="number" min="0" value="'+esc(B.minX)+'" onchange="PRT_BROWSE.minX=this.value;prtBrowseRefresh()"></div><div class="field"><label>Min build Y (mm)</label><input type="number" min="0" value="'+esc(B.minY)+'" onchange="PRT_BROWSE.minY=this.value;prtBrowseRefresh()"></div><div class="field"><label>Min build Z (mm)</label><input type="number" min="0" value="'+esc(B.minZ)+'" onchange="PRT_BROWSE.minZ=this.value;prtBrowseRefresh()"></div></div>'
@@ -895,7 +895,7 @@ function prtEstimate(){ var mc=prtMachine(), pm=matById(proj().material);
    infPctAt is the single source of truth for "what infill applies here": the
    estimate, the slice preview text and the generated G-code all read it, so a
    painted region cannot show one density and slice another. */
-var INF_COLORS=['#ff7a1a','#3fce7c','#4da3ff','#ffb03a','#ff5f57','#2dd4bf'];
+var INF_COLORS=['#ff7a1a','#1e7a44','#1f5fa8','#8a5a00','#b3261e','#0f766e'];
 var infCache={key:''};
 function infPartH(){ return S.model&&S.model.dims? S.model.dims[2]:0; }
 function infTopAt(x,y){ return S.model&&S.model.dims? S.model.dims[2]:0; }
@@ -934,30 +934,30 @@ function infDabAlpha(d, sphPt){ var P=PRT.paint; if(P.view==='xray') return .5; 
   if(sphPt) return Math.abs(P.z-sphPt.z)<=sphPt.r? .55 : .07; return (P.z>=d.z0&&P.z<=d.z1)? .55 : .07; }
 function drawInfPlan(){ var c=document.getElementById('infPlan'); if(!c) return; var x=c.getContext('2d'); var m=S.model, P=PRT.paint; if(!m||!m.dims) return; var s=infScale(c,false);
   function X(v){ return c.width/2+v*s; } function Y(v){ return c.height/2-v*s; }
-  x.clearRect(0,0,c.width,c.height); x.fillStyle='#0a0b0d'; x.fillRect(0,0,c.width,c.height);
-  x.strokeStyle='#1b1e23'; x.lineWidth=1;
+  x.clearRect(0,0,c.width,c.height); x.fillStyle='#f2f3f5'; x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#d8dce1'; x.lineWidth=1;
   for(var gx=-Math.floor(m.dims[0]/20)*10; gx<=m.dims[0]/2; gx+=10){ x.beginPath(); x.moveTo(X(gx),0); x.lineTo(X(gx),c.height); x.stroke(); }
   for(var gy=-Math.floor(m.dims[1]/20)*10; gy<=m.dims[1]/2; gy+=10){ x.beginPath(); x.moveTo(0,Y(gy)); x.lineTo(c.width,Y(gy)); x.stroke(); }
   x.beginPath(); x.rect(X(-m.dims[0]/2),Y(m.dims[1]/2),m.dims[0]*s,m.dims[1]*s);
-  x.fillStyle= P.view==='xray'? 'rgba(35,38,44,.75)' : '#23262c'; x.fill(); x.strokeStyle='#8b929c'; x.lineWidth=1.4; x.stroke();
+  x.fillStyle= P.view==='xray'? 'rgba(69,75,83,.30)' : '#dde1e6'; x.fill(); x.strokeStyle='#454b53'; x.lineWidth=1.4; x.stroke();
   PRT.zones.forEach(function(z){ z.dabs.forEach(function(d){ var a=infDabAlpha(d, d.sph? d : null); if(a<=0) return; x.globalAlpha=a; x.fillStyle=z.color; x.beginPath(); x.arc(X(d.x),Y(d.y),Math.max(2,d.r*s),0,7); x.fill(); }); });
   x.globalAlpha=1;
   if(INF_MOUSE&&INF_MOUSE.plan){ x.beginPath(); x.arc(INF_MOUSE.px,INF_MOUSE.py,P.brush/2*s,0,7); x.strokeStyle= P.tool==='erase'? '#ff5f57':'#ff7a1a'; x.lineWidth=1.6; x.stroke(); }
-  x.fillStyle='#8b929c'; x.font='11px sans-serif'; x.fillText(P.view==='section'? ('Section at Z '+fmt(P.z,1)+' mm — painting lands in this slice') : P.view==='xray'? 'X-ray — interior paint shows through the part' : 'Plan view of the loaded model — outline is its bounding box', 10, 18); }
+  x.fillStyle='#454b53'; x.font='11px sans-serif'; x.fillText(P.view==='section'? ('Section at Z '+fmt(P.z,1)+' mm — painting lands in this slice') : P.view==='xray'? 'X-ray — interior paint shows through the part' : 'Plan view of the loaded model — outline is its bounding box', 10, 18); }
 function drawInfSec(){ var c=document.getElementById('infSec'); if(!c) return; var x=c.getContext('2d'); var m=S.model, P=PRT.paint; if(!m||!m.dims) return; var s=infScale(c,true), partH=m.dims[2];
   function X(v){ return c.width/2+v*s; } function Z(v){ return c.height-15-v*s; }
-  x.clearRect(0,0,c.width,c.height); x.fillStyle='#0a0b0d'; x.fillRect(0,0,c.width,c.height);
-  x.strokeStyle='#1b1e23'; for(var gz=0;gz<=partH;gz+=10){ x.beginPath(); x.moveTo(0,Z(gz)); x.lineTo(c.width,Z(gz)); x.stroke(); }
-  x.globalAlpha= P.view==='xray'? .8 : 1; x.fillStyle='#23262c'; x.strokeStyle='#8b929c'; x.lineWidth=1.3;
+  x.clearRect(0,0,c.width,c.height); x.fillStyle='#f2f3f5'; x.fillRect(0,0,c.width,c.height);
+  x.strokeStyle='#d8dce1'; for(var gz=0;gz<=partH;gz+=10){ x.beginPath(); x.moveTo(0,Z(gz)); x.lineTo(c.width,Z(gz)); x.stroke(); }
+  x.globalAlpha= P.view==='xray'? .8 : 1; x.fillStyle='#dde1e6'; x.strokeStyle='#454b53'; x.lineWidth=1.3;
   x.beginPath(); x.rect(X(-m.dims[0]/2),Z(partH),m.dims[0]*s,partH*s); x.fill(); x.stroke();
   x.globalAlpha=1;
-  x.strokeStyle='#3a3f47'; x.beginPath(); x.moveTo(0,Z(0)); x.lineTo(c.width,Z(0)); x.stroke();
+  x.strokeStyle='#68707a'; x.beginPath(); x.moveTo(0,Z(0)); x.lineTo(c.width,Z(0)); x.stroke();
   PRT.zones.forEach(function(z){ z.dabs.forEach(function(d){ if(d.sph){ var a=infDabAlpha(null,d); x.globalAlpha=a; x.fillStyle=z.color; x.beginPath(); x.arc(X(d.x),Z(d.z),Math.max(2,d.r*s),0,7); x.fill(); }
     else if(Math.abs(d.y)<=d.r){ var a2=infDabAlpha(d,null); if(a2<=0) return; x.globalAlpha=a2; x.fillStyle=z.color; x.fillRect(X(d.x-d.r),Z(d.z1),(d.r*2)*s,(d.z1-d.z0)*s); } }); });
   x.globalAlpha=1;
   x.save(); x.setLineDash([6,4]); x.strokeStyle='#ff7a1a'; x.lineWidth=1.4; x.beginPath(); x.moveTo(0,Z(P.z)); x.lineTo(c.width,Z(P.z)); x.stroke(); x.restore();
-  x.fillStyle='#ffb03a'; x.font='11px sans-serif'; x.fillText('Section plane Z '+fmt(P.z,1)+' mm', 10, Math.max(12,Z(P.z)-6));
-  x.fillStyle='#8b929c'; x.fillText('Cross-section at Y = 0 through the loaded model — paint here to place infill inside the part', 10, 18);
+  x.fillStyle='#8a5a00'; x.font='11px sans-serif'; x.fillText('Section plane Z '+fmt(P.z,1)+' mm', 10, Math.max(12,Z(P.z)-6));
+  x.fillStyle='#454b53'; x.fillText('Cross-section at Y = 0 through the loaded model — paint here to place infill inside the part', 10, 18);
   if(INF_MOUSE&&INF_MOUSE.sec){ x.beginPath(); x.arc(INF_MOUSE.px,INF_MOUSE.py,P.brush/2*s,0,7); x.strokeStyle= P.tool==='erase'? '#ff5f57':'#ff7a1a'; x.lineWidth=1.6; x.stroke(); } }
 function drawInf(){ drawInfPlan(); drawInfSec(); }
 function infTotalDabs(){ return PRT.zones.reduce(function(a,z){return a+z.dabs.length;},0); }
@@ -1272,7 +1272,7 @@ function prtSliceScrub(v){ var r=PRT_SLICE.result; if(!r) return;
    from the same G-code text the download serves — so the preview count
    cannot drift from the G-code layer count. */
 function prtSliceDrawLayer(){ var c=document.getElementById('prtLayerCv'); if(!c) return; var x2=c.getContext('2d'); var r=PRT_SLICE.result;
-  x2.clearRect(0,0,c.width,c.height); x2.fillStyle='#0a0b0d'; x2.fillRect(0,0,c.width,c.height);
+  x2.clearRect(0,0,c.width,c.height); x2.fillStyle='#f2f3f5'; x2.fillRect(0,0,c.width,c.height);
   if(!r) return;
   var layer=r.parsed.layers[Math.min(PRT_SLICE.viewLayer, r.parsed.layers.length-1)];
   var mc=prtMachine(), W=mc.vol[0], H=mc.vol[1];
@@ -1280,12 +1280,12 @@ function prtSliceDrawLayer(){ var c=document.getElementById('prtLayerCv'); if(!c
   var ox=(c.width-W*sc)/2, oy=(c.height-H*sc)/2;
   function X(v){ return ox+v*sc; } function Y(v){ return oy+(H-v)*sc; }
   x2.strokeStyle='#2c2f34'; x2.lineWidth=1; x2.strokeRect(X(0),Y(H),W*sc,H*sc);
-  var cols={1:'#ff7a1a',2:'#ffb03a',3:'#3fce7c',4:'#4da3ff',5:'#8b929c',6:'#ff5f57',7:'#b678f0',0:'#55595f'};
+  var cols={1:'#ff7a1a',2:'#8a5a00',3:'#1e7a44',4:'#1f5fa8',5:'#68707a',6:'#b3261e',7:'#6d28a8',0:'#55595f'};
   var byType={};
   for(var i=0;i<layer.segs.length;i+=5){ var t=layer.segs[i+4]; (byType[t]=byType[t]||[]).push(i); }
   for(var t2 in byType){ x2.strokeStyle=cols[t2]||'#888'; x2.lineWidth=(t2==='1'?1.8:1.2); x2.beginPath();
     var idx=byType[t2]; for(var j=0;j<idx.length;j++){ var k=idx[j]; x2.moveTo(X(layer.segs[k]),Y(layer.segs[k+1])); x2.lineTo(X(layer.segs[k+2]),Y(layer.segs[k+3])); } x2.stroke(); }
-  x2.fillStyle='#8b929c'; x2.font='11px sans-serif';
+  x2.fillStyle='#454b53'; x2.font='11px sans-serif';
   x2.fillText('Layer '+(layer.n+1)+' of '+r.parsed.layerCount+' · Z '+fmt(layer.z,2)+' mm · '+(layer.segs.length/5)+' extrusion moves', 10, 16); }
 function prtSliceResultHTML(){ var r=PRT_SLICE.result; if(!r) return '';
   var E=r.est, stale=(r.key!==prtSliceKey());
@@ -1458,9 +1458,9 @@ function prtCuraPanel(E){ var pm=matById(proj().material);
   +'<button class="primary" style="width:100%;margin-top:10px" onclick="prtSliceGo()"'+(modelLoaded()?'':' disabled')+'>Slice — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+'</button>';
   return h; }
 VP_BUILD.print=function(vp){ var mc=prtMachine();
-  if(S.model&&S.model.tris&&S.model.tris.length) vp.scene.add(modelGroup(0xd8b28a));
+  if(S.model&&S.model.tris&&S.model.tris.length) vp.scene.add(modelGroup(0x8a6d3f));
   var plate=new THREE.Mesh(new THREE.BoxGeometry(mc.vol[0],mc.vol[1],2), matStd(0x2c2f34,.8,.1)); plate.rotation.x=Math.PI/2; plate.position.z=-2; vp.scene.add(plate);
-  if((mc.process==='FDM'||mc.process==='MSLA'||mc.process==='DMLS') && S.model&&S.model.dims){ var sc=120/Math.max(S.model.dims[0],S.model.dims[1],S.model.dims[2]); var lh=new THREE.Mesh(new THREE.PlaneGeometry(mc.vol[0]+10,mc.vol[1]+10), new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.14,side:THREE.DoubleSide}));
+  if((mc.process==='FDM'||mc.process==='MSLA'||mc.process==='DMLS') && S.model&&S.model.dims){ var sc=120/Math.max(S.model.dims[0],S.model.dims[1],S.model.dims[2]); var lh=new THREE.Mesh(new THREE.PlaneGeometry(mc.vol[0]+10,mc.vol[1]+10), new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.20,side:THREE.DoubleSide}));
     lh.position.z=(S.model.dims[2]*sc*PRT.layerView/100); vp.scene.add(lh); } };
 /* ---------- My printers section (Print main stage, Paul 6 Dec 2026) ----------
    Replaces the "Machine profile" card (removed — Paul: "Not needed, just a
@@ -1519,12 +1519,12 @@ function prtTuneForm(mc){ var tune=(prtProfile().printerTune||{})[mc.id]||{};
   return h; }
 function prtMyPrinterMenu(mc){ var open=!!PRT_MY_OPEN[mc.id], tune=(prtProfile().printerTune||{})[mc.id], isSlicing=prtMachine().id===mc.id;
   var tuned=tune&&Object.keys(tune).length>0;
-  var h='<div class="card" style="margin-top:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b>'+(mc.name!==mc.modelName?' <span class="small mut">'+esc(mc.modelName)+'</span>':'')+' <span class="chip">'+prtTechChip(mc.row)+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+(tuned?' <span class="chip">Dial-in set</span>':'')+'<div class="small mut">'+esc(mc.modelName)+' · '+prtVolStr(mc.vol)+' · '+esc(prtKeySpec(mc.row))+'</div></div><span class="row" style="gap:6px"><button class="small" onclick="prtInstall(\''+mc.modelId+'\')">Add Another</button><button class="small" onclick="prtMyToggle(\''+mc.id+'\')">'+(open?'▾ Collapse':'▸ Dial-in settings')+'</button></span></div>'
+  var h='<div class="card menucard" style="margin-top:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b>'+(mc.name!==mc.modelName?' <span class="small mut">'+esc(mc.modelName)+'</span>':'')+' <span class="chip tech">'+prtTechChip(mc.row)+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+(tuned?' <span class="chip">Dial-in set</span>':'')+'<div class="small mut">'+esc(mc.modelName)+' · '+prtVolStr(mc.vol)+' · '+esc(prtKeySpec(mc.row))+'</div></div><span class="row" style="gap:6px"><button class="small primary" onclick="prtInstall(\''+mc.modelId+'\')">Add Another</button><button class="small" style="border-color:var(--pap);color:var(--pap2)" onclick="prtMyToggle(\''+mc.id+'\')">'+(open?'▾ Collapse':'▸ Dial-in settings')+'</button></span></div>'
    +(open? prtTuneForm(mc) : '')+'</div>';
   return h; }
 function prtMyPrintersSection(mc, compat){ var mine=prtInstalledMachines();
   var addOpen=PRT_MY_ADD||mine.length===0;
-  var h='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>My printers</h3><p class="small mut">Your installed printers — add one, then open it to name it and dial in its settings. Install the same model more than once and each physical printer gets its own name and settings. Slicing and the estimate use your first installed printer, or the printer you pick when you send a job.</p></div><span class="chip">'+(mc.db? prtTechChip(mc.row) : mc.process)+'</span></div>'
+  var h='<div class="card menucard" style="margin-bottom:12px"><div class="spread"><div><h3>My printers</h3><p class="small mut">Your installed printers — add one, then open it to name it and dial in its settings. Install the same model more than once and each physical printer gets its own name and settings. Slicing and the estimate use your first installed printer, or the printer you pick when you send a job.</p></div><span class="chip tech">'+(mc.db? prtTechChip(mc.row) : mc.process)+'</span></div>'
    +(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')
    +'<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><div class="spread"><div><b>Add a printer</b><p class="small mut">Pick the technology, then the manufacturer, then the model — the printer joins My printers below.</p></div><button class="small" onclick="prtMyAddToggle()">'+(addOpen?'▾ Collapse':'▸ Add a printer')+'</button></div>'
    +(addOpen? prtJumpHTML() : '')+'</div>'
@@ -1569,7 +1569,7 @@ RENDER.print=function(app){
           +(PRT_SLICE.error? '<p class="small bad" style="margin-top:8px">'+esc(PRT_SLICE.error)+'</p>' : '')
           +'</div>'
           +prtSliceResultHTML()
-          +(_sl? '<div class="card" style="margin-top:12px"><h3>Layer preview — actual sliced layers</h3><canvas id="prtLayerCv" width="720" height="420" style="width:100%;max-width:720px;background:#0a0b0d"></canvas><div class="field" style="margin-top:10px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+(PRT_SLICE.viewLayer+1)+' of '+_sl.parsed.layerCount+'</b> · Z '+fmt(_sl.parsed.layers[PRT_SLICE.viewLayer].z,2)+' mm</label><input type="range" min="0" max="'+(_sl.parsed.layerCount-1)+'" value="'+PRT_SLICE.viewLayer+'" oninput="prtSliceScrub(this.value)"></div><p class="small mut">Top view of the toolpath on this layer, parsed from the same G-code file you download — orange outer wall, pale inner walls, green skin, blue infill, grey skirt, red support. The papaya plane in the viewport above tracks the same layer.</p></div>' : ''))
+          +(_sl? '<div class="card" style="margin-top:12px"><h3>Layer preview — actual sliced layers</h3><canvas id="prtLayerCv" width="720" height="420" style="width:100%;max-width:720px;background:#f2f3f5"></canvas><div class="field" style="margin-top:10px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+(PRT_SLICE.viewLayer+1)+' of '+_sl.parsed.layerCount+'</b> · Z '+fmt(_sl.parsed.layers[PRT_SLICE.viewLayer].z,2)+' mm</label><input type="range" min="0" max="'+(_sl.parsed.layerCount-1)+'" value="'+PRT_SLICE.viewLayer+'" oninput="prtSliceScrub(this.value)"></div><p class="small mut">Top view of the toolpath on this layer, parsed from the same G-code file you download — orange outer wall, amber inner walls, green skin, blue infill, grey skirt, red support. The papaya plane in the viewport above tracks the same layer.</p></div>' : ''))
       +'<div class="field" style="margin-top:12px"><label>Scrub layers (model plane) — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">The papaya plane scrubs through the loaded model at the chosen layer height.'+(PRT.zones.length?' Painted zones ('+PRT.zones.length+') are included in the estimate at their own densities and wall counts.':'')+'</p>';
       setTimeout(prtSliceDrawLayer,30); }
     insp=estInsp; }
@@ -1609,15 +1609,15 @@ RENDER.print=function(app){
     insp=estInsp+inspSection('Weak axis','<p class="small mut">Expected weak axis for '+PRT.orient+': cross-layer tension at layer boundaries under bending. If the real load case pulls across the layers, no orientation fixes that — it is a design change (in PF3DDesign), and this panel says so rather than scoring around it.</p>'); }
   else if(step==='farm'){ prtHistorySeed();
     center='<h2 style="font-size:17px;margin-bottom:6px">Printer farm</h2><p class="small" style="color:var(--ink2);max-width:780px">The registered fleet — in-house machines and bureau profiles — with last-reported status, the job on each, and the material actually loaded. Assign the current job only to a compatible, available machine; preparation and release stay on the Production job stage.</p>'
-    + prtFleetRows().map(function(f,i){ var compat=f.process===mc.process; return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+f.name+'</b> <span class="chip">'+f.process+'</span> <span class="chip">'+f.status+'</span></div>'+(compat&&(f.status==='Idle'||f.status==='Queued')? '<button class="small primary" onclick="prtAssign('+i+')"'+(hasM?'':' disabled')+'>Assign PJ-2214</button>' : compat? '<span class="small mut">Busy</span>' : '<span class="small mut">Different process</span>')+'</div><dl class="kv" style="margin-top:7px"><dt>Current job</dt><dd style="font-family:var(--sans)">'+f.job+'</dd><dt>Loaded</dt><dd style="font-family:var(--sans)">'+f.mat+'</dd></dl>'+(f.status==='Printing'?'<div class="bar" style="margin-top:8px"><i style="width:'+f.prog+'%"></i></div><p class="small mut" style="margin-top:5px">'+f.prog+'% through the current job (last status report held in session)</p>':'')+'</div>'; }).join('')
+    + prtFleetRows().map(function(f,i){ var compat=f.process===mc.process; return '<div class="card menucard" style="margin-bottom:10px"><div class="spread"><div><b>'+f.name+'</b> <span class="chip">'+f.process+'</span> <span class="chip">'+f.status+'</span></div>'+(compat&&(f.status==='Idle'||f.status==='Queued')? '<button class="small primary" onclick="prtAssign('+i+')"'+(hasM?'':' disabled')+'>Assign PJ-2214</button>' : compat? '<span class="small mut">Busy</span>' : '<span class="small mut">Different process</span>')+'</div><dl class="kv" style="margin-top:7px"><dt>Current job</dt><dd style="font-family:var(--sans)">'+f.job+'</dd><dt>Loaded</dt><dd style="font-family:var(--sans)">'+f.mat+'</dd></dl>'+(f.status==='Printing'?'<div class="bar" style="margin-top:8px"><i style="width:'+f.prog+'%"></i></div><p class="small mut" style="margin-top:5px">'+f.prog+'% through the current job (last status report held in session)</p>':'')+'</div>'; }).join('')
     +'<p class="small mut">Fleet rules from the brief: jobs go only to compatible devices, printer credentials are handled separately from account sign-in, and a bureau profile is a validated service profile — not a claim of a live connection.</p>';
     insp=estInsp+inspSection('Queue for PJ-2214', kv([['Process needed',mc.process],['Compatible machines',String(prtFleetRows().filter(function(f){return f.process===mc.process;}).length)],['Batch','× '+PRT.qty+' · '+E.builds+' build'+(E.builds>1?'s':'')],['Est. machine time',fmtDur(E.builds*E.machineMins)]])); }
   else if(step==='history'){ prtHistorySeed();
     center='<h2 style="font-size:17px;margin-bottom:6px">Print history &amp; material traceability</h2><p class="small" style="color:var(--ink2);max-width:780px">Every job — completed, failed or released — chained to its model revision, machine profile and the material batch actually loaded, and mirrored into PFVault. Failed jobs stay in the record; that is what makes the chain worth anything.</p>'
-    +'<div class="card" style="margin-bottom:12px"><h3>Job history</h3><table><thead><tr><th>Job</th><th>When</th><th>Part · Rev</th><th>Machine</th><th>Material · batch</th><th>Used</th><th>Settings</th><th>Outcome</th></tr></thead><tbody>'
+    +'<div class="card menucard" style="margin-bottom:12px"><h3>Job history</h3><table><thead><tr><th>Job</th><th>When</th><th>Part · Rev</th><th>Machine</th><th>Material · batch</th><th>Used</th><th>Settings</th><th>Outcome</th></tr></thead><tbody>'
     + S.printHistory.map(function(h){ return '<tr><td class="mono">'+h.id+'</td><td class="small">'+h.when+'</td><td>'+esc(h.part)+' · '+h.rev+'</td><td class="small">'+h.machine+'</td><td class="small">'+h.mat+' · <span class="mono">'+h.batch+'</span></td><td class="mono">'+h.grams.toLocaleString()+' g</td><td class="small">'+h.settings+'</td><td>'+(h.outcome.indexOf('Failed')===0?'<span class="bad">'+h.outcome+'</span>':h.outcome.indexOf('Completed')===0?'<span class="ok">'+h.outcome+'</span>':h.outcome)+'</td></tr>'; }).join('')
     +'</tbody></table><div class="row" style="margin-top:10px"><button class="primary" onclick="prtTraceDownload()"'+(hasM?'':' disabled')+'>Download traceability record (JSON)</button><button onclick="openApp(\'vault\')">Open in PFVault</button></div></div>'
-    +'<div class="card"><h3>Material batches &amp; spools</h3><table><thead><tr><th>Spool / batch</th><th>Material</th><th>Batch</th><th>Remaining</th><th>Supplier</th></tr></thead><tbody>'
+    +'<div class="card menucard"><h3>Material batches &amp; spools</h3><table><thead><tr><th>Spool / batch</th><th>Material</th><th>Batch</th><th>Remaining</th><th>Supplier</th></tr></thead><tbody>'
     + PRT_SPOOLS.map(function(s){ return '<tr><td class="mono">'+s.id+'</td><td>'+s.mat+'</td><td>'+s.batch+'</td><td class="mono">'+s.left+' g</td><td>'+s.sup+'</td></tr>'; }).join('')
     +'</tbody></table><p class="small mut" style="margin-top:8px">Releasing PJ-2214 writes its record here and a released asset into PFVault, and draws the batch grams down on the spool loaded for it ('+prtBatchFor(E)+').</p></div>';
     insp=estInsp+inspSection('Trace chain','<p class="small mut">Project '+esc(proj().name)+' Rev '+proj().rev+' → job PJ-2214 → '+mc.name+' ('+(mc.validated||'database profile')+') → '+E.matLabel+' · batch '+prtBatchFor(E)+'. Any link can be followed into PFVault, where the released job file is held as an asset.</p>'); }
