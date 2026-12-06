@@ -59,7 +59,11 @@ function revFeatRows(res){ return res.features.map(function(f){ var acc=REV.acce
  * Pipeline: index -> region growing (25° dihedral, manifold edges only)
  * -> merge pass (agreeing fits) -> per-region least-squares fits
  * (plane / cylinder / sphere / cone, simplest within tolerance) ->
- * split pass (fillet blended tangentially into flat walls) -> feature
+ * split pass (fillet blended tangentially into flat walls) + bevel peel
+ * (tangentially-joined bevel bands inside regions that fit a primitive
+ * only because the band biases the fit, and inside split cores the old
+ * pass cannot break down: peel the band off its fitted core, re-segment
+ * the pooled peel faces into arc chains) -> feature
  * merge -> holes (inward cylinder wall + circular boundary loops) ->
  * fillets (small radius, limited span, next to a plane) -> confidence
  * (never silently guessed: RMS > tol caps at 0.49, status candidate) ->
@@ -371,6 +375,17 @@ function revClassifyRegion(ix, F, region, tol) {
   }
   var plane = revFitPlane(pts);
   var ps = rvResidStats(plane.residuals, pts);
+  // A chain-validated band carries its cylinder fit (region.band) — check
+  // it BEFORE the plane, because a shallow band also fits a plane within
+  // tolerance (its rows form a shallow tent) and the plane-first order
+  // would hide it. The band is only trusted because the chain validated
+  // it as a cylinder (near-exact fit, face centroids on the surface) —
+  // see revSegmentPool. A band's plane fit is inexact (RMS > 0), so an
+  // exact flat face can never be mistaken for one.
+  if (region.band && ps.rms > 0.001) {
+    var bs = rvResidStats(region.band.residuals, pts);
+    return Object.assign(base, { kind: 'cylinder', fit: region.band, stats: bs });
+  }
   if (ps.rms <= tol) return Object.assign(base, { kind: 'plane', fit: plane, stats: ps });
   var cyl = revFitCylinder(pts, F, region.faces);
   var cs = cyl ? rvResidStats(cyl.residuals, pts) : null;
@@ -448,6 +463,315 @@ function revSplitRegion(ix, F, region, tol) {
   var rest = faces.filter(function (t) { return !assigned.has(t); });
   if (rest.length >= 3) subs.push({ id: -1, faces: rest });
   if (subs.length < 2) return null;
+  return subs;
+}
+
+/* Bevel peel (gap 5 fix) — tangentially-joined bevel bands.
+   A bevel band joins the faces it blends into with a dihedral below the
+   25 deg region-growing threshold, so region growing (correctly) merges
+   face + band + wall into one smooth patch — and the old split pass only
+   runs on regions that fit NO primitive, and only extracts flat clusters
+   that are a large share of the region. Two failure modes follow:
+   (a) the merged patch still fits a plane / cylinder within tolerance,
+       so the split pass never runs and the fit is BIASED by the band
+       (a THREE extrude bevel row sits 22.5 deg off the face normal and
+       up to the bevel size off the fitted plane, pulling a plate-face
+       offset by ~0.43 mm and a hole radius by ~0.43 mm);
+   (b) the patch fits nothing, the split pass extracts the large flat
+       faces, but the side walls and the bevel rows are too small a share
+       of the region to be extracted, so the curved core stays freeform.
+   The peel handles both. It never changes a fit: it only re-segments
+   faces, and every sub-region is refitted and re-classified afterwards.
+   Contamination test: a plane / cylinder region is contaminated when
+   faces whose normals are far off the fitted primitive's expected
+   direction (5 deg) make up a real share of it. The core is then the
+   faces that agree with a refit of the primitive (normal within 3 deg
+   AND every vertex within tolerance of the refitted surface); the rest
+   is the peel. Peeled faces from every region are pooled and
+   re-segmented together (a band's rows live in two different regions —
+   one row rides with the face, the next with the wall — so no single
+   region's peel contains a whole band): normal-coherent clusters,
+   then arc chains — adjacent clusters whose points fit ONE cylinder
+   within tolerance, whose normals are all perpendicular to that
+   cylinder's axis, and whose normals turn by >= 20 deg about it.
+   A chain is a cylindrical band (a fillet when small and next to a
+   plane); a substantial flat cluster stands alone as a plane; anything
+   left is grouped by connectedness (a torus rim band around a hole, a
+   spherical corner patch) and classified as it is — freeform, never
+   forced into a cylinder it is not. */
+var REV_PEEL_NORMAL_DEG = 3;    // normal agreement for a core face / a flat cluster
+var REV_PEEL_CONTAM_DEG = 5;    // a face this far off the fitted primitive is contamination
+var REV_ARC_MIN_SPAN_DEG = 30;  // a cylindrical band must turn its normals by at least this much (a torus patch only fits a cylinder over a short arc — ~28° at this tessellation — so the span is the backstop that keeps short torus arcs from chaining; true bands turn 90°)
+var REV_ARC_MIN_PTS = 6;        // ... and carry at least this many distinct points
+var REV_ALONE_MIN_AREA = 1.0;   // a flat cluster smaller than this never stands alone (bevel / corner fragment)
+
+/* Faces of one region, split into connected components (dual graph). */
+function revConnectedComponents(ix, F, faces) {
+  var inSet = new Set(faces), seen = new Set(), comps = [];
+  faces.forEach(function (s) {
+    if (seen.has(s)) return;
+    var comp = [], stack = [s]; seen.add(s);
+    while (stack.length) {
+      var t = stack.pop(); comp.push(t);
+      F.nbrs[t].forEach(function (u) { if (inSet.has(u) && !seen.has(u)) { seen.add(u); stack.push(u); } });
+    }
+    comps.push(comp);
+  });
+  return comps;
+}
+
+/* How many faces of a plane / cylinder region disagree with the fitted
+   primitive's expected normal direction — 0 when the region is clean
+   (an exact CAD region has none). Returns the count when it is a real
+   share (>= 3 faces and >= 1% of the region), else 0. */
+function revRegionContaminated(ix, F, region, fit, tol) {
+  if (!fit || (fit.kind !== 'plane' && fit.kind !== 'cylinder') || !fit.fit) return 0;
+  var n = region.faces.length, bad = 0, i, t;
+  if (fit.kind === 'plane') {
+    var nn = fit.fit.normal, cosC = Math.cos(REV_PEEL_CONTAM_DEG * Math.PI / 180);
+    for (i = 0; i < n; i++) {
+      t = region.faces[i];
+      var d = Math.abs(F.normals[t * 3] * nn[0] + F.normals[t * 3 + 1] * nn[1] + F.normals[t * 3 + 2] * nn[2]);
+      if (d < cosC) bad++;
+    }
+  } else {
+    var ax = fit.fit.axis, sinC = Math.sin(REV_PEEL_CONTAM_DEG * Math.PI / 180);
+    for (i = 0; i < n; i++) {
+      t = region.faces[i];
+      var da = Math.abs(F.normals[t * 3] * ax[0] + F.normals[t * 3 + 1] * ax[1] + F.normals[t * 3 + 2] * ax[2]);
+      if (da > sinC) bad++;
+    }
+  }
+  return (bad >= 3 && bad >= 0.01 * n) ? bad : 0;
+}
+
+/* Split a contaminated plane / cylinder region into its flat or
+   cylindrical core and the bevel peel. The core is refitted from its
+   own faces only, so the refit is unbiased by the band. Returns
+   { core, peel } or null when no clean split exists (the region is
+   left exactly as it was — the peel never degrades a region). */
+function revPeelCore(ix, F, region, fit, tol) {
+  var cosN = Math.cos(REV_PEEL_NORMAL_DEG * Math.PI / 180);
+  var sinN = Math.sin(REV_PEEL_NORMAL_DEG * Math.PI / 180);
+  var seed = [], core = [], peel = [], i, t, v;
+  function faceOnPlane(tt, pl) {
+    for (var q = 0; q < 3; q++) {
+      var id = ix.indices[tt * 3 + q];
+      var dist = Math.abs((ix.positions[id * 3] - pl.centre[0]) * pl.normal[0] + (ix.positions[id * 3 + 1] - pl.centre[1]) * pl.normal[1] + (ix.positions[id * 3 + 2] - pl.centre[2]) * pl.normal[2]);
+      if (dist > tol) return false;
+    }
+    return true;
+  }
+  function faceOnCylinder(tt, cy) {
+    for (var q = 0; q < 3; q++) {
+      var id = ix.indices[tt * 3 + q];
+      var dp = [ix.positions[id * 3] - cy.centre[0], ix.positions[id * 3 + 1] - cy.centre[1], ix.positions[id * 3 + 2] - cy.centre[2]];
+      var axd = dp[0] * cy.axis[0] + dp[1] * cy.axis[1] + dp[2] * cy.axis[2];
+      var rad = Math.sqrt(Math.max(0, dp[0] * dp[0] + dp[1] * dp[1] + dp[2] * dp[2] - axd * axd));
+      if (Math.abs(rad - cy.radius) > tol) return false;
+    }
+    return true;
+  }
+  if (fit.kind === 'plane') {
+    var n0 = fit.fit.normal;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * n0[0] + F.normals[tt * 3 + 1] * n0[1] + F.normals[tt * 3 + 2] * n0[2]);
+      if (d >= cosN) seed.push(tt);
+    });
+    if (!seed.length || seed.length >= region.faces.length) return null;
+    var p1 = revFitPlane(revRegionPoints(ix, { faces: seed }));
+    if (!p1) return null;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * p1.normal[0] + F.normals[tt * 3 + 1] * p1.normal[1] + F.normals[tt * 3 + 2] * p1.normal[2]);
+      if (d >= cosN && faceOnPlane(tt, p1)) core.push(tt);
+    });
+    if (!core.length || core.length >= region.faces.length) return null;
+    var p2 = revFitPlane(revRegionPoints(ix, { faces: core }));
+    if (!p2 || rvResidStats(p2.residuals, null).rms > tol) return null;
+  } else {
+    var a0 = fit.fit.axis;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * a0[0] + F.normals[tt * 3 + 1] * a0[1] + F.normals[tt * 3 + 2] * a0[2]);
+      if (d <= sinN) seed.push(tt);
+    });
+    if (!seed.length || seed.length >= region.faces.length) return null;
+    var c1 = revFitCylinder(revRegionPoints(ix, { faces: seed }), F, seed);
+    if (!c1) return null;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * c1.axis[0] + F.normals[tt * 3 + 1] * c1.axis[1] + F.normals[tt * 3 + 2] * c1.axis[2]);
+      if (d <= sinN && faceOnCylinder(tt, c1)) core.push(tt);
+    });
+    if (!core.length || core.length >= region.faces.length) return null;
+    var c2 = revFitCylinder(revRegionPoints(ix, { faces: core }), F, core);
+    if (!c2 || rvResidStats(c2.residuals, null).rms > tol) return null;
+  }
+  peel = region.faces.filter(function (tt) { return core.indexOf(tt) < 0; });
+  if (!peel.length) return null;
+  return { core: core, peel: peel };
+}
+
+/* Re-segment pooled peel faces into sub-regions: normal-coherent
+   clusters, then arc chains (cylindrical bands), then connected
+   residual components. Returns sub-regions ({ id: -1, faces }). */
+function revSegmentPool(ix, F, poolFaces, tol) {
+  if (!poolFaces.length) return [];
+  var inPool = new Set(poolFaces);
+  var cosN = Math.cos(REV_PEEL_NORMAL_DEG * Math.PI / 180);
+  var sinA = Math.sin(5 * Math.PI / 180);
+  // 1. normal-coherent clusters (flood fill from a seed normal)
+  var assigned = new Set(), clusters = [];
+  poolFaces.forEach(function (s) {
+    if (assigned.has(s)) return;
+    var sn = [F.normals[s * 3], F.normals[s * 3 + 1], F.normals[s * 3 + 2]];
+    var cl = [], stack = [s]; assigned.add(s);
+    while (stack.length) {
+      var t = stack.pop(); cl.push(t);
+      F.nbrs[t].forEach(function (u) {
+        if (!inPool.has(u) || assigned.has(u)) return;
+        var d = sn[0] * F.normals[u * 3] + sn[1] * F.normals[u * 3 + 1] + sn[2] * F.normals[u * 3 + 2];
+        if (d >= cosN) { assigned.add(u); stack.push(u); }
+      });
+    }
+    clusters.push({ faces: cl, normal: sn });
+  });
+  // cluster adjacency (clusters sharing a mesh edge)
+  var cId = new Map();
+  clusters.forEach(function (c, i) { c.faces.forEach(function (t) { cId.set(t, i); }); });
+  var adj = clusters.map(function () { return []; });
+  poolFaces.forEach(function (t) {
+    F.nbrs[t].forEach(function (u) {
+      if (!inPool.has(u)) return;
+      var a = cId.get(t), b = cId.get(u);
+      if (a !== b && adj[a].indexOf(b) < 0) { adj[a].push(b); adj[b].push(a); }
+    });
+  });
+  function clusterArea(c) { var a = 0; c.faces.forEach(function (t) { a += F.areas[t]; }); return a; }
+  function clusterPoints(c) { return revRegionPoints(ix, { faces: c.faces }); }
+  // Cylinder fit of a set of clusters. A band is a cylinder: its
+  // vertices must lie ON a cylinder, not merely near one. A torus patch
+  // (a hole-rim bevel) also admits a good tilted-cylinder fit over a
+  // limited arc — a 28° arc fits at RMS 0.00096 / max 0.00171, a 57°
+  // arc at RMS 0.002, a 94° arc at RMS 0.009 — so the fit must be
+  // near-exact (RMS ≤ 0.0005, max ≤ 0.001 mm; true bands fit at
+  // 0.000000). And the fit must hold across the face interiors, not
+  // just at the vertices: four flat walls of a rectangular tube have
+  // corner vertices exactly on the circumscribed circle (RMS 0.000)
+  // while their face centroids sit millimetres inside it, so each face
+  // centroid must lie within tol of the cylinder too. The span check
+  // is deliberately NOT applied here — an intermediate chain of two
+  // rows of a fine band spans little; the span is validated only once
+  // the chain is complete.
+  function chainFitRaw(cs) {
+    var faces = [], pts = [];
+    cs.forEach(function (c) { faces = faces.concat(c.faces); pts = pts.concat(clusterPoints(c)); });
+    if (pts.length < REV_ARC_MIN_PTS) return null;
+    var fit = revFitCylinder(pts, F, faces);
+    if (!fit) return null;
+    var st = rvResidStats(fit.residuals, pts);
+    if (st.rms > 0.0005 || st.max > 0.001) return null;
+    for (var i = 0; i < cs.length; i++) {
+      var d = Math.abs(cs[i].normal[0] * fit.axis[0] + cs[i].normal[1] * fit.axis[1] + cs[i].normal[2] * fit.axis[2]);
+      if (d > sinA) return null;
+    }
+    var maxC = 0;
+    for (var ci = 0; ci < cs.length; ci++) {
+      for (var fi = 0; fi < cs[ci].faces.length; fi++) {
+        var t = cs[ci].faces[fi];
+        var cc = [F.cents[t * 3], F.cents[t * 3 + 1], F.cents[t * 3 + 2]];
+        var dc = [cc[0] - fit.centre[0], cc[1] - fit.centre[1], cc[2] - fit.centre[2]];
+        var ax = dc[0] * fit.axis[0] + dc[1] * fit.axis[1] + dc[2] * fit.axis[2];
+        var rad = Math.sqrt(Math.max(0, dc[0] * dc[0] + dc[1] * dc[1] + dc[2] * dc[2] - ax * ax));
+        maxC = Math.max(maxC, Math.abs(rad - fit.radius));
+      }
+    }
+    if (maxC > tol) return null;
+    return { fit: fit, rms: st.rms };
+  }
+  function chainSpanDeg(cs, axis) {
+    var angs = cs.map(function (c) {
+      var n = c.normal;
+      var along = n[0] * axis[0] + n[1] * axis[1] + n[2] * axis[2];
+      var px = n[0] - along * axis[0], py = n[1] - along * axis[1], pz = n[2] - along * axis[2];
+      var l = Math.sqrt(px * px + py * py + pz * pz);
+      if (l < 1e-9) return 0;
+      px /= l; py /= l; pz /= l;
+      var tmp = Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      var u = rvNorm(rvCross(axis, tmp)), v = rvCross(axis, u);
+      return Math.atan2(px * v[0] + py * v[1] + pz * v[2], px * u[0] + py * u[1] + pz * u[2]);
+    });
+    angs.sort(function (a, b) { return a - b; });
+    var maxGap = 0, g;
+    for (g = 0; g < angs.length; g++) {
+      var gap = (g === angs.length - 1) ? (angs[0] + 2 * Math.PI - angs[g]) : (angs[g + 1] - angs[g]);
+      if (gap > maxGap) maxGap = gap;
+    }
+    return 360 - maxGap * 180 / Math.PI;
+  }
+  // 2. greedy arc chains: grow from each unclaimed cluster, adding the
+  // adjacent cluster that keeps the tightest cylinder fit. Only planar
+  // strips (a cluster of 2+ faces, i.e. one triangulated quad of a
+  // developable band) may seed or join a chain: a torus patch's quads
+  // are non-planar, so they shatter into single triangles, and single
+  // triangles of a torus patch admit good tilted-cylinder fits over
+  // limited arcs — chaining them invents fillets (R2.76) and cylinders
+  // (Ø20.52) that do not exist.
+  var claimed = new Array(clusters.length).fill(false);
+  var subs = [];
+  for (var ci = 0; ci < clusters.length; ci++) {
+    if (claimed[ci] || clusters[ci].faces.length < 2) continue;
+    var chain = [clusters[ci]], chainIds = [ci];
+    var grown = true;
+    while (grown) {
+      grown = false;
+      var cands = new Set();
+      chainIds.forEach(function (id) { adj[id].forEach(function (j) { if (!claimed[j] && chainIds.indexOf(j) < 0 && clusters[j].faces.length >= 2) cands.add(j); }); });
+      var bestJ = -1, best = null;
+      cands.forEach(function (j) {
+        var f = chainFitRaw(chain.concat([clusters[j]]));
+        if (f && (!best || f.rms < best.rms)) { best = f; bestJ = j; }
+      });
+      if (bestJ >= 0) { chain.push(clusters[bestJ]); chainIds.push(bestJ); grown = true; }
+    }
+    if (chain.length >= 2) {
+      var vf = chainFitRaw(chain);
+      if (vf && chainSpanDeg(chain, vf.fit.axis) >= REV_ARC_MIN_SPAN_DEG) {
+        chainIds.forEach(function (id) { claimed[id] = true; });
+        var allFaces = [];
+        chain.forEach(function (c) { allFaces = allFaces.concat(c.faces); });
+        // Carry the validated cylinder fit: a shallow band also fits a
+        // plane within tolerance, so revClassifyRegion must not re-derive
+        // the primitive for it — the chain already proved it is a band.
+        subs.push({ id: -1, faces: allFaces, band: vf.fit });
+        continue;
+      }
+    }
+    // Not a chain: a substantial flat cluster stands alone as a plane;
+    // anything smaller stays unclaimed for the residual grouping below
+    // (a single quad of a torus rim band is planar too, but it is not
+    // a surface — its area gives it away).
+    if (clusters[ci].faces.length >= 2 && clusterArea(clusters[ci]) >= REV_ALONE_MIN_AREA) {
+      var cpts = clusterPoints(clusters[ci]);
+      var pl = revFitPlane(cpts);
+      if (pl && rvResidStats(pl.residuals, cpts).rms <= tol) {
+        claimed[ci] = true;
+        subs.push({ id: -1, faces: clusters[ci].faces.slice() });
+      }
+    }
+  }
+  // 3. residual grouping: unclaimed clusters, connected components
+  var restSet = new Set(), seenR = new Set();
+  clusters.forEach(function (c, i) { if (!claimed[i]) restSet.add(i); });
+  restSet.forEach(function (i) {
+    if (seenR.has(i)) return;
+    var comp = [], stack = [i]; seenR.add(i);
+    while (stack.length) {
+      var x = stack.pop(); comp.push(x);
+      adj[x].forEach(function (j) { if (restSet.has(j) && !seenR.has(j)) { seenR.add(j); stack.push(j); } });
+    }
+    var faces = [];
+    comp.forEach(function (k) { faces = faces.concat(clusters[k].faces); });
+    subs.push({ id: -1, faces: faces });
+  });
   return subs;
 }
 
@@ -794,15 +1118,42 @@ function revRecognise(tris, opts) {
   var fits1 = merged.map(function (r) { return revClassifyRegion(ix, F, r, tol); });
   // split pass: a region that fits no primitive may be a fillet blended
   // tangentially into flat walls (one smooth patch, two shapes). Split the
-  // flat clusters off and refit the curved core.
+  // flat clusters off and refit the curved core. A split core that still
+  // fits nothing goes to the bevel peel below, as do the bevel rows
+  // peeled off plane / cylinder regions whose fit was biased by them.
   var regions = [];
+  var peelPool = [];
   merged.forEach(function (r, i) {
     if (fits1[i].kind === 'freeform' && r.faces.length >= 6) {
       var subs = revSplitRegion(ix, F, r, tol);
-      if (subs) { subs.forEach(function (s) { regions.push(s); }); return; }
+      if (subs) {
+        subs.forEach(function (s) {
+          var sf = revClassifyRegion(ix, F, s, tol);
+          if (sf.kind === 'freeform' && s.faces.length >= 6) peelPool = peelPool.concat(s.faces);
+          else regions.push(s);
+        });
+        return;
+      }
+      peelPool = peelPool.concat(r.faces);
+      return;
+    }
+    if ((fits1[i].kind === 'plane' || fits1[i].kind === 'cylinder') && revRegionContaminated(ix, F, r, fits1[i], tol)) {
+      var peeled = revPeelCore(ix, F, r, fits1[i], tol);
+      if (peeled) {
+        revConnectedComponents(ix, F, peeled.core).forEach(function (comp) { regions.push({ id: -1, faces: comp }); });
+        peelPool = peelPool.concat(peeled.peel);
+        return;
+      }
     }
     regions.push(r);
   });
+  // bevel peel: re-segment every peeled face together — a band's rows
+  // live in two different regions, so no single region's peel contains
+  // a whole band. Normal-coherent clusters, then arc chains (cylindrical
+  // bands), then connected residual components.
+  if (peelPool.length) {
+    revSegmentPool(ix, F, peelPool, tol).forEach(function (s) { regions.push(s); });
+  }
   regions.forEach(function (r, i) { r.id = i; });
   var fits = regions.map(function (r) { return revClassifyRegion(ix, F, r, tol); });
   var built = revBuildFeatures(ix, F, regions, fits, tol);
