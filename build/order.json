@@ -1,8 +1,8 @@
 {
- "source": "v5.5 (CNC 2.5D toolpath engine) \u2014 assembled from split fragments",
- "source_md5": "327280eab7b9e5b1d3158e43079aed96",
- "source_bytes": 4109667,
- "note": "v5.5: CNC runs a real 2.5D toolpath engine (Clipper2 offsets; facing/pocket/profile/drill; move-ledger cycle time; stock sim; collision check; validated generic 3-axis VMC post; cncCycleMins() now computed, was null). Vendor files under src/vendor/cam/ (cam-engine.js, clipper2z.js/.wasm \u2014 clipper2-wasm@0.4.0, md5-verified vs spike pins) are separate files, NOT inlined. v5.4: Stress runs real FEA (CalculiX 2.22 + single-threaded Gmsh 4.15.2 in a Worker, beam benchmark + convergence study vs theory, von Mises/displacement/FoS modes, reports with verification evidence; nothing labelled certified without evidence; C3D8/C3D10 only \u2014 C3D20 broken; per-element strain-energy densities + compliance exposed for gap 9 SIMP). v5.3: Print slices real G-code (CuraEngine 4.6.1 worker, per-printer .def.json, layer preview from sliced layers, estimates from the metadata callback; FDM only). v5.2: Reverse recognises shapes in a scan (segmentation + primitive recognition with confidence scores and a deviation report; reconstruction is the next slice). v5.1: Mesh runs a dedicated topology-aware engine (manifold-3d + meshoptimizer 1.3.0). v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/). About box + Control Console status bumped to v5.4.",
+ "source": "v5.10 (Print printer picker: Technology->Manufacturer->Model->Variant jump menus; PF3D validated-profiles section removed from picker UI) — assembled from split fragments",
+ "source_md5": "2e2c69ad89c8171eec89fc223deb10c2",
+ "source_bytes": 4242831,
+ "note": "v5.10: Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants — the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the Printers-step picker and the send-modal fallback, PRT_MACHINES data kept for slicing defaults. v5.9: bevel-recognition fix (in flight, not landed). v5.8: Control security (held, backend pending). v5.5: CNC runs a real 2.5D toolpath engine (Clipper2 offsets; facing/pocket/profile/drill; move-ledger cycle time; stock sim; collision check; validated generic 3-axis VMC post; cncCycleMins() now computed, was null). Vendor files under src/vendor/cam/ (cam-engine.js, clipper2z.js/.wasm — clipper2-wasm@0.4.0, md5-verified vs spike pins) are separate files, NOT inlined. v5.4: Stress runs real FEA (CalculiX 2.22 + single-threaded Gmsh 4.15.2 in a Worker, beam benchmark + convergence study vs theory, von Mises/displacement/FoS modes, reports with verification evidence; nothing labelled certified without evidence; C3D8/C3D10 only — C3D20 broken; per-element strain-energy densities + compliance exposed for gap 9 SIMP). v5.3: Print slices real G-code (CuraEngine 4.6.1 worker, per-printer .def.json, layer preview from sliced layers, estimates from the metadata callback; FDM only). v5.2: Reverse recognises shapes in a scan (segmentation + primitive recognition with confidence scores and a deviation report; reconstruction is the next slice). v5.1: Mesh runs a dedicated topology-aware engine (manifold-3d + meshoptimizer 1.3.0). v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/). About box + Control Console status bumped to v5.4.",
  "fragments": [
   {
    "file": "src/head.html",
@@ -87,8 +87,8 @@
    "wrap": "js-open",
    "open": "<script>",
    "lines": "823-1198",
-   "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D)",
-   "bytes": 64585
+   "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.10: about text adds Print jump menus)",
+   "bytes": 64792
   },
   {
    "file": "src/core/geometry-bracket.js",
@@ -139,7 +139,7 @@
    "wrap": "js-close",
    "close": "</script>",
    "lines": "1540-2445",
-   "note": "PF3DControl app \u2014 OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
+   "note": "PF3DControl app — OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
    "bytes": 129452
   },
   {
@@ -154,7 +154,7 @@
    "file": "src/core/geometry-design.js",
    "wrap": "js-part",
    "lines": "2437-2501",
-   "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along \u2014 it sits between the two functions)",
+   "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along — it sits between the two functions)",
    "bytes": 6952
   },
   {
@@ -202,7 +202,7 @@
   {
    "file": "src/core/geometry-mesh.js",
    "wrap": "js-part",
-   "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity \u2014 ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
+   "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity — ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
    "bytes": 40622
   },
   {
@@ -232,14 +232,14 @@
    "wrap": "js-open",
    "open": "<script>",
    "lines": "4691-5519",
-   "note": "PF3DPrint app incl. printer profile database (Step 9)",
-   "bytes": 174513
+   "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI)",
+   "bytes": 181386
   },
   {
    "file": "src/apps/app-cnc.js",
    "wrap": "js-part",
    "lines": "5520-5539",
-   "note": "PF3DCNC app (Step 7) (v5.5: real 2.5D toolpath engine \u2014 was 3,344-byte stub)",
+   "note": "PF3DCNC app (Step 7) (v5.5: real 2.5D toolpath engine — was 3,344-byte stub)",
    "bytes": 17595
   },
   {
@@ -380,7 +380,7 @@
    "open": "<script>",
    "close": "</script>",
    "lines": "7376-7704",
-   "note": "B12 cloud sync v4.0 \u2014 MUST load last (Step 4: sync module)",
+   "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
    "bytes": 31934
   },
   {
