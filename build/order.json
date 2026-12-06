@@ -80,7 +80,7 @@
    "close": "</script>",
    "lines": "499-821",
    "note": "B3 core model: APPS, MATERIALS, TILES, S, model engine, saveLocal/loadLocal (Step 10)",
-   "bytes": 374854
+   "bytes": 374882
   },
   {
    "file": "src/core/shell.js",
@@ -88,7 +88,7 @@
    "open": "<script>",
    "lines": "823-1198",
    "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D)",
-   "bytes": 63882
+   "bytes": 64179
   },
   {
    "file": "src/core/geometry-bracket.js",
@@ -271,18 +271,25 @@
    "bytes": 56207
   },
   {
+   "file": "src/apps/app-optimise-simp.js",
+   "wrap": "js-part",
+   "lines": "",
+   "note": "PF3DOptimise SIMP core (gap 9, v5.6)",
+   "bytes": 20893
+  },
+  {
    "file": "src/apps/app-optimise.js",
    "wrap": "js-part",
    "lines": "6038-6087",
    "note": "PF3DOptimise app (Step 7)",
-   "bytes": 7065
+   "bytes": 39575
   },
   {
    "file": "src/apps/app-stress.js",
    "wrap": "js-part",
    "lines": "6088-6122",
    "note": "PF3DStress app (Step 7)",
-   "bytes": 36522
+   "bytes": 36571
   },
   {
    "file": "src/apps/app-inspect.js",
