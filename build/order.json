@@ -88,7 +88,7 @@
    "open": "<script>",
    "lines": "823-1198",
    "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D)",
-   "bytes": 64179
+   "bytes": 64585
   },
   {
    "file": "src/core/geometry-bracket.js",
@@ -183,7 +183,7 @@
    "wrap": "js-part",
    "lines": "3420-3495",
    "note": "PF3DReverse app (Step 8)",
-   "bytes": 75816
+   "bytes": 147717
   },
   {
    "file": "src/core/interchange-cad.js",
