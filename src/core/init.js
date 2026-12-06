@@ -11,6 +11,7 @@ S.step.studio='empty'; S.step.design='model'; S.step.reverse='import';
 logEvent('Session.Started','PF3D Studio web build — local processing, nothing uploaded');
 logEvent('Project.Loaded', proj().name+' ('+proj().code+') · Rev '+proj().rev);
 render();
+if(typeof syncVerBadge==='function') syncVerBadge();
 setTimeout(function(){ if(typeof studioMaybeOnboard==='function') studioMaybeOnboard(); }, 600);
 initSync();
 if(typeof modelRestore==='function') modelRestore();
