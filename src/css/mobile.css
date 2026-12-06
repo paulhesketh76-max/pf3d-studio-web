@@ -11,6 +11,8 @@ body.is-mobile #topbar nav.menus,body.is-mobile #appsBtn,body.is-mobile .syncwra
 body.is-mobile #topright{margin-left:auto;flex-wrap:nowrap;gap:8px;padding:0}
 body.is-mobile .brand{border-right:0;margin-right:0;padding:4px 2px;min-width:0}
 body.is-mobile .brand span{display:none}
+body.is-mobile .brand .verbadge{display:inline-flex;font-size:11px;padding:3px 7px}
+.m-home-head h1 .verbadge{vertical-align:middle}
 body.is-mobile .brand .pf3d,body.is-mobile .brand .appname{display:inline}
 body.is-mobile .avatar{width:44px;height:44px;min-height:44px;font-size:15px}
 /* no dock, no apps pop-down, no pop-outs, no drag ghosts on mobile */
