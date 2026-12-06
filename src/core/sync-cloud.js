@@ -157,7 +157,7 @@ function csPushModel(entry){ var meta=entry.meta; if(!meta) return Promise.resol
   }); }
 function csPushSuite(){ if(CS.applying) return Promise.resolve('ok');
   var doc={ schemaVersion:1, tasks:S.tasks, miles:S.miles, delivs:S.delivs, vault:S.vault, releases:S.releases, seq:S.seq,
-    events:(S.events||[]).slice(0,60), activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], updatedBy:csDeviceLabel(), originId:WIN_ID, updatedAtMs:Date.now() };
+    events:(S.events||[]).slice(0,60), activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), printers:(S.profile&&S.profile.printers)||[], printerUnits:(S.profile&&S.profile.printerUnits)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, printerTune:(S.profile&&S.profile.printerTune)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], updatedBy:csDeviceLabel(), originId:WIN_ID, updatedAtMs:Date.now() };
   try{ doc.updatedAt=firebase.firestore.FieldValue.serverTimestamp(); }catch(e){}
   return csUserRef().collection('suite').doc('state').set(doc).then(function(){ csUsageAdd(0,0,1); return 'ok'; }); }
 function csPushSlot(entry){ return csUserRef().collection('projects').doc(entry.projectId).set({ modelChecksum:entry.checksum||null, updatedAtMs:Date.now(), updatedBy:csDeviceLabel(), originId:WIN_ID },{merge:true}).then(function(){ csUsageAdd(0,0,1); return 'ok'; }); }
@@ -248,7 +248,7 @@ function csStart(){ if(CS.started){ csFlushOutbox(); return; }
     if(d.tasks) S.tasks=d.tasks; if(d.miles) S.miles=d.miles; if(d.delivs) S.delivs=d.delivs;
     if(d.vault){ S.vault=d.vault; if(typeof suiteMigrate==='function') suiteMigrate(); }
     if(d.releases) S.releases=d.releases;
-    if(Array.isArray(d.printers)||Array.isArray(d.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
+    if(Array.isArray(d.printers)||Array.isArray(d.printerUnits)||Array.isArray(d.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(Array.isArray(d.printerUnits)) S.profile.printerUnits=d.printerUnits; /* v5.18: per-printer units */ if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(d.printerTune) S.profile.printerTune=d.printerTune; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
     if(d.activeMachine && d.activeMachine!=='corexy220' && typeof PRT!=='undefined') PRT.machine=d.activeMachine; /* pre-v5.15 default 'corexy220' is not restored — see prtMachine() */
     if(typeof d.seq==='number'&&d.seq>S.seq) S.seq=d.seq;
     if(d.events) S.events=d.events;
