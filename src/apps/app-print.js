@@ -22,7 +22,11 @@ var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:5
      Zones start empty: paint them on the loaded model. */
   zones:[],
   zonesVer:1,
-  paint:{zone:0, tool:'paint', brush:10, reach:'through', view:'xray', z:12, newPct:60, newWalls:4}};
+  paint:{zone:0, tool:'paint', brush:10, reach:'through', view:'xray', z:12, newPct:60, newWalls:4},
+  /* Mesh validity gate (gap 7): explicit user override for slicing an
+     engine-invalid mesh; the cached verdict below. The override clears
+     whenever a new model revision loads (see prtValidity). */
+  validityOverride:false, _validityKey:'', _validity:null};
 var PRT_MACHINES=[
  {id:'corexy220', name:'CoreXY 220 — in-house', process:'FDM', vol:[220,220,250], rate:1.10, power:0.28, mats:'fdm', validated:'Validated 12 Nov 2026', note:'0.4 mm nozzle · PEI bed · polymers to 250 °C'},
  {id:'enclosed300', name:'Enclosed FDM 300 — in-house', process:'FDM', vol:[300,300,300], rate:1.60, power:0.45, mats:'fdmht', validated:'Validated 20 Nov 2026', note:'Heated chamber 65 °C · validated for PC, PA6, PET-CF and the full polymer library'},
@@ -584,7 +588,47 @@ function infBind(){ if(!modelLoaded()) return; var plan=document.getElementById(
    and is PLANNED, not built. Emitting the old toolpaths for an uploaded model
    would produce wrong G-code, so the slicer was deleted in v3.9 rather than
    kept as a fallback. Painted zones still drive the estimate (P1). */
-function prtGcodeDownload(){ toast('G-code export for uploaded models is PLANNED — this build does not slice arbitrary meshes, and will not emit the old sample toolpaths for your model.'); }
+function prtGcodeDownload(){ var v=prtValidity();
+  toast('G-code export for uploaded models is PLANNED — this build does not slice arbitrary meshes, and will not emit the old sample toolpaths for your model.'+(v? ' Mesh validity: '+prtValiditySummary(v)+'.' : '')); }
+/* ================= Print validity gate (gap 1 + gap 7) =================
+   The slicing gate calls the Mesh engine's STRICT validity verdict
+   (meshValidity): boundary = 0 AND non-manifold = 0 AND degenerate = 0
+   AND inconsistent-winding = 0. S.model.closed only means "no boundary
+   edges" — the bracket soup it calls watertight has 48 non-manifold edges
+   and 2 degenerate triangles, so it is kept here ONLY as a fallback note
+   when the engine verdict is unavailable. Never slice a mesh the engine
+   flags invalid without a warning and an explicit user override. */
+function prtValidity(){ var m=S.model; if(!m||!m.tris) return null;
+  var key=(m.checksum||'model')+'-e'+(m.editRev||0)+'-'+m.nTris;
+  if(PRT._validityKey===key && PRT._validity) return PRT._validity;
+  PRT.validityOverride=false; /* a new model revision clears any override */
+  var v;
+  if(typeof MESH_ENGINE!=='undefined' && MESH_ENGINE.meshValidity) v=MESH_ENGINE.meshValidity(m.tris);
+  else v={valid:false, reason:'mesh engine not loaded', engine:false, reasons:['mesh engine not loaded']};
+  if(!v.engine){ v.fallbackClosed=m.closed; v.fallbackNote='Engine verdict unavailable — legacy closed flag only (boundary edges).'; }
+  v.overridden=!!PRT.validityOverride;
+  PRT._validityKey=key; PRT._validity=v; return v; }
+function prtValiditySummary(v){ if(!v) return 'No model loaded.';
+  if(v.engine) return v.valid? 'Watertight — strict Mesh engine verdict' : 'INVALID — '+v.reasons.join('; ');
+  return 'Engine verdict unavailable ('+(v.reason||'')+') — legacy closed flag: '+(v.fallbackClosed?'Yes':'No')+' (boundary edges only)'; }
+function prtValidityCard(){ var v=prtValidity(); if(!v) return '';
+  var h='<div class="card" style="margin-bottom:12px"><h3>Mesh validity — slicing gate</h3><p class="small">'+esc(prtValiditySummary(v))+'</p>';
+  if(v.valid) h+='<p class="small mut">The Mesh engine validates this model watertight (no boundary, non-manifold, inconsistent-winding or degenerate defects). Slicing may proceed.</p>';
+  else if(v.engine) h+='<p class="small mut">The Mesh engine flags this model invalid. Slicing an invalid mesh is refused unless you override explicitly — heal it in PFMesh first (Heal mesh repairs holes, winding, duplicates and degenerate faces).</p><div class="row" style="margin-top:8px"><button onclick="openApp(\'mesh\')">Open PFMesh to heal</button><button onclick="prtValidityOverride()">Slice anyway — I accept the risk</button></div>';
+  else h+='<p class="small mut">'+esc(v.fallbackNote||'')+'</p>';
+  if(v.overridden && !v.valid) h+='<p class="small warn" style="margin-top:8px">Override active — you chose to slice despite the invalid verdict. The override clears when a new model revision is loaded.</p><button class="small" onclick="PRT.validityOverride=false;PRT._validity=null;render()">Clear override</button>';
+  return h+'</div>'; }
+function prtValidityOverride(){ PRT.validityOverride=true; if(PRT._validity) PRT._validity.overridden=true;
+  logEvent('TaskStatusChanged','Print: validity override — user chose to slice despite an invalid Mesh engine verdict ('+(PRT._validity? PRT._validity.reasons.join('; ') : '')+')');
+  toast('Override recorded — slicing will proceed despite the invalid mesh verdict. The override is logged.');
+  render(); }
+/* Slice entry point with the gate: valid (or overridden) models proceed
+   exactly as before; invalid models get the warning modal instead of a
+   silent slice. */
+function prtSliceGo(){ var v=prtValidity();
+  if(!v || v.valid || v.overridden){ var E=prtEstimate();
+    logEvent('TaskStatusChanged','Print: sliced PJ-2214 — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+' per part'); setStep('print','slice'); return; }
+  modal('<h2>Mesh validity — slicing refused</h2><p>The Mesh engine flags this model invalid:</p><p class="small"><b>'+esc(v.reasons.join('; '))+'</b></p><p class="small mut">Slicing an invalid mesh produces wrong toolpaths. Heal it in PFMesh first, or override explicitly — the override is logged against the job.</p><div class="row" style="margin-top:10px"><button class="primary" onclick="closeModal();openApp(\'mesh\')">Open PFMesh to heal</button><button onclick="closeModal();prtValidityOverride();prtSliceGo()">Slice anyway — I accept the risk</button><button onclick="closeModal()">Cancel</button></div>'); }
 /* ================= Print priorities: orientation, risk, strength, farm, traceability =================
    (1) Intelligent orientation — candidates scored on the brief §4 weighted
    objectives (support volume, build time/height, bed contact, surface quality,
@@ -701,7 +745,7 @@ function prtCuraPanel(E){ var pm=matById(proj().material);
   + cat('speed print speed travel','Speed','<div class="field"><label>Print speed — <b class="mono" style="color:var(--ink)">'+PRT.speed+' mm/s</b>'+(prtMachine().db&&prtMachine().row.speedMax? ' · manufacturer max '+prtMachine().row.speedMax+' mm/s (toolhead max)':'')+'</label><input type="range" min="20" max="'+(prtMachine().db&&prtMachine().row.speedMax? Math.max(100,prtMachine().row.speedMax):100)+'" step="5" value="'+PRT.speed+'" oninput="PRT.speed=Number(this.value);render()"></div><p class="small mut">Your speed drives the time estimate. A database profile\u2019s manufacturer max is a toolhead maximum, not a sustained print speed, and is never fed into the estimate as one.</p>')
   + cat('support supports tree organic','Support','<div class="field"><label>Support type</label>'+sel('support',['None','Standard','Tree'],PRT.support,'PRT.support=this.value;logEvent(\'TaskStatusChanged\',\'Print: support type — \'+this.value);render()')+'</div><p class="small mut">Paint-on support blockers/enforcers (brief §3) ride with the painted-zones stage in the full build.</p>')
   + cat('adhesion brim raft skirt build plate','Build plate adhesion','<div class="field"><label>Adhesion type</label>'+sel('adhesion',['Skirt','Brim','Raft','None'],PRT.adhesion,'PRT.adhesion=this.value;render()')+'</div>')
-  +'<button class="primary" style="width:100%;margin-top:10px" onclick="logEvent(\'TaskStatusChanged\',\'Print: sliced PJ-2214 — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+' per part\');setStep(\'print\',\'slice\')"'+(modelLoaded()?'':' disabled')+'>Slice — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+'</button>';
+  +'<button class="primary" style="width:100%;margin-top:10px" onclick="prtSliceGo()"'+(modelLoaded()?'':' disabled')+'>Slice — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+'</button>';
   return h; }
 VP_BUILD.print=function(vp){ var mc=prtMachine();
   if(S.model&&S.model.tris&&S.model.tris.length) vp.scene.add(modelGroup(0xd8b28a));
@@ -731,8 +775,8 @@ RENDER.print=function(app){
     else { controls='<p class="small" style="color:var(--ink2)">Powder processes need no supports and no infill settings: parts are nested in the chamber and the powder bed supports them. Material is priced on part volume plus the profile\'s refresh allowance; cool-down is elapsed time, not billed machine time.</p><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+' (measured footprint)</dd><dt>Cool-down</dt><dd>'+fmtDur(E.coolMins)+' per build — elapsed</dd></dl>'; }
     center=(hasM?'':'<div class="card" style="margin-bottom:12px">'+modelEmptyState('PF3DPrint','slice and prepare it')+'</div>')+machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','On edge (Y)','Flipped (top down)','Angled 45° (X)'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'"'+(hasM?'':' disabled')+' onclick="PRT.orient=\''+o+'\';logEvent(\'GeometryUpdated\',\'Print orientation: '+o+'\');render()">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">Intelligent orientation scores every candidate on support volume, build time, bed contact, surface quality and strength direction — recommended: <b style="color:var(--ink)">'+(hasM? prtBestOrient().id+' ('+prtBestOrient().total+'/100)' : '— upload a model first')+'</b>. <button class="small" onclick="setStep(\'print\',\'orient\')">Compare all five</button></p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
     insp=(mc.process==='FDM'? prtCuraPanel(E) : '')+estInsp; }
-  else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — the loaded model nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p></div>'; }
-    else { center='<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers</div></div><div class="field" style="margin-top:12px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">The papaya plane scrubs through the loaded model at the chosen layer height. G-code export for uploaded models is PLANNED in this build — the previous built-in slicer only knew the sample part and was removed rather than emit wrong toolpaths for your model.'+(PRT.zones.length?' Painted zones ('+PRT.zones.length+') are included in the estimate at their own densities and wall counts.':'')+'</p>'; }
+  else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+prtValidityCard()+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — the loaded model nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p></div>'; }
+    else { center=prtValidityCard()+'<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers</div></div><div class="field" style="margin-top:12px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">The papaya plane scrubs through the loaded model at the chosen layer height. G-code export for uploaded models is PLANNED in this build — the previous built-in slicer only knew the sample part and was removed rather than emit wrong toolpaths for your model.'+(PRT.zones.length?' Painted zones ('+PRT.zones.length+') are included in the estimate at their own densities and wall counts.':'')+'</p>'; }
     insp=estInsp; }
   else if(step==='estimate'){ center='<h2 style="font-size:17px;margin-bottom:8px">Cost, material & production-time estimate</h2><div class="row" style="margin-bottom:12px"><span class="chip">'+mc.name+'</span><span class="chip">'+mc.process+'</span><span class="chip">'+E.matLabel+'</span></div><div class="field" style="max-width:300px"><label>Batch quantity — <b class="mono" style="color:var(--ink)">'+PRT.qty+'</b></label><input type="range" min="1" max="500" step="1" value="'+PRT.qty+'" oninput="PRT.qty=Number(this.value);render()"></div><div class="grid g2"><div class="card"><h3>Per part</h3><table><tbody>'
       +'<tr><td>Material used</td><td class="mono">'+fmt(E.usedCm3,1)+' cm³ · '+fmt(E.grams,0)+' g</td></tr>'
