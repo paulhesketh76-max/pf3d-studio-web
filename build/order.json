@@ -1,8 +1,8 @@
 {
- "source": "v5.2 (Reverse recognition first slice) — assembled from split fragments",
- "source_md5": "53712f6f28165fc377226458d14e5f37",
- "source_bytes": 4037122,
- "note": "v5.2: Reverse recognises shapes in a scan (segmentation + primitive recognition: planes, cylinders, spheres, cones, holes, fillets, with confidence scores and a deviation report; reconstruction into an editable Design feature tree is the next slice, not this build). v5.1: Mesh runs a dedicated topology-aware engine (manifold-3d + meshoptimizer 1.3.0 QEM simplify, voxel remesh, healing, strict validity gate for Print; geometry-mesh.js core + app-mesh.js UI). v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded via module worker, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/); kernel box/fuse/cut + exact STEP export/import in the Design PropertyManager; bracket demo untouched. About box + Control Console status bumped to v5.2.",
+ "source": "v5.3 (Print slicing integration) — assembled from split fragments",
+ "source_md5": "6c08e3bf7a4a84d1c5a4d365d2bb28f5",
+ "source_bytes": 4067651,
+ "note": "v5.3: Print slices real G-code (CuraEngine 4.6.1 in a background worker, fresh worker per slice, per-printer .def.json from the 151-printer DB, layer preview from the actual sliced layers, estimates from the metadata callback; FDM only; behind the v5.1 Mesh validity gate). v5.2: Reverse recognises shapes in a scan (segmentation + primitive recognition with confidence scores and a deviation report; reconstruction is the next slice). v5.1: Mesh runs a dedicated topology-aware engine (manifold-3d + meshoptimizer 1.3.0 QEM simplify, voxel remesh, healing, strict validity gate for Print). v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded via module worker, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/). About box + Control Console status bumped to v5.3.",
  "fragments": [
   {
    "file": "src/head.html",
@@ -88,7 +88,7 @@
    "open": "<script>",
    "lines": "823-1198",
    "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10)",
-   "bytes": 63152
+   "bytes": 63393
   },
   {
    "file": "src/core/geometry-bracket.js",
@@ -233,7 +233,7 @@
    "open": "<script>",
    "lines": "4691-5519",
    "note": "PF3DPrint app incl. printer profile database (Step 9)",
-   "bytes": 144225
+   "bytes": 174513
   },
   {
    "file": "src/apps/app-cnc.js",
