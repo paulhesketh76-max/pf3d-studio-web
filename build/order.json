@@ -1,7 +1,7 @@
 {
-  "source": "v5.14 (Print Sort menu removed + My printers section + print popup) — assembled from split fragments",
-  "source_md5": "dec8cdff20ee293677317782fdc355f5",
-  "source_bytes": 4277318,
+  "source": "v5.15 (version badge in top bar + Studio home, from the single PF3D_VERSION source; single-printer picker removed from My printers — slicing/estimate use the first installed printer) — assembled from split fragments",
+  "source_md5": "b6e33da6982af552289a633e8ec855b8",
+  "source_bytes": 4280231,
   "note": "v5.13: Reverse kernel fillet frame remap — fillet ops in revReconstruct now carry rebuilt-frame nearZ/centre (axis centre shifted by -botZ; nearZ is the rebuilt-frame z of the plate face the band rounds), so the full OCCT build no longer throws 'fillet: no edges found'; bevelled bracket 18x R0.50 kernel 120,695.63 mm³ (analytic 120,695.33) and bevelled test plate 8x R3.00 kernel 23,443.43 mm³, both valid; clean mesh 109,170.27 exact. v5.12:  Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) — 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants — the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes Ø5.00/Ø19.00 unbiased) and reconstructs to the correct 121×81×11 plate.",
   "fragments": [
     {
@@ -44,8 +44,8 @@
       "open": "<style>",
       "close": "</style>",
       "lines": "22-246",
-      "note": "CSS main",
-      "bytes": 82122
+      "note": "CSS main (v5.15: .verbadge pill styles)",
+      "bytes": 82439
     },
     {
       "file": "src/css/mobile.css",
@@ -53,15 +53,15 @@
       "open": "<style id=\"pf3d-mobile-css\">",
       "close": "</style>",
       "lines": "247-331",
-      "note": "CSS mobile pf3d-mobile-css",
-      "bytes": 7305
+      "note": "CSS mobile pf3d-mobile-css (v5.15: badge stays visible on phones)",
+      "bytes": 7438
     },
     {
       "file": "src/body.html",
       "wrap": "html",
       "lines": "332-363",
-      "note": "</head>, body markup",
-      "bytes": 2393
+      "note": "</head>, body markup (v5.15: version badge span in the top bar)",
+      "bytes": 2475
     },
     {
       "file": "src/css/app.css",
@@ -87,8 +87,8 @@
       "wrap": "js-open",
       "open": "<script>",
       "lines": "823-1198",
-      "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text — Sort removal + My printers section)",
-      "bytes": 66072
+      "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text — Sort removal + My printers section) (v5.15: PF3D_VERSION single source + About reads it + Studio-home badge in wsFrame)",
+      "bytes": 67045
     },
     {
       "file": "src/core/geometry-bracket.js",
@@ -232,8 +232,8 @@
       "wrap": "js-open",
       "open": "<script>",
       "lines": "4691-5519",
-      "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade — 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel — fixed brand-then-model order; Machine profile card replaced by collapsible My printers section — Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here)",
-      "bytes": 194769
+      "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade — 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel — fixed brand-then-model order; Machine profile card replaced by collapsible My printers section — Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here) (v5.15: single-printer picker removed from My printers; slicing profile = first installed printer, else explicit choice; prtSliceKey uses resolved machine)",
+      "bytes": 195549
     },
     {
       "file": "src/apps/app-cnc.js",
@@ -311,23 +311,23 @@
       "file": "src/core/dock.js",
       "wrap": "js-part",
       "lines": "6161-6396",
-      "note": "B8 dock: splash wrap + dock + render wrap #1 + apps dropdown (Step 5) (v5.14: printerTune in profile load + saveDockOrder preserve list)",
-      "bytes": 29834
+      "note": "B8 dock: splash wrap + dock + render wrap #1 + apps dropdown (Step 5) (v5.14: printerTune in profile load + saveDockOrder preserve list) (v5.15: pre-v5.15 default activeMachine not restored)",
+      "bytes": 30002
     },
     {
       "file": "src/core/sync-local.js",
       "wrap": "js-part",
       "lines": "6397-6470",
-      "note": "B8 cross-window sync + render wrap #2 (Step 4) (v5.14: printerTune in syncSnapshot + applySyncSnapshot)",
-      "bytes": 9209
+      "note": "B8 cross-window sync + render wrap #2 (Step 4) (v5.14: printerTune in syncSnapshot + applySyncSnapshot) (v5.15: pre-v5.15 default activeMachine not restored cross-window)",
+      "bytes": 9318
     },
     {
       "file": "src/core/init.js",
       "wrap": "js-close",
       "close": "</script>",
       "lines": "6471-6487",
-      "note": "B8 wiring & init (Step 5)",
-      "bytes": 1485
+      "note": "B8 wiring & init (Step 5) (v5.15: re-asserts the version badge after boot render)",
+      "bytes": 1538
     },
     {
       "file": "src/core/mobile.js",
@@ -335,8 +335,8 @@
       "open": "<script>",
       "close": "</script>",
       "lines": "6488-6662",
-      "note": "B9 mobile (Step 3: leaf core module)",
-      "bytes": 12379
+      "note": "B9 mobile (Step 3: leaf core module) (v5.15: version badge on the mobile Studio home)",
+      "bytes": 12465
     },
     {
       "file": "src/css/touch.css",
@@ -362,8 +362,8 @@
       "open": "<script>",
       "close": "</script>",
       "lines": "7130-7366",
-      "note": "B11 Firebase auth (Step 3: leaf core module) (v5.14: printerTune in profile load/save/preserve lists)",
-      "bytes": 17785
+      "note": "B11 Firebase auth (Step 3: leaf core module) (v5.14: printerTune in profile load/save/preserve lists) (v5.15: pre-v5.15 default activeMachine not restored from cloud)",
+      "bytes": 17891
     },
     {
       "file": "src/css/sync.css",
@@ -380,8 +380,8 @@
       "open": "<script>",
       "close": "</script>",
       "lines": "7376-7704",
-      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
-      "bytes": 31934
+      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module) (v5.15: pre-v5.15 default activeMachine not restored from cloud)",
+      "bytes": 32040
     },
     {
       "file": "src/tail.html",
