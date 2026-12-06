@@ -1,8 +1,8 @@
 {
- "source": "v5.12 (Print Specialist printers option) \u2014 assembled from split fragments",
- "source_md5": "2a40ead7acbba1131ede7656e715a303",
- "source_bytes": 4268259,
- "note": "v5.12: Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) \u2014 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants \u2014 the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes \u00d85.00/\u00d819.00 unbiased) and reconstructs to the correct 121\u00d781\u00d711 plate.",
+ "source": "v5.13 (Reverse kernel fillet frame remap) — assembled from split fragments",
+ "source_md5": "f81389736e1d395482c55c391545c42a",
+ "source_bytes": 4269876,
+ "note": "v5.13: Reverse kernel fillet frame remap — fillet ops in revReconstruct now carry rebuilt-frame nearZ/centre (axis centre shifted by -botZ; nearZ is the rebuilt-frame z of the plate face the band rounds), so the full OCCT build no longer throws 'fillet: no edges found'; bevelled bracket 18x R0.50 kernel 120,695.63 mm³ (analytic 120,695.33) and bevelled test plate 8x R3.00 kernel 23,443.43 mm³, both valid; clean mesh 109,170.27 exact. v5.12:  Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) — 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants — the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes Ø5.00/Ø19.00 unbiased) and reconstructs to the correct 121×81×11 plate.",
  "fragments": [
   {
    "file": "src/head.html",
@@ -88,7 +88,7 @@
    "open": "<script>",
    "lines": "823-1198",
    "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D)",
-   "bytes": 65099
+   "bytes": 65335
   },
   {
    "file": "src/core/geometry-bracket.js",
@@ -139,7 +139,7 @@
    "wrap": "js-close",
    "close": "</script>",
    "lines": "1540-2445",
-   "note": "PF3DControl app \u2014 OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
+   "note": "PF3DControl app — OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
    "bytes": 129452
   },
   {
@@ -154,7 +154,7 @@
    "file": "src/core/geometry-design.js",
    "wrap": "js-part",
    "lines": "2437-2501",
-   "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along \u2014 it sits between the two functions)",
+   "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along — it sits between the two functions)",
    "bytes": 6952
   },
   {
@@ -183,7 +183,7 @@
    "wrap": "js-part",
    "lines": "3420-3495",
    "note": "PF3DReverse app (Step 8)",
-   "bytes": 165853
+   "bytes": 167234
   },
   {
    "file": "src/core/interchange-cad.js",
@@ -202,7 +202,7 @@
   {
    "file": "src/core/geometry-mesh.js",
    "wrap": "js-part",
-   "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity \u2014 ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
+   "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity — ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
    "bytes": 40622
   },
   {
@@ -232,14 +232,14 @@
    "wrap": "js-open",
    "open": "<script>",
    "lines": "4691-5519",
-   "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade \u2014 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES)",
+   "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade — 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES)",
    "bytes": 188371
   },
   {
    "file": "src/apps/app-cnc.js",
    "wrap": "js-part",
    "lines": "5520-5539",
-   "note": "PF3DCNC app (Step 7) (v5.5: real 2.5D toolpath engine \u2014 was 3,344-byte stub)",
+   "note": "PF3DCNC app (Step 7) (v5.5: real 2.5D toolpath engine — was 3,344-byte stub)",
    "bytes": 17595
   },
   {
@@ -380,7 +380,7 @@
    "open": "<script>",
    "close": "</script>",
    "lines": "7376-7704",
-   "note": "B12 cloud sync v4.0 \u2014 MUST load last (Step 4: sync module)",
+   "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
    "bytes": 31934
   },
   {
