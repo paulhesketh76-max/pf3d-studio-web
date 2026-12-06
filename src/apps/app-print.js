@@ -10,7 +10,12 @@ function printHint(){ toast('Use the browser Print command — this workspace la
    The wider manufacturing workflow (multi-process orders, routing,
    scheduling, quotes) lives in PF3DManufacture; Print does not
    duplicate it, and Manufacture does not slice. */
-var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'corexy220', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
+/* Slicing profile (Paul, 6 Dec 2026): there is no single-printer picker —
+   PRT.machine stays empty unless a printer was chosen in the send popup, on
+   the Printers stage ("Use this printer") or by the FDM fallback button;
+   prtMachine() then uses the first installed printer, or CoreXY 220 when
+   nothing is installed. */
+var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
   pattern:'Grid', speed:50, support:'Standard', adhesion:'Skirt', /* Grid is the default pattern: it is the one the slicer spike proved
      (bore hollow at every height), and CuraEngine 4.6.1's Gyroid fills the bore in the thin boss annulus (409 FILL segments at layer 75)
      — Gyroid stays selectable, but the default must slice the demo model correctly. */
@@ -39,8 +44,8 @@ var PRT_MACHINES=[
 ];
 /* ================= v4.1 — printer profile database (brief §D) =================
    PRT_PRINTER_DB is the single list of real printers every app reads: Print
-   installs from it, Split sizes pieces against it, Manufacture names the
-   active machine from it. FDM + resin cover 2021–2026; Specialist covers
+   installs from it, Split sizes pieces against it, Manufacture prices each
+   machine from it. FDM + resin cover 2021–2026; Specialist covers
    commercial/industrial machines (SLS, MJF, DMLS metal) — those are older,
    long-lived industrial systems, so their years run 2014–2023. n/v figures
    from the research are null here and display as "Not published" — never
@@ -305,9 +310,9 @@ function prtInstall(id){ var p=prtProfile(); if(p.printers.indexOf(id)>=0) retur
 function prtRemove(id){ var p=prtProfile(); var row=prtRowRaw(id);
   p.printers=p.printers.filter(function(x){ return x!==id; }); delete p.printerOverrides[id];
   if(p.printerTune) delete p.printerTune[id]; if(typeof PRT_MY_OPEN!=='undefined') delete PRT_MY_OPEN[id];
-  var wasActive=PRT.machine===id; if(wasActive){ PRT.machine='corexy220'; PRT.layer=0.2; }
+  var wasSlicing=PRT.machine===id; if(wasSlicing){ PRT.machine=''; PRT.layer=prtLayerFor(prtMachine()); }
   prtSaveProfile(); logEvent('PrinterRemoved','Printer removed from My printers — '+(row? row.brand+' '+row.model : id));
-  toast(wasActive? 'Removed printer was in use — back to CoreXY 220' : 'Removed '+(row? row.brand+' '+row.model : id)+' from My printers'); render(); }
+  toast(wasSlicing? 'Removed printer was the slicing profile — now using '+prtMachine().name+'.' : 'Removed '+(row? row.brand+' '+row.model : id)+' from My printers'); render(); }
 /* ---------- per-printer overrides: user-filled n/v fields + rate/power (I5, M2) ---------- */
 var PRT_EDITING='';
 function prtToggleEdit(id){ PRT_EDITING=(PRT_EDITING===id)? '' : id; render(); }
@@ -366,7 +371,7 @@ function prtCustomDelete(id){ var p=prtProfile(); var r=prtCustomRow(id); if(!r)
   p.customPrinters=p.customPrinters.filter(function(x){ return x.id!==id; });
   p.printers=p.printers.filter(function(x){ return x!==id; }); delete p.printerOverrides[id];
   if(p.printerTune) delete p.printerTune[id]; if(typeof PRT_MY_OPEN!=='undefined') delete PRT_MY_OPEN[id];
-  if(PRT.machine===id){ PRT.machine='corexy220'; PRT.layer=0.2; }
+  if(PRT.machine===id){ PRT.machine=''; PRT.layer=prtLayerFor(prtMachine()); }
   prtSaveProfile(); logEvent('PrinterRemoved','Custom printer deleted — '+r.brand+' '+r.model);
   toast('Deleted custom printer '+r.brand+' '+r.model+'.'); render(); }
 /* ---------- database browser (D3) ----------
@@ -438,7 +443,7 @@ function prtJumpSelHTML(label, n, key, placeholder, opts, disabled){
 function prtBureauRowHTML(r){ var mc=null; PRT_MACHINES.forEach(function(m){ if(m.id===r.id) mc=m; });
   return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>PF3D bureau &mdash; '+esc(r.model)+'</b> <span class="chip">Specialist · '+esc(r.sub)+'</span> <span class="chip">Bureau profile</span></div></div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Profile</dt><dd style="font-family:var(--sans)">'+esc(mc? mc.validated : '')+' — '+esc(mc? mc.note : '')+'</dd></dl>'
-   +'<p class="small mut" style="margin-top:8px"><b>Bureau profile — no printer to send to; slicing profile only.</b> There is no machine to install and no printer a job can be sent to. Use it as the active slicing profile for the estimate, or route the job to a bureau in PF3DManufacture.</p>'
+   +'<p class="small mut" style="margin-top:8px"><b>Bureau profile — no printer to send to; slicing profile only.</b> There is no machine to install and no printer a job can be sent to. Use it as the slicing profile for the estimate, or route the job to a bureau in PF3DManufacture.</p>'
    +'<div class="row" style="margin-top:8px"><button class="small primary" onclick="prtSetMachine(\''+r.id+'\')">Use as slicing profile</button></div></div>'; }
 function prtJumpHTML(){ var J=PRT_JUMP;
   var techs=prtJumpTechnologies();
@@ -494,9 +499,9 @@ function prtSendJumpHTML(mine){ var J=PRT_SEND_JUMP;
 function prtSendVisible(mine){ var J=PRT_SEND_JUMP;
   return mine.filter(function(mc){ if(J.tech&&prtSendTech(mc)!==J.tech) return false; if(J.brand&&mc.row.brand!==J.brand) return false; if(J.model&&mc.row.model!==J.model) return false; if(J.variant&&mc.id!==J.variant) return false; return true; }); }
 /* ---------- My printers + browser: the Printers rail step (I1) ---------- */
-function prtMyPrinterCard(mc){ var r=mc.row, active=PRT.machine===mc.id;
-  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(active?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Active machine</span>':'')+'</div>'
-   +'<span class="row" style="gap:6px">'+(active?'':'<button class="small primary" onclick="prtSetMachine(\''+mc.id+'\')">Use this printer</button>')+'<button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">'+(PRT_EDITING===mc.id?'Close details':'My figures / edit')+'</button>'+(mc.custom? '<button class="small" onclick="prtCustomEdit(\''+mc.id+'\')">Edit printer</button><button class="small" onclick="prtCustomDelete(\''+mc.id+'\')">Delete</button>' : '<button class="small" onclick="prtRemove(\''+mc.id+'\')">Remove</button>')+'</span></div>'
+function prtMyPrinterCard(mc){ var r=mc.row, isSlicing=prtMachine().id===mc.id;
+  return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+'</div>'
+   +'<span class="row" style="gap:6px">'+(isSlicing?'':'<button class="small primary" onclick="prtSetMachine(\''+mc.id+'\')">Use this printer</button>')+'<button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">'+(PRT_EDITING===mc.id?'Close details':'My figures / edit')+'</button>'+(mc.custom? '<button class="small" onclick="prtCustomEdit(\''+mc.id+'\')">Edit printer</button><button class="small" onclick="prtCustomDelete(\''+mc.id+'\')">Delete</button>' : '<button class="small" onclick="prtRemove(\''+mc.id+'\')">Remove</button>')+'</span></div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd>'
    +'<dt>Rate / power</dt><dd>£'+fmt(mc.rate,2)+' / h · '+mc.power+' kW — process default rate, not a measurement for this printer; set your own under “My figures / edit”</dd>'
    +'<dt>Profile</dt><dd style="font-family:var(--sans)">'+(mc.custom?'Your custom profile — stored on your profile only':'Database profile — specs from '+esc(r.brand)+' ('+esc(PRT_DB_SRC[r.src]||'')+')')+'</dd></dl>'
@@ -536,16 +541,16 @@ function prtSendCard(mc, legacy){ var over=modelLoaded()&&!prtVolFits(mc.vol, S.
    +'<dl class="kv" style="margin-top:5px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Fit</dt><dd style="font-family:var(--sans)">'+prtFitLine(mc.vol)+(over? ' <button class="small" style="margin-left:6px" onclick="prtSendSplit(\''+mc.id+'\')">Over — split it</button>' : '')+'</dd></dl>'
    +'<div class="row" style="margin-top:8px"><button class="primary small" style="min-height:44px" onclick="prtSendHere(\''+mc.id+'\')">Send here</button></div></div>'; }
 function prtSendOpen(keepSel){ if(!keepSel) PRT_SEND.sel={}; var mine=prtInstalledMachines(); var h='<h2>Send to a printer</h2>';
-  if(mine.length){ h+='<p class="small mut">Pick one printer to make it the active machine for slicing and the estimate, or tick several to queue the job on each of them.</p>'+prtSendJumpHTML(mine)+prtSendVisible(mine).map(function(mc){ return prtSendCard(mc,false); }).join('')
+  if(mine.length){ h+='<p class="small mut">Tick the printers to queue the job on — slicing and the estimate use the first printer you tick.</p>'+prtSendJumpHTML(mine)+prtSendVisible(mine).map(function(mc){ return prtSendCard(mc,false); }).join('')
     +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="prtSendChecked()">Send to ticked printers</button><button style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Not installed — browse the database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
   else { h+='<p class="small">Install a printer to send your model. Browse the database from the Printers stage and install one first.</p>'
     +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Browse the printer database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
   modal(h); }
-function prtSendHere(id){ closeModal(); prtSetMachine(id); var mc=prtMachine(); toast('Model sent to '+mc.name+' — it is now the active machine in Print.'); }
+function prtSendHere(id){ closeModal(); prtSetMachine(id); var mc=prtMachine(); toast('Model sent to '+mc.name+' — slicing and the estimate now use '+mc.name+'.'); }
 function prtSendChecked(){ var ids=Object.keys(PRT_SEND.sel).filter(function(k){ return PRT_SEND.sel[k]; });
   if(!ids.length){ toast('Tick at least one printer, or use “Send here” on a card.'); return; }
   closeModal(); prtSetMachine(ids[0]); ids.forEach(function(id){ prtAssignById(id); });
-  toast(ids.length===1? 'Job queued on '+prtMachine().name+'.' : 'Job queued on '+ids.length+' printers — Print\u2019s active machine is the first ticked.'); render(); }
+  toast(ids.length===1? 'Job queued on '+prtMachine().name+'.' : 'Job queued on '+ids.length+' printers — slicing and the estimate use the first ticked.'); render(); }
 /* ---------- print popup (Paul 6 Dec 2026) ----------
    Menus only — the bridge (live status + sending G-code) comes once the
    suite is ready. The popup lists the installed printers (same store as
@@ -580,10 +585,22 @@ function prtAssignById(id){ if(!modelLoaded()){ toast('No model loaded — uploa
   logEvent('TaskStatusChanged','Print farm: PJ-2214 assigned to '+f.name); }
 
 var prtMissingToasted='';
-function prtMachine(){ var inst=prtInstalledMachines(); for(var i=0;i<inst.length;i++) if(inst[i].id===PRT.machine) return inst[i];
-  for(var j=0;j<PRT_MACHINES.length;j++) if(PRT_MACHINES[j].id===PRT.machine) return PRT_MACHINES[j];
-  var row=prtDbRow(PRT.machine);
-  if(row&&prtMissingToasted!==PRT.machine){ prtMissingToasted=PRT.machine; var nm=row.brand+' '+row.model; setTimeout(function(){ toast(nm+' is not installed on this device yet — showing CoreXY 220 until your printers sync.'); },60); }
+/* Slicing profile resolution (Paul, 6 Dec 2026 — no single-printer picker):
+   an explicitly chosen profile (send popup, Printers stage, FDM fallback)
+   wins; with no explicit choice the first installed printer is the slicing
+   profile, so the estimate and the slice always read one of your own
+   printers; with nothing installed the CoreXY 220 validated profile is the
+   fallback. A saved 'corexy220' from v5.14 or earlier is the old default,
+   not a choice — the profile restore points (dock / Firebase / cloud sync /
+   cross-window) do not restore it, so it resolves here to the first
+   installed printer instead. */
+function prtMachine(){ var inst=prtInstalledMachines();
+  if(PRT.machine){ for(var i=0;i<inst.length;i++) if(inst[i].id===PRT.machine) return inst[i];
+    for(var j=0;j<PRT_MACHINES.length;j++) if(PRT_MACHINES[j].id===PRT.machine) return PRT_MACHINES[j];
+    var row=prtDbRow(PRT.machine);
+    if(row&&prtMissingToasted!==PRT.machine){ prtMissingToasted=PRT.machine; var nm=row.brand+' '+row.model; setTimeout(function(){ toast(nm+' is not installed on this device yet — showing CoreXY 220 until your printers sync.'); },60); }
+    return PRT_MACHINES[0]; }
+  if(inst.length) return inst[0];
   return PRT_MACHINES[0]; }
 function prtSetMachine(id){ if(id==='__browse__'){ S.step.print='printers'; render(); return; }
   PRT.machine=id; var mc=prtMachine(); PRT.layer=prtLayerFor(mc);
@@ -772,7 +789,7 @@ var PRT_SLICER_ENGINE='src/vendor/cura/'; /* worker + wasm + defs, relative to t
 var PRT_SLICE_FILAMENT_DIA=1.75; /* mm — 1.75 mm filament for every FDM printer in the database; the fdmextruder base def defaults to 2.85, so the slice overrides it (scope e0) */
 var PRT_GCODE_TYPES={'WALL-OUTER':1,'WALL-INNER':2,'SKIN':3,'FILL':4,'SKIRT':5,'SUPPORT':6,'SUPPORT-INTERFACE':6,'PRIME-TOWER':7};
 function prtSliceKey(){ var m=S.model; if(!m) return '';
-  return (m.checksum||'model')+'-e'+(m.editRev||0)+'|'+PRT.machine+'|'+PRT.layer+'|'+PRT.infill+'|'+PRT.walls+'|'+PRT.pattern+'|'+PRT.speed+'|'+PRT.support+'|'+PRT.adhesion+'|'+PRT.orient+'|'+proj().material+'|z'+PRT.zonesVer; }
+  return (m.checksum||'model')+'-e'+(m.editRev||0)+'|'+prtMachine().id+'|'+PRT.layer+'|'+PRT.infill+'|'+PRT.walls+'|'+PRT.pattern+'|'+PRT.speed+'|'+PRT.support+'|'+PRT.adhesion+'|'+PRT.orient+'|'+proj().material+'|z'+PRT.zonesVer; }
 function prtOrientAngles(id){ var d={'Flat (as designed)':[0,0],'On edge (X)':[Math.PI/2,0],'On edge (Y)':[0,Math.PI/2],'Flipped (top down)':[Math.PI,0],'Angled 45° (X)':[Math.PI/4,0]}; return d[id]||[0,0]; }
 /* Clip every triangle to the bed plane (z >= 0) in the loaded model's own
    frame — Sutherland–Hodgman against z=0, fan-triangulating the clipped
@@ -1224,9 +1241,6 @@ VP_BUILD.print=function(vp){ var mc=prtMachine();
    Replaces the "Machine profile" card (removed — Paul: "Not needed, just a
    collapsible menu where you can add your printers then as they are added,
    they appear below in their own collapsible menu"). The section is:
-   - an Active printer line — the same switcher the card had (My printers +
-     PF3D validated profiles + Browse database) so the active machine can
-     still be changed here — plus the material-compatibility note;
    - a collapsible "Add a printer" menu using the existing jump menus
      (Technology -> Manufacturer -> Model -> Variant; PRT_JUMP state is
      shared with the Printers stage);
@@ -1234,10 +1248,17 @@ VP_BUILD.print=function(vp){ var mc=prtMachine();
      with dial-in settings persisted per printer in S.profile.printerTune.
      No send affordance anywhere in these menus (Paul, 6 Dec 2026: the
      send flow lives somewhere else, to be decided later — not here).
+   There is no single-printer selector here (removed v5.15 — Paul, 6 Dec
+   2026: the single-printer concept does not fit his model — the print
+   popup sends to several checked printers, each with its own profile and
+   dial-in settings). Slicing and the estimate use the first installed
+   printer unless a printer was picked in the send popup, on the Printers
+   stage ("Use this printer") or by the FDM fallback button — see
+   prtMachine(). The chip on a printer's menu shows which one the slicing
+   profile currently is.
    Installed printers come from the prtInstall store (prtInstalledMachines)
    — the same source as the Printers stage — so nothing is orphaned or
-   duplicated. PRT_MACHINES stays in the code as slicing defaults; the
-   validated-profile rows in the Active switcher are unchanged.
+   duplicated. PRT_MACHINES stays in the code as slicing defaults.
    Dial-in values are stored per printer only — they are NOT yet fed into
    the CuraEngine slice or the estimate (that wiring is a follow-on). */
 var PRT_MY_ADD=false;
@@ -1263,16 +1284,14 @@ function prtTuneForm(mc){ var tune=(prtProfile().printerTune||{})[mc.id]||{};
    + prtTnField(mc.id,'Bed temp (°C)','bedTemp', val('bedTemp')) + prtTnField(mc.id,'Retraction distance (mm)','retract', val('retract')) + prtTnField(mc.id,'Print speed (mm/s)','printSpeed', val('printSpeed')) + '</div>'
    +'<div class="row"><button class="primary small" onclick="prtSaveTune(\''+mc.id+'\')">Save dial-in settings</button><button class="small" onclick="prtMyToggle(\''+mc.id+'\')">Close</button></div></div>';
   return h; }
-function prtMyPrinterMenu(mc){ var open=!!PRT_MY_OPEN[mc.id], tune=(prtProfile().printerTune||{})[mc.id];
+function prtMyPrinterMenu(mc){ var open=!!PRT_MY_OPEN[mc.id], tune=(prtProfile().printerTune||{})[mc.id], isSlicing=prtMachine().id===mc.id;
   var tuned=tune&&Object.keys(tune).length>0;
-  var h='<div class="card" style="margin-top:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+prtTechChip(mc.row)+'</span>'+(PRT.machine===mc.id?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Active</span>':'')+(tuned?' <span class="chip">Dial-in set</span>':'')+'<div class="small mut">'+prtVolStr(mc.vol)+' · '+esc(prtKeySpec(mc.row))+'</div></div><button class="small" onclick="prtMyToggle(\''+mc.id+'\')">'+(open?'▾ Collapse':'▸ Dial-in settings')+'</button></div>'
+  var h='<div class="card" style="margin-top:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+prtTechChip(mc.row)+'</span>'+(isSlicing?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Slicing profile</span>':'')+(tuned?' <span class="chip">Dial-in set</span>':'')+'<div class="small mut">'+prtVolStr(mc.vol)+' · '+esc(prtKeySpec(mc.row))+'</div></div><button class="small" onclick="prtMyToggle(\''+mc.id+'\')">'+(open?'▾ Collapse':'▸ Dial-in settings')+'</button></div>'
    +(open? prtTuneForm(mc) : '')+'</div>';
   return h; }
 function prtMyPrintersSection(mc, compat){ var mine=prtInstalledMachines();
-  var machineOpts='<optgroup label="My printers">'+mine.map(function(x){ return '<option value="'+x.id+'"'+(x.id===mc.id?' selected':'')+'>'+esc(x.name)+' — '+prtTechChip(x.row)+'</option>'; }).join('')+'</optgroup><optgroup label="PF3D validated">'+PRT_MACHINES.map(function(x){ return '<option value="'+x.id+'"'+(x.id===mc.id?' selected':'')+'>'+x.name+' — '+x.process+'</option>'; }).join('')+'</optgroup><option value="__browse__">Browse database…</option>';
   var addOpen=PRT_MY_ADD||mine.length===0;
-  var h='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>My printers</h3><p class="small mut">Your installed printers — add one, then open it to dial in its settings. The active printer is the one Print slices and estimates with.</p></div><span class="chip">'+(mc.db? prtTechChip(mc.row) : mc.process)+'</span></div>'
-   +'<div class="field" style="margin-top:8px"><label>Active printer</label><select onchange="prtSetMachine(this.value)">'+machineOpts+'</select></div>'
+  var h='<div class="card" style="margin-bottom:12px"><div class="spread"><div><h3>My printers</h3><p class="small mut">Your installed printers — add one, then open it to dial in its settings. Slicing and the estimate use your first installed printer, or the printer you pick when you send a job.</p></div><span class="chip">'+(mc.db? prtTechChip(mc.row) : mc.process)+'</span></div>'
    +(compat?'<div class="note" style="margin-top:10px">'+compat+'</div>':'')
    +'<div style="margin-top:10px;border-top:1px solid var(--line);padding-top:10px"><div class="spread"><div><b>Add a printer</b><p class="small mut">Pick the technology, then the manufacturer, then the model — the printer joins My printers below.</p></div><button class="small" onclick="prtMyAddToggle()">'+(addOpen?'▾ Collapse':'▸ Add a printer')+'</button></div>'
    +(addOpen? prtJumpHTML() : '')+'</div>'
@@ -1289,7 +1308,7 @@ RENDER.print=function(app){
     ['Production time / part',fmtDur(E.prodPer)+(E.coolMins?' + share of '+fmtDur(E.coolMins)+' cool-down':'')],
     ['Unit cost','£'+fmt(E.unit,2)],['Batch × '+PRT.qty,'£'+fmt(E.batchTotal,2)+' · '+E.builds+' build'+(E.builds>1?'s':'')]]));
   if(!hasM) estInsp=inspSection('Estimate — needs a model','<p class="small mut">No model loaded — upload a model (STL / 3MF / STEP / OBJ) to slice it. Print settings, machine profiles and the paint tool are ready; estimates, orientation, strength and G-code need a model.</p>'+modelUploadBtn());
-  if(mc.db) estInsp+=inspSection('Active printer — database profile', kv([['Printer',mc.name],['Build volume',prtVolStr(mc.vol)],['Manufacturer max', mc.row.tech==='Resin'? (mc.row.speedMax==null?'Not published':mc.row.speedMax+' mm/h (manufacturer max)') : (mc.row.speedMax==null?'Not published':mc.row.speedMax+' mm/s (toolhead max — not the speed used in this estimate)')],['Rate','£'+fmt(mc.rate,2)+' / h — process default, not measured for this printer']])+(mc.row.tech==='Resin'? '<p class="small mut">Resin time model: process constant, not per-printer.</p>' : ''));
+  if(mc.db) estInsp+=inspSection('Slicing profile — database profile', kv([['Printer',mc.name],['Build volume',prtVolStr(mc.vol)],['Manufacturer max', mc.row.tech==='Resin'? (mc.row.speedMax==null?'Not published':mc.row.speedMax+' mm/h (manufacturer max)') : (mc.row.speedMax==null?'Not published':mc.row.speedMax+' mm/s (toolhead max — not the speed used in this estimate)')],['Rate','£'+fmt(mc.rate,2)+' / h — process default, not measured for this printer']])+(mc.row.tech==='Resin'? '<p class="small mut">Resin time model: process constant, not per-printer.</p>' : ''));
   var machineCard=prtMyPrintersSection(mc, compat);
   if(step==='printers'){ var ps=prtPrintersStep(); center=ps.center; insp=ps.insp+estInsp; }
   else if(step==='setup'){ var controls='';
