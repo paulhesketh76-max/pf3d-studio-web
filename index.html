@@ -1120,7 +1120,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s FEA solver (solveBeam) — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.10 — Print now finds printers with jump menus (Technology first, then Manufacturer, Model, and Variant only when a model has variants; the PF3D validated-profiles section is removed from the printer picker) and Reverse now reconstructs recognised shapes into an editable Design feature tree (feature-tree inference with fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip; bracket proof exact to 0.00 mm³; the shipped bevelled bracket needs a recognition fix first — reconstruction refuses to build a wrong plate) and Optimise now runs real SIMP topology optimisation (density method on the Stress FEA solver; 2D first slice — bracket 49% lighter at SF 4.76, re-solved and verified; candidate goes back to Design as a new branch; the parameter study now runs on solveBeam, not the old beam check) and CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree (feature-tree inference, fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip)) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.9 — Reverse now reconstructs recognised shapes into an editable Design feature tree (feature-tree inference with fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip; bracket proof exact to 0.00 mm³; the shipped bevelled bracket now recognises cleanly and reconstructs into the correct 121×81×11 plate (bevel peel, v5.9)) and Optimise now runs real SIMP topology optimisation (density method on the Stress FEA solver; 2D first slice — bracket 49% lighter at SF 4.76, re-solved and verified; candidate goes back to Design as a new branch; the parameter study now runs on solveBeam, not the old beam check) and CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree (feature-tree inference, fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip)) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -3579,7 +3579,11 @@ function revFeatRows(res){ return res.features.map(function(f){ var acc=REV.acce
  * Pipeline: index -> region growing (25° dihedral, manifold edges only)
  * -> merge pass (agreeing fits) -> per-region least-squares fits
  * (plane / cylinder / sphere / cone, simplest within tolerance) ->
- * split pass (fillet blended tangentially into flat walls) -> feature
+ * split pass (fillet blended tangentially into flat walls) + bevel peel
+ * (tangentially-joined bevel bands inside regions that fit a primitive
+ * only because the band biases the fit, and inside split cores the old
+ * pass cannot break down: peel the band off its fitted core, re-segment
+ * the pooled peel faces into arc chains) -> feature
  * merge -> holes (inward cylinder wall + circular boundary loops) ->
  * fillets (small radius, limited span, next to a plane) -> confidence
  * (never silently guessed: RMS > tol caps at 0.49, status candidate) ->
@@ -3891,6 +3895,17 @@ function revClassifyRegion(ix, F, region, tol) {
   }
   var plane = revFitPlane(pts);
   var ps = rvResidStats(plane.residuals, pts);
+  // A chain-validated band carries its cylinder fit (region.band) — check
+  // it BEFORE the plane, because a shallow band also fits a plane within
+  // tolerance (its rows form a shallow tent) and the plane-first order
+  // would hide it. The band is only trusted because the chain validated
+  // it as a cylinder (near-exact fit, face centroids on the surface) —
+  // see revSegmentPool. A band's plane fit is inexact (RMS > 0), so an
+  // exact flat face can never be mistaken for one.
+  if (region.band && ps.rms > 0.001) {
+    var bs = rvResidStats(region.band.residuals, pts);
+    return Object.assign(base, { kind: 'cylinder', fit: region.band, stats: bs });
+  }
   if (ps.rms <= tol) return Object.assign(base, { kind: 'plane', fit: plane, stats: ps });
   var cyl = revFitCylinder(pts, F, region.faces);
   var cs = cyl ? rvResidStats(cyl.residuals, pts) : null;
@@ -3968,6 +3983,315 @@ function revSplitRegion(ix, F, region, tol) {
   var rest = faces.filter(function (t) { return !assigned.has(t); });
   if (rest.length >= 3) subs.push({ id: -1, faces: rest });
   if (subs.length < 2) return null;
+  return subs;
+}
+
+/* Bevel peel (gap 5 fix) — tangentially-joined bevel bands.
+   A bevel band joins the faces it blends into with a dihedral below the
+   25 deg region-growing threshold, so region growing (correctly) merges
+   face + band + wall into one smooth patch — and the old split pass only
+   runs on regions that fit NO primitive, and only extracts flat clusters
+   that are a large share of the region. Two failure modes follow:
+   (a) the merged patch still fits a plane / cylinder within tolerance,
+       so the split pass never runs and the fit is BIASED by the band
+       (a THREE extrude bevel row sits 22.5 deg off the face normal and
+       up to the bevel size off the fitted plane, pulling a plate-face
+       offset by ~0.43 mm and a hole radius by ~0.43 mm);
+   (b) the patch fits nothing, the split pass extracts the large flat
+       faces, but the side walls and the bevel rows are too small a share
+       of the region to be extracted, so the curved core stays freeform.
+   The peel handles both. It never changes a fit: it only re-segments
+   faces, and every sub-region is refitted and re-classified afterwards.
+   Contamination test: a plane / cylinder region is contaminated when
+   faces whose normals are far off the fitted primitive's expected
+   direction (5 deg) make up a real share of it. The core is then the
+   faces that agree with a refit of the primitive (normal within 3 deg
+   AND every vertex within tolerance of the refitted surface); the rest
+   is the peel. Peeled faces from every region are pooled and
+   re-segmented together (a band's rows live in two different regions —
+   one row rides with the face, the next with the wall — so no single
+   region's peel contains a whole band): normal-coherent clusters,
+   then arc chains — adjacent clusters whose points fit ONE cylinder
+   within tolerance, whose normals are all perpendicular to that
+   cylinder's axis, and whose normals turn by >= 20 deg about it.
+   A chain is a cylindrical band (a fillet when small and next to a
+   plane); a substantial flat cluster stands alone as a plane; anything
+   left is grouped by connectedness (a torus rim band around a hole, a
+   spherical corner patch) and classified as it is — freeform, never
+   forced into a cylinder it is not. */
+var REV_PEEL_NORMAL_DEG = 3;    // normal agreement for a core face / a flat cluster
+var REV_PEEL_CONTAM_DEG = 5;    // a face this far off the fitted primitive is contamination
+var REV_ARC_MIN_SPAN_DEG = 30;  // a cylindrical band must turn its normals by at least this much (a torus patch only fits a cylinder over a short arc — ~28° at this tessellation — so the span is the backstop that keeps short torus arcs from chaining; true bands turn 90°)
+var REV_ARC_MIN_PTS = 6;        // ... and carry at least this many distinct points
+var REV_ALONE_MIN_AREA = 1.0;   // a flat cluster smaller than this never stands alone (bevel / corner fragment)
+
+/* Faces of one region, split into connected components (dual graph). */
+function revConnectedComponents(ix, F, faces) {
+  var inSet = new Set(faces), seen = new Set(), comps = [];
+  faces.forEach(function (s) {
+    if (seen.has(s)) return;
+    var comp = [], stack = [s]; seen.add(s);
+    while (stack.length) {
+      var t = stack.pop(); comp.push(t);
+      F.nbrs[t].forEach(function (u) { if (inSet.has(u) && !seen.has(u)) { seen.add(u); stack.push(u); } });
+    }
+    comps.push(comp);
+  });
+  return comps;
+}
+
+/* How many faces of a plane / cylinder region disagree with the fitted
+   primitive's expected normal direction — 0 when the region is clean
+   (an exact CAD region has none). Returns the count when it is a real
+   share (>= 3 faces and >= 1% of the region), else 0. */
+function revRegionContaminated(ix, F, region, fit, tol) {
+  if (!fit || (fit.kind !== 'plane' && fit.kind !== 'cylinder') || !fit.fit) return 0;
+  var n = region.faces.length, bad = 0, i, t;
+  if (fit.kind === 'plane') {
+    var nn = fit.fit.normal, cosC = Math.cos(REV_PEEL_CONTAM_DEG * Math.PI / 180);
+    for (i = 0; i < n; i++) {
+      t = region.faces[i];
+      var d = Math.abs(F.normals[t * 3] * nn[0] + F.normals[t * 3 + 1] * nn[1] + F.normals[t * 3 + 2] * nn[2]);
+      if (d < cosC) bad++;
+    }
+  } else {
+    var ax = fit.fit.axis, sinC = Math.sin(REV_PEEL_CONTAM_DEG * Math.PI / 180);
+    for (i = 0; i < n; i++) {
+      t = region.faces[i];
+      var da = Math.abs(F.normals[t * 3] * ax[0] + F.normals[t * 3 + 1] * ax[1] + F.normals[t * 3 + 2] * ax[2]);
+      if (da > sinC) bad++;
+    }
+  }
+  return (bad >= 3 && bad >= 0.01 * n) ? bad : 0;
+}
+
+/* Split a contaminated plane / cylinder region into its flat or
+   cylindrical core and the bevel peel. The core is refitted from its
+   own faces only, so the refit is unbiased by the band. Returns
+   { core, peel } or null when no clean split exists (the region is
+   left exactly as it was — the peel never degrades a region). */
+function revPeelCore(ix, F, region, fit, tol) {
+  var cosN = Math.cos(REV_PEEL_NORMAL_DEG * Math.PI / 180);
+  var sinN = Math.sin(REV_PEEL_NORMAL_DEG * Math.PI / 180);
+  var seed = [], core = [], peel = [], i, t, v;
+  function faceOnPlane(tt, pl) {
+    for (var q = 0; q < 3; q++) {
+      var id = ix.indices[tt * 3 + q];
+      var dist = Math.abs((ix.positions[id * 3] - pl.centre[0]) * pl.normal[0] + (ix.positions[id * 3 + 1] - pl.centre[1]) * pl.normal[1] + (ix.positions[id * 3 + 2] - pl.centre[2]) * pl.normal[2]);
+      if (dist > tol) return false;
+    }
+    return true;
+  }
+  function faceOnCylinder(tt, cy) {
+    for (var q = 0; q < 3; q++) {
+      var id = ix.indices[tt * 3 + q];
+      var dp = [ix.positions[id * 3] - cy.centre[0], ix.positions[id * 3 + 1] - cy.centre[1], ix.positions[id * 3 + 2] - cy.centre[2]];
+      var axd = dp[0] * cy.axis[0] + dp[1] * cy.axis[1] + dp[2] * cy.axis[2];
+      var rad = Math.sqrt(Math.max(0, dp[0] * dp[0] + dp[1] * dp[1] + dp[2] * dp[2] - axd * axd));
+      if (Math.abs(rad - cy.radius) > tol) return false;
+    }
+    return true;
+  }
+  if (fit.kind === 'plane') {
+    var n0 = fit.fit.normal;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * n0[0] + F.normals[tt * 3 + 1] * n0[1] + F.normals[tt * 3 + 2] * n0[2]);
+      if (d >= cosN) seed.push(tt);
+    });
+    if (!seed.length || seed.length >= region.faces.length) return null;
+    var p1 = revFitPlane(revRegionPoints(ix, { faces: seed }));
+    if (!p1) return null;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * p1.normal[0] + F.normals[tt * 3 + 1] * p1.normal[1] + F.normals[tt * 3 + 2] * p1.normal[2]);
+      if (d >= cosN && faceOnPlane(tt, p1)) core.push(tt);
+    });
+    if (!core.length || core.length >= region.faces.length) return null;
+    var p2 = revFitPlane(revRegionPoints(ix, { faces: core }));
+    if (!p2 || rvResidStats(p2.residuals, null).rms > tol) return null;
+  } else {
+    var a0 = fit.fit.axis;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * a0[0] + F.normals[tt * 3 + 1] * a0[1] + F.normals[tt * 3 + 2] * a0[2]);
+      if (d <= sinN) seed.push(tt);
+    });
+    if (!seed.length || seed.length >= region.faces.length) return null;
+    var c1 = revFitCylinder(revRegionPoints(ix, { faces: seed }), F, seed);
+    if (!c1) return null;
+    region.faces.forEach(function (tt) {
+      var d = Math.abs(F.normals[tt * 3] * c1.axis[0] + F.normals[tt * 3 + 1] * c1.axis[1] + F.normals[tt * 3 + 2] * c1.axis[2]);
+      if (d <= sinN && faceOnCylinder(tt, c1)) core.push(tt);
+    });
+    if (!core.length || core.length >= region.faces.length) return null;
+    var c2 = revFitCylinder(revRegionPoints(ix, { faces: core }), F, core);
+    if (!c2 || rvResidStats(c2.residuals, null).rms > tol) return null;
+  }
+  peel = region.faces.filter(function (tt) { return core.indexOf(tt) < 0; });
+  if (!peel.length) return null;
+  return { core: core, peel: peel };
+}
+
+/* Re-segment pooled peel faces into sub-regions: normal-coherent
+   clusters, then arc chains (cylindrical bands), then connected
+   residual components. Returns sub-regions ({ id: -1, faces }). */
+function revSegmentPool(ix, F, poolFaces, tol) {
+  if (!poolFaces.length) return [];
+  var inPool = new Set(poolFaces);
+  var cosN = Math.cos(REV_PEEL_NORMAL_DEG * Math.PI / 180);
+  var sinA = Math.sin(5 * Math.PI / 180);
+  // 1. normal-coherent clusters (flood fill from a seed normal)
+  var assigned = new Set(), clusters = [];
+  poolFaces.forEach(function (s) {
+    if (assigned.has(s)) return;
+    var sn = [F.normals[s * 3], F.normals[s * 3 + 1], F.normals[s * 3 + 2]];
+    var cl = [], stack = [s]; assigned.add(s);
+    while (stack.length) {
+      var t = stack.pop(); cl.push(t);
+      F.nbrs[t].forEach(function (u) {
+        if (!inPool.has(u) || assigned.has(u)) return;
+        var d = sn[0] * F.normals[u * 3] + sn[1] * F.normals[u * 3 + 1] + sn[2] * F.normals[u * 3 + 2];
+        if (d >= cosN) { assigned.add(u); stack.push(u); }
+      });
+    }
+    clusters.push({ faces: cl, normal: sn });
+  });
+  // cluster adjacency (clusters sharing a mesh edge)
+  var cId = new Map();
+  clusters.forEach(function (c, i) { c.faces.forEach(function (t) { cId.set(t, i); }); });
+  var adj = clusters.map(function () { return []; });
+  poolFaces.forEach(function (t) {
+    F.nbrs[t].forEach(function (u) {
+      if (!inPool.has(u)) return;
+      var a = cId.get(t), b = cId.get(u);
+      if (a !== b && adj[a].indexOf(b) < 0) { adj[a].push(b); adj[b].push(a); }
+    });
+  });
+  function clusterArea(c) { var a = 0; c.faces.forEach(function (t) { a += F.areas[t]; }); return a; }
+  function clusterPoints(c) { return revRegionPoints(ix, { faces: c.faces }); }
+  // Cylinder fit of a set of clusters. A band is a cylinder: its
+  // vertices must lie ON a cylinder, not merely near one. A torus patch
+  // (a hole-rim bevel) also admits a good tilted-cylinder fit over a
+  // limited arc — a 28° arc fits at RMS 0.00096 / max 0.00171, a 57°
+  // arc at RMS 0.002, a 94° arc at RMS 0.009 — so the fit must be
+  // near-exact (RMS ≤ 0.0005, max ≤ 0.001 mm; true bands fit at
+  // 0.000000). And the fit must hold across the face interiors, not
+  // just at the vertices: four flat walls of a rectangular tube have
+  // corner vertices exactly on the circumscribed circle (RMS 0.000)
+  // while their face centroids sit millimetres inside it, so each face
+  // centroid must lie within tol of the cylinder too. The span check
+  // is deliberately NOT applied here — an intermediate chain of two
+  // rows of a fine band spans little; the span is validated only once
+  // the chain is complete.
+  function chainFitRaw(cs) {
+    var faces = [], pts = [];
+    cs.forEach(function (c) { faces = faces.concat(c.faces); pts = pts.concat(clusterPoints(c)); });
+    if (pts.length < REV_ARC_MIN_PTS) return null;
+    var fit = revFitCylinder(pts, F, faces);
+    if (!fit) return null;
+    var st = rvResidStats(fit.residuals, pts);
+    if (st.rms > 0.0005 || st.max > 0.001) return null;
+    for (var i = 0; i < cs.length; i++) {
+      var d = Math.abs(cs[i].normal[0] * fit.axis[0] + cs[i].normal[1] * fit.axis[1] + cs[i].normal[2] * fit.axis[2]);
+      if (d > sinA) return null;
+    }
+    var maxC = 0;
+    for (var ci = 0; ci < cs.length; ci++) {
+      for (var fi = 0; fi < cs[ci].faces.length; fi++) {
+        var t = cs[ci].faces[fi];
+        var cc = [F.cents[t * 3], F.cents[t * 3 + 1], F.cents[t * 3 + 2]];
+        var dc = [cc[0] - fit.centre[0], cc[1] - fit.centre[1], cc[2] - fit.centre[2]];
+        var ax = dc[0] * fit.axis[0] + dc[1] * fit.axis[1] + dc[2] * fit.axis[2];
+        var rad = Math.sqrt(Math.max(0, dc[0] * dc[0] + dc[1] * dc[1] + dc[2] * dc[2] - ax * ax));
+        maxC = Math.max(maxC, Math.abs(rad - fit.radius));
+      }
+    }
+    if (maxC > tol) return null;
+    return { fit: fit, rms: st.rms };
+  }
+  function chainSpanDeg(cs, axis) {
+    var angs = cs.map(function (c) {
+      var n = c.normal;
+      var along = n[0] * axis[0] + n[1] * axis[1] + n[2] * axis[2];
+      var px = n[0] - along * axis[0], py = n[1] - along * axis[1], pz = n[2] - along * axis[2];
+      var l = Math.sqrt(px * px + py * py + pz * pz);
+      if (l < 1e-9) return 0;
+      px /= l; py /= l; pz /= l;
+      var tmp = Math.abs(axis[2]) < 0.9 ? [0, 0, 1] : [1, 0, 0];
+      var u = rvNorm(rvCross(axis, tmp)), v = rvCross(axis, u);
+      return Math.atan2(px * v[0] + py * v[1] + pz * v[2], px * u[0] + py * u[1] + pz * u[2]);
+    });
+    angs.sort(function (a, b) { return a - b; });
+    var maxGap = 0, g;
+    for (g = 0; g < angs.length; g++) {
+      var gap = (g === angs.length - 1) ? (angs[0] + 2 * Math.PI - angs[g]) : (angs[g + 1] - angs[g]);
+      if (gap > maxGap) maxGap = gap;
+    }
+    return 360 - maxGap * 180 / Math.PI;
+  }
+  // 2. greedy arc chains: grow from each unclaimed cluster, adding the
+  // adjacent cluster that keeps the tightest cylinder fit. Only planar
+  // strips (a cluster of 2+ faces, i.e. one triangulated quad of a
+  // developable band) may seed or join a chain: a torus patch's quads
+  // are non-planar, so they shatter into single triangles, and single
+  // triangles of a torus patch admit good tilted-cylinder fits over
+  // limited arcs — chaining them invents fillets (R2.76) and cylinders
+  // (Ø20.52) that do not exist.
+  var claimed = new Array(clusters.length).fill(false);
+  var subs = [];
+  for (var ci = 0; ci < clusters.length; ci++) {
+    if (claimed[ci] || clusters[ci].faces.length < 2) continue;
+    var chain = [clusters[ci]], chainIds = [ci];
+    var grown = true;
+    while (grown) {
+      grown = false;
+      var cands = new Set();
+      chainIds.forEach(function (id) { adj[id].forEach(function (j) { if (!claimed[j] && chainIds.indexOf(j) < 0 && clusters[j].faces.length >= 2) cands.add(j); }); });
+      var bestJ = -1, best = null;
+      cands.forEach(function (j) {
+        var f = chainFitRaw(chain.concat([clusters[j]]));
+        if (f && (!best || f.rms < best.rms)) { best = f; bestJ = j; }
+      });
+      if (bestJ >= 0) { chain.push(clusters[bestJ]); chainIds.push(bestJ); grown = true; }
+    }
+    if (chain.length >= 2) {
+      var vf = chainFitRaw(chain);
+      if (vf && chainSpanDeg(chain, vf.fit.axis) >= REV_ARC_MIN_SPAN_DEG) {
+        chainIds.forEach(function (id) { claimed[id] = true; });
+        var allFaces = [];
+        chain.forEach(function (c) { allFaces = allFaces.concat(c.faces); });
+        // Carry the validated cylinder fit: a shallow band also fits a
+        // plane within tolerance, so revClassifyRegion must not re-derive
+        // the primitive for it — the chain already proved it is a band.
+        subs.push({ id: -1, faces: allFaces, band: vf.fit });
+        continue;
+      }
+    }
+    // Not a chain: a substantial flat cluster stands alone as a plane;
+    // anything smaller stays unclaimed for the residual grouping below
+    // (a single quad of a torus rim band is planar too, but it is not
+    // a surface — its area gives it away).
+    if (clusters[ci].faces.length >= 2 && clusterArea(clusters[ci]) >= REV_ALONE_MIN_AREA) {
+      var cpts = clusterPoints(clusters[ci]);
+      var pl = revFitPlane(cpts);
+      if (pl && rvResidStats(pl.residuals, cpts).rms <= tol) {
+        claimed[ci] = true;
+        subs.push({ id: -1, faces: clusters[ci].faces.slice() });
+      }
+    }
+  }
+  // 3. residual grouping: unclaimed clusters, connected components
+  var restSet = new Set(), seenR = new Set();
+  clusters.forEach(function (c, i) { if (!claimed[i]) restSet.add(i); });
+  restSet.forEach(function (i) {
+    if (seenR.has(i)) return;
+    var comp = [], stack = [i]; seenR.add(i);
+    while (stack.length) {
+      var x = stack.pop(); comp.push(x);
+      adj[x].forEach(function (j) { if (restSet.has(j) && !seenR.has(j)) { seenR.add(j); stack.push(j); } });
+    }
+    var faces = [];
+    comp.forEach(function (k) { faces = faces.concat(clusters[k].faces); });
+    subs.push({ id: -1, faces: faces });
+  });
   return subs;
 }
 
@@ -4314,15 +4638,42 @@ function revRecognise(tris, opts) {
   var fits1 = merged.map(function (r) { return revClassifyRegion(ix, F, r, tol); });
   // split pass: a region that fits no primitive may be a fillet blended
   // tangentially into flat walls (one smooth patch, two shapes). Split the
-  // flat clusters off and refit the curved core.
+  // flat clusters off and refit the curved core. A split core that still
+  // fits nothing goes to the bevel peel below, as do the bevel rows
+  // peeled off plane / cylinder regions whose fit was biased by them.
   var regions = [];
+  var peelPool = [];
   merged.forEach(function (r, i) {
     if (fits1[i].kind === 'freeform' && r.faces.length >= 6) {
       var subs = revSplitRegion(ix, F, r, tol);
-      if (subs) { subs.forEach(function (s) { regions.push(s); }); return; }
+      if (subs) {
+        subs.forEach(function (s) {
+          var sf = revClassifyRegion(ix, F, s, tol);
+          if (sf.kind === 'freeform' && s.faces.length >= 6) peelPool = peelPool.concat(s.faces);
+          else regions.push(s);
+        });
+        return;
+      }
+      peelPool = peelPool.concat(r.faces);
+      return;
+    }
+    if ((fits1[i].kind === 'plane' || fits1[i].kind === 'cylinder') && revRegionContaminated(ix, F, r, fits1[i], tol)) {
+      var peeled = revPeelCore(ix, F, r, fits1[i], tol);
+      if (peeled) {
+        revConnectedComponents(ix, F, peeled.core).forEach(function (comp) { regions.push({ id: -1, faces: comp }); });
+        peelPool = peelPool.concat(peeled.peel);
+        return;
+      }
     }
     regions.push(r);
   });
+  // bevel peel: re-segment every peeled face together — a band's rows
+  // live in two different regions, so no single region's peel contains
+  // a whole band. Normal-coherent clusters, then arc chains (cylindrical
+  // bands), then connected residual components.
+  if (peelPool.length) {
+    revSegmentPool(ix, F, peelPool, tol).forEach(function (s) { regions.push(s); });
+  }
   regions.forEach(function (r, i) { r.id = i; });
   var fits = regions.map(function (r) { return revClassifyRegion(ix, F, r, tol); });
   var built = revBuildFeatures(ix, F, regions, fits, tol);
@@ -8047,84 +8398,6 @@ function prtDbListHTML(){ var rows=prtBrowseList();
   return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
    +(rows.length? rows.map(prtDbRowHTML).join('') : '<p class="small mut">No printers match — clear the search or filters, or add yours below as a custom printer.</p>'); }
 function prtBrowseRefresh(){ var el=document.getElementById('prtDbList'); if(el) el.innerHTML=prtDbListHTML(); }
-/* ---------- jump-menu picker: Technology -> Manufacturer -> Model -> Variant (Paul, 6 Dec 2026) ----------
-   Every list is derived from PRT_PRINTER_DB — nothing is invented.
-   Technology: the DB's own tech field (FDM 86 / Resin 65).
-   Manufacturer: brands with printers of the chosen technology.
-   Model: the DB's model names for that brand + technology.
-   Variant: DB rows sharing one brand + model. The database carries NO variant
-   field and no (brand, model) occurs twice, so today every model has exactly
-   one row and the Variant step never appears — the flow ends at Model. If a
-   variant field is ever added to the DB, or two rows ever share a brand+model,
-   the Variant step appears for that model automatically (options labelled by
-   row id, the only distinguishing value the DB carries). */
-var PRT_JUMP={tech:'',brand:'',model:'',variant:''};
-function prtJumpTechnologies(){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(out.indexOf(r.tech)<0) out.push(r.tech); }); return out.sort(); }
-function prtJumpManufacturers(tech){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(r.tech===tech&&out.indexOf(r.brand)<0) out.push(r.brand); }); return out.sort(); }
-function prtJumpModels(tech,brand){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(r.tech===tech&&r.brand===brand&&out.indexOf(r.model)<0) out.push(r.model); }); return out.sort(); }
-function prtJumpVariants(tech,brand,model){ return PRT_PRINTER_DB.filter(function(r){ return r.tech===tech&&r.brand===brand&&r.model===model; }); }
-function prtJumpSet(key,val){ var J=PRT_JUMP;
-  if(key==='tech'){ J.tech=val; J.brand=''; J.model=''; J.variant=''; }
-  else if(key==='brand'){ J.brand=val; J.model=''; J.variant=''; }
-  else if(key==='model'){ J.model=val; J.variant=''; }
-  else if(key==='variant'){ J.variant=val; }
-  render(); }
-function prtJumpSelHTML(label, n, key, placeholder, opts, disabled){
-  var h='<div class="field"><label>'+n+' &middot; '+label+'</label><select'+(disabled?' disabled':'')+' onchange="prtJumpSet(\''+key+'\',this.value)"><option value="">'+placeholder+'</option>';
-  h+=opts.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.sel?' selected':'')+'>'+esc(o.l)+'</option>'; }).join('');
-  return h+'</select></div>'; }
-function prtJumpHTML(){ var J=PRT_JUMP;
-  var techs=prtJumpTechnologies();
-  var brands=J.tech? prtJumpManufacturers(J.tech) : [];
-  var models=(J.tech&&J.brand)? prtJumpModels(J.tech,J.brand) : [];
-  var variants=(J.tech&&J.brand&&J.model)? prtJumpVariants(J.tech,J.brand,J.model) : [];
-  var showVariant=variants.length>1;
-  var row=null;
-  if(J.model){ if(showVariant){ if(J.variant) row=prtDbRow(J.variant); } else if(variants.length===1) row=variants[0]; }
-  var h='<div class="card" style="margin-top:12px"><h3>Find a printer &mdash; jump menus</h3><p class="small mut">Pick the technology first, then the manufacturer, then the model. If a model comes in different variants, a fourth menu appears &mdash; otherwise picking the model is the last step.</p><div class="row">'
-   +prtJumpSelHTML('Technology','1','tech','Choose technology...', techs.map(function(t){ return {v:t,l:t,sel:J.tech===t}; }), false)
-   +prtJumpSelHTML('Manufacturer','2','brand','Choose manufacturer...', brands.map(function(b){ return {v:b,l:b,sel:J.brand===b}; }), !J.tech)
-   +prtJumpSelHTML('Model','3','model','Choose model...', models.map(function(m){ return {v:m,l:m,sel:J.model===m}; }), !J.brand);
-  if(showVariant){ h+=prtJumpSelHTML('Variant','4','variant','Choose variant...', variants.map(function(r){ return {v:r.id,l:r.brand+' '+r.model+' ('+r.id+')',sel:J.variant===r.id}; }), false); }
-  h+='</div>';
-  if(row) h+='<div style="margin-top:10px">'+prtDbRowHTML(row)+'</div>';
-  else if(J.model&&showVariant) h+='<p class="small mut" style="margin-top:10px">Choose a variant to see the printer.</p>';
-  else if(J.tech||J.brand||J.model) h+='<p class="small mut" style="margin-top:10px">Keep picking &mdash; the printer appears here when the last menu is chosen.</p>';
-  else h+='<p class="small mut" style="margin-top:10px">'+PRT_PRINTER_DB.length+' printers in the database &mdash; FDM and resin, 2021&ndash;2026.</p>';
-  h+='<div class="row" style="margin-top:8px"><button class="small" onclick="PRT_JUMP={tech:\'\',brand:\'\',model:\'\',variant:\'\'};render()">Start again</button></div></div>';
-  return h; }
-/* ---------- send-to-printer jump menus (same cascade, over installed printers) ---------- */
-var PRT_SEND_JUMP={tech:'',brand:'',model:'',variant:''};
-function prtSendTech(mc){ if(mc.row&&mc.row.tech) return mc.row.tech; return mc.process==='MSLA'? 'Resin' : (mc.process==='FDM'? 'FDM' : mc.process); }
-function prtSendJumpSet(key,val){ var J=PRT_SEND_JUMP;
-  if(key==='tech'){ J.tech=val; J.brand=''; J.model=''; J.variant=''; }
-  else if(key==='brand'){ J.brand=val; J.model=''; J.variant=''; }
-  else if(key==='model'){ J.model=val; J.variant=''; }
-  else if(key==='variant'){ J.variant=val; }
-  prtSendOpen(true); }
-function prtSendJumpHTML(mine){ var J=PRT_SEND_JUMP;
-  function uniq(fn){ var out=[]; mine.forEach(function(mc){ var v=fn(mc); if(v&&out.indexOf(v)<0) out.push(v); }); return out.sort(); }
-  var techs=uniq(function(mc){ return prtSendTech(mc); });
-  if(techs.indexOf(J.tech)<0){ J.tech=''; J.brand=''; J.model=''; J.variant=''; }
-  var brands=J.tech? uniq(function(mc){ return prtSendTech(mc)===J.tech? mc.row.brand : null; }) : [];
-  if(brands.indexOf(J.brand)<0){ J.brand=''; J.model=''; J.variant=''; }
-  var models=(J.tech&&J.brand)? uniq(function(mc){ return (prtSendTech(mc)===J.tech&&mc.row.brand===J.brand)? mc.row.model : null; }) : [];
-  if(models.indexOf(J.model)<0){ J.model=''; J.variant=''; }
-  var variants=(J.tech&&J.brand&&J.model)? mine.filter(function(mc){ return prtSendTech(mc)===J.tech&&mc.row.brand===J.brand&&mc.row.model===J.model; }) : [];
-  var showVariant=variants.length>1;
-  if(showVariant&&variants.map(function(mc){ return mc.id; }).indexOf(J.variant)<0) J.variant='';
-  var h='<div class="card" style="margin-bottom:10px"><p class="small mut" style="margin-bottom:8px">Find an installed printer &mdash; technology first, then manufacturer, then model (and variant, only if the model has more than one installed).</p><div class="row">'
-   +prtJumpSelHTML('Technology','1','tech','All technologies', techs.map(function(t){ return {v:t,l:t,sel:J.tech===t}; }), false)
-   +prtJumpSelHTML('Manufacturer','2','brand','All manufacturers', brands.map(function(b){ return {v:b,l:b,sel:J.brand===b}; }), !J.tech)
-   +prtJumpSelHTML('Model','3','model','All models', models.map(function(m){ return {v:m,l:m,sel:J.model===m}; }), !J.brand);
-  /* prtJumpSelHTML wires prtJumpSet; the send picker needs prtSendJumpSet instead,
-     so re-point the handler on every select built here. */
-  h=h.split("prtJumpSet(").join("prtSendJumpSet(");
-  if(showVariant){ h+=prtJumpSelHTML('Variant','4','variant','Choose variant...', variants.map(function(mc){ return {v:mc.id,l:mc.name,sel:J.variant===mc.id}; }), false).split("prtJumpSet(").join("prtSendJumpSet("); }
-  h+='</div></div>';
-  return h; }
-function prtSendVisible(mine){ var J=PRT_SEND_JUMP;
-  return mine.filter(function(mc){ if(J.tech&&prtSendTech(mc)!==J.tech) return false; if(J.brand&&mc.row.brand!==J.brand) return false; if(J.model&&mc.row.model!==J.model) return false; if(J.variant&&mc.id!==J.variant) return false; return true; }); }
 /* ---------- My printers + browser: the Printers rail step (I1) ---------- */
 function prtMyPrinterCard(mc){ var r=mc.row, active=PRT.machine===mc.id;
   return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(active?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Active machine</span>':'')+'</div>'
@@ -8143,10 +8416,11 @@ function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="ca
   h+='<div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomSave()">'+(C.editId?'Save changes':'Add to My printers')+'</button><button onclick="PRT_CUST.open=false;render()">Cancel</button></div><p class="small mut" style="margin-top:8px">Only brand, model and build volume are required — everything else can stay blank and shows as “not published”, exactly like a database row.</p></div>';
   return h; }
 function prtPrintersStep(){ var mine=prtInstalledMachines(), B=PRT_BROWSE, hasM=modelLoaded();
-  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM and resin machines from 2021–2026. Installing a printer here makes it available in Print, Split and Manufacture in the same moment; Use the jump menus below to find a printer in the database, or browse the full list.</p>'
+  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM and resin machines from 2021–2026. Installing a printer here makes it available in Print, Split and Manufacture in the same moment; the six PF3D validated profiles below stay available whether or not you install anything.</p>'
    +'<h3 style="font-size:14px;margin:14px 0 8px">My printers</h3>'
    +(mine.length? mine.map(prtMyPrinterCard).join('') : '<div class="card"><p class="small">No printers installed yet — browse the database below.</p></div>')
-   + prtJumpHTML()
+   +'<div class="card" style="margin-top:12px"><h3>PF3D validated profiles — always available</h3><p class="small mut">The suite\u2019s own in-house and bureau profiles, with their validated dates. These are not commercial printers and are not in the database.</p><div class="row" style="margin-top:8px">'
+   + PRT_MACHINES.map(function(x){ return '<button class="small'+(PRT.machine===x.id?' primary':'')+'" onclick="prtSetMachine(\''+x.id+'\')">'+esc(x.name)+' — '+x.process+'</button>'; }).join('')+'</div></div>'
    +'<div class="card" style="margin-top:12px"><h3>Browse database — '+PRT_PRINTER_DB.length+' printers</h3>'
    +'<div class="field"><label>Search by brand or model</label><input type="search" placeholder="e.g. k1, photon, saturn…" value="'+esc(B.q)+'" oninput="PRT_BROWSE.q=this.value;prtBrowseRefresh()"></div>'
    +'<div class="row"><div class="field"><label>Technology</label><select onchange="PRT_BROWSE.tech=this.value;prtBrowseRefresh()"><option'+(B.tech==='All'?' selected':'')+'>All</option><option'+(B.tech==='FDM'?' selected':'')+'>FDM</option><option'+(B.tech==='Resin'?' selected':'')+'>Resin</option></select></div>'
@@ -8168,10 +8442,10 @@ function prtSendCard(mc, legacy){ var over=modelLoaded()&&!prtVolFits(mc.vol, S.
    +'<label class="small" style="display:flex;align-items:center;gap:7px;min-height:44px"><input type="checkbox" style="width:20px;height:20px" '+(PRT_SEND.sel[mc.id]?'checked':'')+' onchange="PRT_SEND.sel[\''+mc.id+'\']=this.checked"> Queue job</label></div>'
    +'<dl class="kv" style="margin-top:5px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Fit</dt><dd style="font-family:var(--sans)">'+prtFitLine(mc.vol)+(over? ' <button class="small" style="margin-left:6px" onclick="prtSendSplit(\''+mc.id+'\')">Over — split it</button>' : '')+'</dd></dl>'
    +'<div class="row" style="margin-top:8px"><button class="primary small" style="min-height:44px" onclick="prtSendHere(\''+mc.id+'\')">Send here</button></div></div>'; }
-function prtSendOpen(keepSel){ if(!keepSel) PRT_SEND.sel={}; var mine=prtInstalledMachines(); var h='<h2>Send to a printer</h2>';
-  if(mine.length){ h+='<p class="small mut">Pick one printer to make it the active machine for slicing and the estimate, or tick several to queue the job on each of them.</p>'+prtSendJumpHTML(mine)+prtSendVisible(mine).map(function(mc){ return prtSendCard(mc,false); }).join('')
+function prtSendOpen(){ PRT_SEND.sel={}; var mine=prtInstalledMachines(); var h='<h2>Send to a printer</h2>';
+  if(mine.length){ h+='<p class="small mut">Pick one printer to make it the active machine for slicing and the estimate, or tick several to queue the job on each of them.</p>'+mine.map(function(mc){ return prtSendCard(mc,false); }).join('')
     +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="prtSendChecked()">Send to ticked printers</button><button style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Not installed — browse the database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
-  else { h+='<p class="small">Install a printer to send your model. Browse the database from the Printers stage and install one first.</p>'
+  else { h+='<p class="small">Install a printer to send your model. Until then, the PF3D validated profiles can always take the job:</p>'+PRT_MACHINES.map(function(mc){ return prtSendCard(mc,true); }).join('')
     +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Browse the printer database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
   modal(h); }
 function prtSendHere(id){ closeModal(); prtSetMachine(id); var mc=prtMachine(); toast('Model sent to '+mc.name+' — it is now the active machine in Print.'); }
