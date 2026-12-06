@@ -546,6 +546,23 @@ function prtSendChecked(){ var ids=Object.keys(PRT_SEND.sel).filter(function(k){
   if(!ids.length){ toast('Tick at least one printer, or use “Send here” on a card.'); return; }
   closeModal(); prtSetMachine(ids[0]); ids.forEach(function(id){ prtAssignById(id); });
   toast(ids.length===1? 'Job queued on '+prtMachine().name+'.' : 'Job queued on '+ids.length+' printers — Print\u2019s active machine is the first ticked.'); render(); }
+/* ---------- print popup (Paul 6 Dec 2026) ----------
+   Menus only — the bridge (live status + sending G-code) comes once the
+   suite is ready. The popup lists the installed printers (same store as
+   My printers: prtInstalledMachines) with a checkbox and a status each.
+   Statuses are NOT live: every printer shows Off and none is invented —
+   no printer is ever shown Available or Busy here. The Print action is
+   present but disabled until the bridge exists. No sending code in this
+   landing: nothing here calls the send flow and nothing sends G-code. */
+var PRT_PRINT_SEL={};
+function prtPrintPopup(){ var mine=prtInstalledMachines();
+  var h='<h2>Print — choose printers</h2>'
+   +'<p class="small mut">Tick the printers to print on. Statuses are not live yet — every printer shows Off until the printer bridge is ready.</p>'
+   +(mine.length? mine.map(function(mc){ return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><label class="small" style="display:flex;align-items:center;gap:7px;min-height:44px"><input type="checkbox" style="width:20px;height:20px" '+(PRT_PRINT_SEL[mc.id]?'checked':'')+' onchange="PRT_PRINT_SEL[\''+mc.id+'\']=this.checked"> <b>'+esc(mc.name)+'</b></label></div><span class="chip">Off</span></div><dl class="kv" style="margin-top:5px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Process</dt><dd>'+prtTechChip(mc.row)+'</dd></dl></div>'; }).join('')
+    : '<p class="small">No printers installed yet — add one in My printers (Print main stage) or on the Printers stage, then come back here.</p>')
+   +'<div class="note" style="margin:10px 0">Live printer status and sending need the printer bridge — coming once the suite is complete. Nothing is sent from here yet.</div>'
+   +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" disabled>Print — needs the printer bridge</button><button style="min-height:44px" onclick="closeModal()">Close</button></div>';
+  modal(h); }
 /* ---------- farm: installed printers join the fleet (P5) ---------- */
 var PRT_FLEET_DB={};
 var PRT_FLEET_LEGACY={corexy220:0, enclosed300:1, msla218:2, sls300:3, dmls250:4};
@@ -1282,7 +1299,7 @@ RENDER.print=function(app){
     else { controls='<p class="small" style="color:var(--ink2)">Powder processes need no supports and no infill settings: parts are nested in the chamber and the powder bed supports them. Material is priced on part volume plus the profile\'s refresh allowance; cool-down is elapsed time, not billed machine time.</p><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+' (measured footprint)</dd><dt>Cool-down</dt><dd>'+fmtDur(E.coolMins)+' per build — elapsed</dd></dl>'; }
     center=(hasM?'':'<div class="card" style="margin-bottom:12px">'+modelEmptyState('PF3DPrint','slice and prepare it')+'</div>')+machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','On edge (Y)','Flipped (top down)','Angled 45° (X)'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'"'+(hasM?'':' disabled')+' onclick="PRT.orient=\''+o+'\';logEvent(\'GeometryUpdated\',\'Print orientation: '+o+'\');render()">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">Intelligent orientation scores every candidate on support volume, build time, bed contact, surface quality and strength direction — recommended: <b style="color:var(--ink)">'+(hasM? prtBestOrient().id+' ('+prtBestOrient().total+'/100)' : '— upload a model first')+'</b>. <button class="small" onclick="setStep(\'print\',\'orient\')">Compare all five</button></p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
     insp=(mc.process==='FDM'? prtCuraPanel(E) : '')+estInsp; }
-  else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+prtValidityCard()+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — the loaded model nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p></div>'; }
+  else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+prtValidityCard()+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — the loaded model nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p>'+(hasM?'<div class="row" style="margin-top:10px"><button class="primary" onclick="prtPrintPopup()">Print\u2026</button></div>':'')+'</div>'; }
     else { var _sl=PRT_SLICE.result;
       center=prtValidityCard()+'<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers'+(_sl?' · sliced: '+_sl.parsed.layerCount+' layers':'')+'</div></div>'
       +(mc.process!=='FDM'
@@ -1294,6 +1311,7 @@ RENDER.print=function(app){
             ? '<button class="primary" disabled>Slicing… '+Math.round(PRT_SLICE.progress*100)+'%</button><button onclick="prtSliceCancel()">Cancel slice</button>'
             : '<button class="primary" onclick="prtSliceStart({force:true})">'+(_sl?'Re-slice':'Slice')+'</button>')
           +(_sl? '<button onclick="prtGcodeDownload()">Download G-code</button><button onclick="prtSliceSaveToVault()">Save job package to Vault</button>' : '')
+          +((_sl&&_sl.key===prtSliceKey())? '<button class="primary" onclick="prtPrintPopup()">Print\u2026</button>' : '')
           +'</div>'
           +(PRT_SLICE.busy? '<div class="bar" style="margin-top:10px"><i id="prtSliceBar" style="width:'+Math.round(PRT_SLICE.progress*100)+'%"></i></div><p class="small mut" style="margin-top:6px"><span id="prtSlicePhase">'+esc(PRT_SLICE.phase)+'</span> · <span id="prtSlicePct">'+Math.round(PRT_SLICE.progress*100)+'%</span></p>' : '')
           +(PRT_SLICE.error? '<p class="small bad" style="margin-top:8px">'+esc(PRT_SLICE.error)+'</p>' : '')
