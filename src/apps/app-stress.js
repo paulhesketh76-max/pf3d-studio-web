@@ -375,7 +375,7 @@ RENDER.stress=function(app){
         +'<tr><td>Theory check</td><td class="mono">'+(fr2.theory?'tip '+fmt(fr2.tipErrPct,2)+'% vs Euler–Bernoulli'+(fr2.midSpanErrPct!=null?' · mid-span stress '+fmt(fr2.midSpanErrPct,2)+'%':''):'— (part path: no beam-theory comparison; run the benchmark for the theory check)')+'</td></tr>'
         +'<tr><td>Convergence</td><td class="mono">See Benchmark &amp; convergence — refine the mesh and watch tip/mid-span error fall toward 0</td></tr>'
         +'</tbody></table>'
-        +'<p class="small mut" style="margin-top:8px">Result mode: <b>'+(STR.mode==='disp'?'displacement':STR.mode==='safety'?'factor of safety':'von Mises')+'</b> — switch it on the Setup step. Per-element strain-energy densities and compliance are exposed to PF3DOptimise through <span class="mono">FEA_ENGINE</span> (the SIMP interface); the optimiser itself is a later job. Analytic beam reference for this section: σ = '+fmt(r.sigma,1)+' MPa, δ = '+fmt(r.defl,2)+' mm, SF '+fmt(r.sf,2)+'.</p>';
+        +'<p class="small mut" style="margin-top:8px">Result mode: <b>'+(STR.mode==='disp'?'displacement':STR.mode==='safety'?'factor of safety':'von Mises')+'</b> — switch it on the Setup step. Per-element strain-energy densities and compliance are exposed to PF3DOptimise through <span class="mono">FEA_ENGINE</span> (the SIMP interface); the optimiser is built (PF3DOptimise runs SIMP topology optimisation on this solver). Analytic beam reference for this section: σ = '+fmt(r.sigma,1)+' MPa, δ = '+fmt(r.defl,2)+' mm, SF '+fmt(r.sf,2)+'.</p>';
     }
     insp=res+inspSection('Engines',engNote);
   }
