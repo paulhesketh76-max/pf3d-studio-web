@@ -1,7 +1,7 @@
 {
- "source": "v5.15 (version badge in top bar + Studio home, from the single PF3D_VERSION source; single-printer picker removed from My printers \u2014 slicing/estimate use the first installed printer) \u2014 assembled from split fragments",
- "source_md5": "b6e33da6982af552289a633e8ec855b8",
- "source_bytes": 4280231,
+ "source": "v5.17 (ELEGOO x emoji Centauri Carbon 2 Combo as a variant of the Centauri Carbon 2 \u2014 printer database 254 -> 255 rows; Variant step now appears for that model) \u2014 assembled from split fragments",
+ "source_md5": "05c742e7866cedb882aefacdfb560401",
+ "source_bytes": 4300396,
  "note": "v5.13: Reverse kernel fillet frame remap \u2014 fillet ops in revReconstruct now carry rebuilt-frame nearZ/centre (axis centre shifted by -botZ; nearZ is the rebuilt-frame z of the plate face the band rounds), so the full OCCT build no longer throws 'fillet: no edges found'; bevelled bracket 18x R0.50 kernel 120,695.63 mm\u00b3 (analytic 120,695.33) and bevelled test plate 8x R3.00 kernel 23,443.43 mm\u00b3, both valid; clean mesh 109,170.27 exact. v5.12:  Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) \u2014 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants \u2014 the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes \u00d85.00/\u00d819.00 unbiased) and reconstructs to the correct 121\u00d781\u00d711 plate.",
  "fragments": [
   {
@@ -87,8 +87,8 @@
    "wrap": "js-open",
    "open": "<script>",
    "lines": "823-1198",
-   "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text \u2014 Sort removal + My printers section) (v5.15: PF3D_VERSION single source + About reads it + Studio-home badge in wsFrame) (v5.16: PF3D_VERSION 5.16; About adds the 254-printer database line)",
-   "bytes": 67404
+   "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text \u2014 Sort removal + My printers section) (v5.15: PF3D_VERSION single source + About reads it + Studio-home badge in wsFrame) (v5.16: PF3D_VERSION 5.16; About adds the 254-printer database line) (v5.17: PF3D_VERSION 5.17; About adds the Emoji Combo variant line; 254->255-printer database)",
+   "bytes": 67650
   },
   {
    "file": "src/core/geometry-bracket.js",
@@ -232,8 +232,8 @@
    "wrap": "js-open",
    "open": "<script>",
    "lines": "4691-5519",
-   "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade \u2014 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel \u2014 fixed brand-then-model order; Machine profile card replaced by collapsible My printers section \u2014 Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here) (v5.15: single-printer picker removed from My printers; slicing profile = first installed printer, else explicit choice; prtSliceKey uses resolved machine) (v5.16: printer database 157 -> 254 rows \u2014 Anycubic/Elegoo FDM, Artillery, FLSUN, Longer, Tronxy, Mingda, Eryone, Geeetech new; Creality resin, Formlabs Fuse X1 Specialist)",
-   "bytes": 214772
+   "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade \u2014 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel \u2014 fixed brand-then-model order; Machine profile card replaced by collapsible My printers section \u2014 Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here) (v5.15: single-printer picker removed from My printers; slicing profile = first installed printer, else explicit choice; prtSliceKey uses resolved machine) (v5.16: printer database 157 -> 254 rows \u2014 Anycubic/Elegoo FDM, Artillery, FLSUN, Longer, Tronxy, Mingda, Eryone, Geeetech new; Creality resin, Formlabs Fuse X1 Specialist) (v5.17: ELEGOO x emoji Centauri Carbon 2 Combo row \u2014 variant of Centauri Carbon 2, same specs + CANVAS 4-colour note; DB 254 -> 255 rows; jump-menu comment updated, FDM 176 -> 177)",
+   "bytes": 215109
   },
   {
    "file": "src/apps/app-cnc.js",
