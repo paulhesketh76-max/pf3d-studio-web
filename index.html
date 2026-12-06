@@ -695,7 +695,7 @@ var APPS = [
  {id:'project', n:7,  name:'PF3DProject', cat:'Management',   wave:1, status:'Implemented', icon:'proj',  desc:'Project planning — tasks, milestones, deliverables.'},
  {id:'convert', n:8,  name:'PF3DConvert', cat:'Geometry',     wave:2, status:'Implemented', icon:'conv',  desc:'Real file-to-file conversion for the suite\u2019s eight formats — load an STL, OBJ, PLY, 3MF, STEP, IGES or DXF file and convert it, with unit/frame controls, a measured round-trip report and a per-file conversion-loss report on every job, plus a batch queue that bundles its outputs as one ZIP.'},
  {id:'cnc',     n:9,  name:'PF3DCNC',     cat:'Manufacturing',wave:3, status:'Implemented', icon:'cnc',   desc:'CNC setup — 2.5D toolpaths, simulation, post-processing.'},
- {id:'optimise',n:10, name:'PF3DOptimise',cat:'Engineering',  wave:4, status:'Implemented', icon:'opt',   desc:'Parameter studies, sensitivity and Pareto fronts.'},
+ {id:'optimise',n:10, name:'PF3DOptimise',cat:'Engineering',  wave:4, status:'Implemented', icon:'opt',   desc:'Parameter studies, sensitivity, Pareto fronts and SIMP topology optimisation.'},
  {id:'repair',  n:11, name:'PF3DRepair',  cat:'Geometry',     wave:2, status:'Implemented', icon:'repair',desc:'CAD / mesh repair — healing, validation, check reports.'},
  {id:'reverse', n:12, name:'PF3DReverse', cat:'Geometry',     wave:2, status:'Implemented', icon:'rev',   desc:'Scan reverse engineering — qualify, recognise, rebuild as editable CAD. Two separate outputs (fitted solid + parametric reconstruction, original scan preserved) export as real files that open and edit in PF3DDesign, AutoCAD, SOLIDWORKS and Onshape: PF3D parametric document (full feature history), STEP AP214, IGES, DXF, STL, OBJ, PLY and 3MF — and every one of those formats imports back in.'},
  {id:'split',   n:13, name:'PF3DSplit',   cat:'Geometry',     wave:2, status:'Implemented', icon:'split', desc:'Model splitting — plane cuts, connectors, assembly planning.'},
@@ -1117,10 +1117,10 @@ document.addEventListener('keydown',function(e){
 function popOut(){ popOutApp(S.route); }
 function aiProposals(){ modal('<h2>AI proposals — human approval required</h2><p class="small mut">AI may propose; it never silently releases manufacturing-critical output. Approving applies the change and writes an event record.</p>'+
   '<div class="card" style="margin-bottom:10px"><b>PF3DPrint:</b> orientation candidates for the loaded model are measured in Print → Orientation (heights, overhang and bed contact from its triangles). Review the scores there before releasing a job.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Print orientation reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'+
-  '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s beam check — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
+  '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s FEA solver (solveBeam) — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.5 — CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree is the next slice) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.6 — Optimise now runs real SIMP topology optimisation (density method on the Stress FEA solver; 2D first slice — bracket 49% lighter at SF 4.76, re-solved and verified; candidate goes back to Design as a new branch; the parameter study now runs on solveBeam, not the old beam check) and CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree is the next slice) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -8600,56 +8600,861 @@ RENDER.generate=function(app){
   return wsFrame(app, rail, center, insp);
 };
 
-/* ================= PF3DOptimise ================= */
-var OPT={ran:false, pts:[]};
+/* ================= PF3DOptimise — SIMP topology optimisation core =================
+ * Gap 9 (week 3). Pure core: no DOM, no FEA_ENGINE dependency — the solver is
+ * injected as solve(deckText, meta) by the caller (the app passes
+ * FEA_ENGINE.solveDeck; the Node harness passes its own driver for the same
+ * worker). This file is loaded BEFORE app-optimise.js in build order.
+ *
+ * Method: SIMP density method, top99-style, 2D (Sigmund 2001). The design
+ * domain is a cantilever plate (length L along x, height H along z, thickness
+ * b along y) meshed with ONE layer of C3D8 hexes. Every iteration builds a
+ * CalculiX .inp deck from the current density field (one material per density
+ * bin) and solves it through the FEA worker; sensitivities come from the
+ * solver's own per-element strain-energy densities (elementEnergies) — they
+ * are NEVER re-derived from displacements in JS and no beam maths is used.
+ *
+ *   E(x) = Emin + x^p (E0 - Emin),  p = 3 (penalisation)
+ *   dc/dx_e = -p x_e^(p-1) (E0 - Emin) * 2 U_e / E_e
+ *     where U_e is the solver-returned strain energy of element e.
+ *   Density filter (cone, radius rmin, element units) removes
+ *   checkerboarding; the OC update enforces the volume-fraction constraint.
+ *
+ * Deterministic: no random numbers anywhere. Same inputs + seed reproduce
+ * the same candidate; the seed is recorded in the lineage record (it seeds
+ * nothing stochastic — the record states that).
+ *
+ * Resource budget (stated to the user before every run): coarse mesh
+ * 48x24 (1,152 C3D8), up to 40 iterations, 300 s wall-clock cap. Each
+ * iteration is one CalculiX solve (~2 s at this mesh, measured) plus a
+ * ~0.4 s fresh-module load, so a full run is ~80-100 s. The loop checks the
+ * budget and the cancel flag before every iteration, stops, and reports the
+ * partial result — it never hangs. A per-solve timeout (120 s) guards a
+ * stuck solve; the caller terminates the FEA worker on timeout.
+ *
+ * 3D is NOT built here: the 2D core (one hex layer, extruded) is the proven
+ * path; a full 3D SIMP is a later phase.
+ */
+var SIMP_DEF={ nelx:48, nely:24, volfrac:0.5, penal:3, rmin:1.5, maxIter:40, tol:0.01,
+  timeBudgetMs:300000, perSolveTimeoutMs:120000, eminRel:1e-3, bins:32, xmin:0.001, seed:1 };
+/* The acceptance bracket: 100 x 50 x 10 mm cantilever, fixed at x = 0,
+ * 250 N down at the tip bottom corner, two bolt-hole keep-outs (r = 6 mm)
+ * near the wall, required factor of safety 2. */
+var SIMP_BRACKET={ L:100, H:50, b:10, P:250, reqSF:2,
+  keepOuts:[{cx:14, cz:13, r:6}, {cx:14, cz:37, r:6}],
+  loadPatch:{x0:92, x1:100, z0:0, z1:8} };
+
+function simpHash(s){ var h1=0x811c9dc5; for(var i=0;i<s.length;i++){ h1^=s.charCodeAt(i); h1=Math.imul(h1,0x01000193)>>>0; }
+  var x=h1.toString(16); while(x.length<8) x='0'+x; return x; }
+function simpStudyId(inputs){ return 'SIMP-'+simpHash(JSON.stringify(inputs)); }
+function simpEl(ix, iz, nely){ return ix*nely+iz; } /* 0-based element index */
+function simpElOf(ix, iz, nely){ return simpEl(ix, iz, nely)+1; } /* 1-based CalculiX id */
+
+/* Passive-element map: 0 = free, 1 = forced void (keep-out), 2 = forced solid. */
+function simpPassive(def){
+  var nel=def.nelx*def.nely, pas=new Uint8Array(nel);
+  var dx=def.L/def.nelx, dz=def.H/def.nely;
+  for(var ix=0; ix<def.nelx; ix++) for(var iz=0; iz<def.nely; iz++){
+    var e=simpEl(ix, iz, def.nely), cx=(ix+0.5)*dx, cz=(iz+0.5)*dz;
+    var k;
+    if(def.keepOuts) for(k=0;k<def.keepOuts.length;k++){
+      var ko=def.keepOuts[k], ddx=cx-ko.cx, ddz=cz-ko.cz;
+      if(ddx*ddx+ddz*ddz <= ko.r*ko.r){ pas[e]=1; break; } }
+    if(pas[e]) continue;
+    if(def.keepIns) for(k=0;k<def.keepIns.length;k++){
+      var ki=def.keepIns[k];
+      if(cx>=ki.x0 && cx<=ki.x1 && cz>=ki.z0 && cz<=ki.z1){ pas[e]=2; break; } }
+    if(pas[e]) continue;
+    if(def.loadPatch && cx>=def.loadPatch.x0 && cx<=def.loadPatch.x1 && cz>=def.loadPatch.z0 && cz<=def.loadPatch.z1) pas[e]=2;
+  }
+  return pas;
+}
+function simpApplyPassive(x, pas, xmin){
+  for(var e=0;e<x.length;e++){ if(pas[e]===1) x[e]=xmin; else if(pas[e]===2) x[e]=1; }
+  return x;
+}
+
+/* ---------- deck builder: density field -> CalculiX .inp + worker meta ---------- */
+function simpNodeId(ix, iy, iz, nely){ return 1 + ix*2*(nely+1) + iy*(nely+1) + iz; }
+function simpBuildDeck(x, def){
+  var nelx=def.nelx, nely=def.nely, nel=nelx*nely;
+  var dx=def.L/nelx, dz=def.H/nely, b=def.b;
+  var E0=def.E, Emin=def.eminRel*E0, p=def.penal, bins=def.bins||32;
+  var lines=[];
+  lines.push('*HEADING');
+  lines.push('PF3D SIMP cantilever '+nelx+'x'+nely+' L='+def.L+' H='+def.H+' b='+b+' E='+E0+' P='+def.P);
+  lines.push('*NODE');
+  var coords=[]; /* [id, [x,y,z]] pairs — structured-clone safe for postMessage */
+  for(var ix=0; ix<=nelx; ix++) for(var iy=0; iy<=1; iy++) for(var iz=0; iz<=nely; iz++){
+    var id=simpNodeId(ix, iy, iz, nely);
+    coords.push([id, [+((ix*dx).toFixed(6)), +( (iy*b).toFixed(6)), +((iz*dz).toFixed(6))]]);
+    lines.push(id+', '+(ix*dx).toFixed(6)+', '+(iy*b).toFixed(6)+', '+(iz*dz).toFixed(6));
+  }
+  var fixed=[], loadNodes=[];
+  for(var iy2=0; iy2<=1; iy2++) for(var iz2=0; iz2<=nely; iz2++)
+    fixed.push(simpNodeId(0, iy2, iz2, nely));
+  /* Load nodes: bottom edge (z = 0) within the load patch x-range. */
+  for(var ix2=0; ix2<=nelx; ix2++){
+    var lx=ix2*dx;
+    if(def.loadPatch && lx>=def.loadPatch.x0-1e-9 && lx<=def.loadPatch.x1+1e-9){
+      for(var iy3=0; iy3<=1; iy3++) loadNodes.push(simpNodeId(ix2, iy3, 0, nely));
+    }
+  }
+  if(!loadNodes.length) throw new Error('SIMP deck: load patch selects no nodes (patch '+JSON.stringify(def.loadPatch)+' outside the domain)');
+  var all=[];
+  for(var n=1; n<=(nelx+1)*2*(nely+1); n++) all.push(n);
+  function nset(name, list){ lines.push('*NSET, NSET='+name);
+    for(var k=0;k<list.length;k+=8) lines.push(list.slice(k,k+8).join(', ')); }
+  nset('FIXED', fixed); nset('TIP', loadNodes); nset('NALL', all);
+  /* Density bins: one material + one elset per bin. Bin centre density
+   * carries the bin's modulus — the deck stays small (<=32 materials) and
+   * the solver still sees a density-graded structure. */
+  var binOf=new Int32Array(nel), binMembers=[];
+  for(var bb=0; bb<bins; bb++) binMembers.push([]);
+  for(var e=0; e<nel; e++){
+    var xe=Math.min(1, Math.max(def.xmin, x[e]));
+    var bi=Math.min(bins-1, Math.floor(xe*bins));
+    binOf[e]=bi; binMembers[bi].push(e);
+  }
+  var elements=[]; /* [el, {type, nodes}] pairs */
+  var nn=function(a,c,d){ return simpNodeId(a,c,d,nely); };
+  var elNo=0, liveBins=[];
+  for(var bi2=0; bi2<bins; bi2++){
+    if(!binMembers[bi2].length) continue;
+    var xMid=(bi2+0.5)/bins;
+    var Eb=Emin+Math.pow(xMid,p)*(E0-Emin);
+    var matName='SIMP'+(bi2<10?'0':'')+bi2;
+    liveBins.push(matName);
+    lines.push('*ELEMENT, TYPE=C3D8, ELSET='+matName);
+    for(var m=0; m<binMembers[bi2].length; m++){
+      var ee=binMembers[bi2][m], ex=Math.floor(ee/nely), ez=ee%nely;
+      elNo=simpElOf(ex, ez, nely);
+      var ns=[nn(ex,0,ez), nn(ex+1,0,ez), nn(ex+1,1,ez), nn(ex,1,ez),
+              nn(ex,0,ez+1), nn(ex+1,0,ez+1), nn(ex+1,1,ez+1), nn(ex,1,ez+1)];
+      elements.push([elNo, {type:'C3D8', nodes:ns}]);
+      lines.push(elNo+', '+ns.join(', '));
+    }
+    lines.push('*MATERIAL, NAME='+matName);
+    lines.push('*ELASTIC');
+    lines.push(Eb.toFixed(3)+', '+def.nu);
+    lines.push('*SOLID SECTION, ELSET='+matName+', MATERIAL='+matName);
+  }
+  lines.push('*BOUNDARY');
+  lines.push('FIXED, 1, 3');
+  lines.push('*STEP');
+  lines.push('*STATIC');
+  lines.push('*CLOAD');
+  var share=(def.P/loadNodes.length).toFixed(6);
+  for(var t=0; t<loadNodes.length; t++) lines.push(loadNodes[t]+', 3, -'+share);
+  lines.push('*NODE PRINT, NSET=NALL');
+  lines.push('U');
+  /* EL PRINT covers every live bin elset — the strain-energy densities the
+   * SIMP sensitivities are built from come from these blocks. */
+  for(var bi3=0; bi3<liveBins.length; bi3++){
+    lines.push('*EL PRINT, ELSET='+liveBins[bi3]);
+    lines.push('S, E');
+  }
+  lines.push('*END STEP');
+  return { inp:lines.join('\n')+'\n',
+    meta:{ yieldMPa:def.yieldMPa, tipNodes:loadNodes, elements:elements, coords:coords, count:nel },
+    binOf:binOf, elements:elements, coords:coords, loadNodes:loadNodes, fixedNodes:fixed, nel:nel };
+}
+
+/* ---------- sensitivities from the solver's own strain energies ---------- */
+function simpSensitivities(res, x, def){
+  var nel=def.nelx*def.nely, E0=def.E, Emin=def.eminRel*E0, p=def.penal;
+  var dc=new Float64Array(nel);
+  var byEl={};
+  (res.elementEnergies||[]).forEach(function(r){ byEl[r.el]=r.energy; });
+  for(var e=0; e<nel; e++){
+    var el=e+1, U=byEl[el];
+    if(U==null || !(U>0)){ dc[e]=0; continue; }
+    var xe=Math.max(def.xmin, x[e]);
+    var Ee=Emin+Math.pow(xe,p)*(E0-Emin);
+    dc[e]=-p*Math.pow(xe,p-1)*(E0-Emin)*2*U/Ee;
+  }
+  return dc;
+}
+
+/* ---------- density filter (cone, radius rmin in element units) ---------- */
+function simpFilterWeights(nelx, nely, rmin){
+  var nel=nelx*nely, nbrs=new Array(nel), hs=new Float64Array(nel);
+  var R=Math.ceil(rmin);
+  for(var ix=0; ix<nelx; ix++) for(var iz=0; iz<nely; iz++){
+    var e=simpEl(ix, iz, nely), list=[];
+    for(var jx=Math.max(0,ix-R); jx<=Math.min(nelx-1,ix+R); jx++)
+      for(var jz=Math.max(0,iz-R); jz<=Math.min(nely-1,iz+R); jz++){
+        var d=Math.sqrt((ix-jx)*(ix-jx)+(iz-jz)*(iz-jz));
+        var w=Math.max(0, rmin-d);
+        if(w>0){ list.push([simpEl(jx, jz, nely), w]); hs[e]+=w; }
+      }
+    nbrs[e]=list;
+  }
+  return { nbrs:nbrs, hs:hs };
+}
+function simpFilterDensities(x, F){
+  var out=new Float64Array(x.length);
+  for(var e=0; e<x.length; e++){
+    var s=0, list=F.nbrs[e];
+    for(var k=0;k<list.length;k++) s+=list[k][1]*x[list[k][0]];
+    out[e]=F.hs[e]? s/F.hs[e] : x[e];
+  }
+  return out;
+}
+/* Chain rule for the density filter: dc/dx = H^T (dcPhys ./ Hs). */
+function simpFilterSensitivities(dcPhys, F){
+  var out=new Float64Array(dcPhys.length);
+  for(var e=0; e<dcPhys.length; e++){
+    var s=0, list=F.nbrs[e];
+    for(var k=0;k<list.length;k++){ var j=list[k][0]; s+=list[k][1]*dcPhys[j]/F.hs[j]; }
+    out[e]=s;
+  }
+  return out;
+}
+
+/* ---------- optimality-criteria update (top99-style, volume constraint) ---------- */
+function simpOC(x, dc, def, pas){
+  var nel=x.length, volfrac=def.volfrac, move=0.2;
+  var target=volfrac*nel; /* equal-volume elements: count in elements */
+  var l1=0, l2=1e9, xNew=new Float64Array(nel);
+  function trial(lmid){
+    var s=0;
+    for(var e2=0;e2<nel;e2++){
+      if(pas[e2]===1){ xNew[e2]=def.xmin; }
+      else if(pas[e2]===2){ xNew[e2]=1; }
+      else{
+        var b=x[e2]*Math.sqrt(Math.max(0,-dc[e2])/Math.max(1e-12,lmid));
+        xNew[e2]=Math.max(def.xmin, Math.min(1, Math.max(x[e2]-move, Math.min(x[e2]+move, b))));
+      }
+      s+=xNew[e2];
+    }
+    return s;
+  }
+  for(var it=0; it<60; it++){
+    var lm=0.5*(l1+l2), s2=trial(lm);
+    if(s2-target>0) l1=lm; else l2=lm;
+    if((l2-l1)/(l1+l2+1e-12)<1e-9) break;
+  }
+  trial(0.5*(l1+l2));
+  return xNew;
+}
+
+/* ---------- the SIMP loop ---------- */
+/* solve(deckText, meta) -> Promise<FEA result>. hooks: {cancelled(), onIter(rec),
+ * onSolveTimeout(), onProgress(msg)}. Returns a run record; never throws for
+ * budget/cancel — those are statuses, not errors. Solver errors reject. */
+async function simpRun(def, solve, hooks){
+  hooks=hooks||{};
+  var t0=Date.now();
+  var nel=def.nelx*def.nely, pas=simpPassive(def);
+  var F=simpFilterWeights(def.nelx, def.nely, def.rmin);
+  var x=new Float64Array(nel);
+  for(var e=0;e<nel;e++) x[e]=def.volfrac;
+  simpApplyPassive(x, pas, def.xmin);
+  var history=[], status='maxiter', it=0;
+  for(it=1; it<=def.maxIter; it++){
+    if(hooks.cancelled && hooks.cancelled()){ status='cancelled'; break; }
+    if(Date.now()-t0 > def.timeBudgetMs){ status='budget'; break; }
+    var xPhys=simpFilterDensities(x, F);
+    simpApplyPassive(xPhys, pas, def.xmin);
+    var deck=simpBuildDeck(xPhys, def);
+    var res;
+    try{
+      res=await simpSolveWithTimeout(solve, deck.inp, deck.meta, def.perSolveTimeoutMs);
+    }catch(err){
+      if(err && err.simpTimeout){
+        if(hooks.onSolveTimeout) hooks.onSolveTimeout();
+        status='solve-timeout'; break;
+      }
+      throw err;
+    }
+    var dcPhys=simpSensitivities(res, xPhys, def);
+    var dc=simpFilterSensitivities(dcPhys, F);
+    for(var pe=0;pe<nel;pe++) if(pas[pe]) dc[pe]=0;
+    var xNew=simpOC(x, dc, def, pas);
+    var change=0;
+    for(var ce=0;ce<nel;ce++){ var d=Math.abs(xNew[ce]-x[ce]); if(d>change) change=d; }
+    x=xNew;
+    var vol=0; for(var ve=0;ve<nel;ve++) vol+=x[ve];
+    var rec={ iter:it, compliance:res.compliance, strainEnergy:res.strainEnergy,
+      volfrac:+(vol/nel).toFixed(4), change:+change.toFixed(5),
+      maxVonMises:res.maxVonMises, minSafetyFactor:res.minSafetyFactor,
+      tSolveMs:res.tSolveMs||0, tLoadMs:res.tLoadMs||0 };
+    history.push(rec);
+    if(hooks.onIter) hooks.onIter(rec);
+    if(change<def.tol){ status='converged'; break; }
+  }
+  var xPhysF=simpFilterDensities(x, F);
+  simpApplyPassive(xPhysF, pas, def.xmin);
+  return { status:status, iterations:history.length, x:Array.from(xPhysF),
+    history:history, passive:Array.from(pas), elapsedMs:Date.now()-t0,
+    converged:status==='converged' };
+}
+function simpSolveWithTimeout(solve, inp, meta, ms){
+  return new Promise(function(resolve, reject){
+    var done=false;
+    var to=setTimeout(function(){ if(done) return; done=true;
+      var err=new Error('SIMP solve exceeded '+ms+' ms'); err.simpTimeout=true; reject(err); }, ms);
+    solve(inp, meta).then(function(r){ if(done) return; done=true; clearTimeout(to); resolve(r); },
+      function(e){ if(done) return; done=true; clearTimeout(to); reject(e); });
+  });
+}
+
+/* ---------- candidate: threshold, reconstruct, verify ---------- */
+function simpThreshold(x, def, t){
+  var pas=simpPassive(def), bin=new Uint8Array(x.length);
+  for(var e=0;e<x.length;e++){ if(pas[e]===1) bin[e]=0; else if(pas[e]===2) bin[e]=1; else bin[e]=(x[e]>=t?1:0); }
+  return bin;
+}
+/* Boundary faces of the solid cells, extruded through the thickness b.
+ * One layer: every solid cell contributes its y=0 and y=b faces plus the
+ * side faces against void/outside neighbours. Winding is outward (verified
+ * in the harness by signed volume == sum of solid cell volumes). */
+function simpReconstructMesh(bin, def){
+  var dx=def.L/def.nelx, dz=def.H/def.nely, b=def.b, tris=[];
+  /* quad(A,B,C,D): A,B,C,D in cyclic order, CCW seen from outside, so the
+   * standard triangulation (A,B,C),(A,C,D) has outward normals. */
+  function quad(ax,ay,az, bx,by,bz, cx,cy,cz, dx2,dy2,dz2){
+    tris.push(ax,ay,az, bx,by,bz, cx,cy,cz, ax,ay,az, cx,cy,cz, dx2,dy2,dz2);
+  }
+  function solid(ix, iz){
+    if(ix<0||ix>=def.nelx||iz<0||iz>=def.nely) return false;
+    return bin[simpEl(ix, iz, def.nely)]===1;
+  }
+  for(var ix=0; ix<def.nelx; ix++) for(var iz=0; iz<def.nely; iz++){
+    if(!solid(ix, iz)) continue;
+    var x0=ix*dx, x1=(ix+1)*dx, z0=iz*dz, z1=(iz+1)*dz;
+    if(!solid(ix-1, iz)) quad(x0,0,z0, x0,0,z1, x0,b,z1, x0,b,z0);           /* -X */
+    if(!solid(ix+1, iz)) quad(x1,0,z0, x1,b,z0, x1,b,z1, x1,0,z1);           /* +X */
+    if(!solid(ix, iz-1)) quad(x0,0,z0, x0,b,z0, x1,b,z0, x1,0,z0);           /* -Z */
+    if(!solid(ix, iz+1)) quad(x0,0,z1, x1,0,z1, x1,b,z1, x0,b,z1);           /* +Z */
+    quad(x0,0,z0, x1,0,z0, x1,0,z1, x0,0,z1);                               /* -Y bed */
+    quad(x0,b,z0, x0,b,z1, x1,b,z1, x1,b,z0);                               /* +Y top */
+  }
+  return new Float32Array(tris);
+}
+function simpMeshStats(tris){
+  var vol=0, area=0, mn=[Infinity,Infinity,Infinity], mx=[-Infinity,-Infinity,-Infinity];
+  for(var i=0;i<tris.length;i+=9){
+    var ax=tris[i],ay=tris[i+1],az=tris[i+2], bx=tris[i+3],by=tris[i+4],bz=tris[i+5],
+        cx=tris[i+6],cy=tris[i+7],cz=tris[i+8];
+    vol+=(ax*(by*cz-bz*cy)-ay*(bx*cz-bz*cx)+az*(bx*cy-by*cx))/6;
+    var ux=bx-ax,uy=by-ay,uz=bz-az, vx=cx-ax,vy=cy-ay,vz=cz-az;
+    var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz2=ux*vy-uy*vx;
+    area+=0.5*Math.sqrt(nx*nx+ny*ny+nz2*nz2);
+    var pts=[[ax,ay,az],[bx,by,bz],[cx,cy,cz]];
+    for(var k=0;k<3;k++) for(var a=0;a<3;a++){
+      if(pts[k][a]<mn[a]) mn[a]=pts[k][a];
+      if(pts[k][a]>mx[a]) mx[a]=pts[k][a];
+    }
+  }
+  return { volumeMm3:vol, areaMm2:area, nTris:tris.length/9, mn:mn, mx:mx,
+    dims:[mx[0]-mn[0], mx[1]-mn[1], mx[2]-mn[2]] };
+}
+/* Thinnest solid feature, measured on the binary field: the shortest run of
+ * solid cells through any solid cell, in x or z, times the element size. */
+function simpMinWall(bin, def){
+  var dx=def.L/def.nelx, dz=def.H/def.nely, el=Math.min(dx, dz);
+  var best=Infinity, at=null;
+  function solid(ix, iz){
+    if(ix<0||ix>=def.nelx||iz<0||iz>=def.nely) return false;
+    return bin[simpEl(ix, iz, def.nely)]===1;
+  }
+  for(var ix=0; ix<def.nelx; ix++) for(var iz=0; iz<def.nely; iz++){
+    if(!solid(ix, iz)) continue;
+    var rx=1, k;
+    for(k=ix-1; solid(k, iz); k--) rx++;
+    for(k=ix+1; solid(k, iz); k++) rx++;
+    var rz=1;
+    for(k=iz-1; solid(ix, k); k--) rz++;
+    for(k=iz+1; solid(ix, k); k++) rz++;
+    var run=Math.min(rx, rz)*el;
+    if(run<best){ best=run; at={ix:ix, iz:iz, runX:rx, runZ:rz}; }
+  }
+  return { minMm:best===Infinity?0:best, at:at, elementMm:el };
+}
+/* Overhang: faces whose outward normal points down beyond 45 deg from the
+ * build direction, excluding the bed-contact face (the face the part sits
+ * on). Same 45 deg definition Print uses. */
+function simpOverhang(tris, buildDir){
+  var bx=buildDir[0], by=buildDir[1], bz=buildDir[2];
+  var bl=Math.sqrt(bx*bx+by*by+bz*bz)||1; bx/=bl; by/=bl; bz/=bl;
+  var cos45=Math.cos(Math.PI/4), over=0, total=0, faces=0;
+  var minAlong=Infinity;
+  for(var i=0;i<tris.length;i+=3){
+    var d=tris[i]*bx+tris[i+1]*by+tris[i+2]*bz;
+    if(d<minAlong) minAlong=d;
+  }
+  for(var j=0;j<tris.length;j+=9){
+    var ax=tris[j],ay=tris[j+1],az=tris[j+2], px=tris[j+3],py=tris[j+4],pz=tris[j+5],
+        qx=tris[j+6],qy=tris[j+7],qz=tris[j+8];
+    var ux=px-ax,uy=py-ay,uz=pz-az, vx=qx-ax,vy=qy-ay,vz=qz-az;
+    var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz2=ux*vy-uy*vx;
+    var len=Math.sqrt(nx*nx+ny*ny+nz2*nz2)||1, a=0.5*len;
+    total+=a;
+    var nd=(nx*bx+ny*by+nz2*bz)/len;
+    var cAlong=((ax+px+qx)/3)*bx+((ay+py+qy)/3)*by+((az+pz+qz)/3)*bz;
+    var bed=Math.abs(cAlong-minAlong)<1e-6 && nd<-0.99;
+    if(nd<-cos45 && !bed){ over+=a; faces++; }
+  }
+  return { areaMm2:over, totalAreaMm2:total, pct:total?100*over/total:0, faces:faces };
+}
+function simpManufacturability(bin, tris, def, opts){
+  opts=opts||{};
+  var minWallReq=opts.minWallMm||1.2;
+  var mw=simpMinWall(bin, def);
+  var flat=simpOverhang(tris, [0,1,0]);   /* printed flat: thickness vertical */
+  var upright=simpOverhang(tris, [0,0,1]); /* printed upright: height vertical */
+  var violations=[];
+  if(mw.minMm<minWallReq) violations.push({check:'Minimum wall',
+    measured:mw.minMm.toFixed(2)+' mm at cell ('+mw.at.ix+','+mw.at.iz+')',
+    limit:'>= '+minWallReq.toFixed(1)+' mm (3x nozzle)',
+    text:'Thinnest feature '+mw.minMm.toFixed(2)+' mm is below the '+minWallReq.toFixed(1)+' mm minimum wall — it may not print reliably.'});
+  if(upright.areaMm2>0) violations.push({check:'Overhang (upright orientation)',
+    measured:upright.areaMm2.toFixed(1)+' mm² ('+upright.pct.toFixed(1)+'% of surface, '+upright.faces+' faces)',
+    limit:'0 mm² without supports',
+    text:'Printed upright, '+upright.areaMm2.toFixed(1)+' mm² hangs beyond 45° — use tree supports in Print, or print flat.'});
+  return { minWall:{valueMm:mw.minMm, reqMm:minWallReq, pass:mw.minMm>=minWallReq, at:mw.at},
+    overhangFlat:{areaMm2:flat.areaMm2, pct:flat.pct, faces:flat.faces},
+    overhangUpright:{areaMm2:upright.areaMm2, pct:upright.pct, faces:upright.faces},
+    violations:violations, pass:violations.length===0 };
+}
+/* Re-analyse a thresholded candidate with the real solver: binary deck,
+ * one solve. Returns the verification evidence (mass from the mesh). */
+async function simpVerifyCandidate(bin, def, solve, density){
+  var nel=def.nelx*def.nely, x=new Float64Array(nel);
+  for(var e=0;e<nel;e++) x[e]=bin[e]?1:def.xmin;
+  var deck=simpBuildDeck(x, def);
+  var res=await simpSolveWithTimeout(solve, deck.inp, deck.meta, def.perSolveTimeoutMs);
+  var tris=simpReconstructMesh(bin, def), st=simpMeshStats(tris);
+  return { massG:st.volumeMm3/1000*density, volumeMm3:st.volumeMm3, nTris:st.nTris,
+    maxVonMises:res.maxVonMises, minSafetyFactor:res.minSafetyFactor,
+    compliance:res.compliance, strainEnergy:res.strainEnergy,
+    tSolveMs:res.tSolveMs||0, tLoadMs:res.tLoadMs||0 };
+}
+function simpLineage(inputs, result){
+  return { studyId:simpStudyId(inputs), inputs:inputs, seed:inputs.seed||1,
+    deterministic:'SIMP is deterministic — no random numbers are used; the seed is recorded for the lineage record only.',
+    createdAt:new Date().toISOString(), result:result };
+}
+/* ================= PF3DOptimise =================
+ * Gap 9 (week 3): real topology optimisation (SIMP) on the Stress FEA solver.
+ *
+ * What changed from v5.4: the parameter study no longer runs on beamCheck.
+ * beamCheck (below) is Stress's analytic THEORY reference — Stress's own
+ * results render calls it for the Euler-Bernoulli comparison — and Optimise
+ * no longer uses it for analysis. Every Optimise response now comes from
+ * FEA_ENGINE (CalculiX 2.22, the real solver): the parameter study solves
+ * each section with solveBeam, and topology optimisation runs SIMP through
+ * solveDeck (see app-optimise-simp.js). No duplicated-Stress maths remains
+ * in this file.
+ *
+ * Selected SIMP candidates go back to Design as NEW BRANCHES: a Vault asset
+ * carries the lineage record, the candidate mesh is stored as an IndexedDB
+ * blob, and a branch body is added to Design's body list. The baseline
+ * shared model (S.model) is never edited by a SIMP run.
+ */
+var OPT={ran:false, pts:[], studyRunning:false, studyProgress:'', studyCancel:false,
+  simp:null, simpRunning:false, simpProgress:'', simpCancel:false,
+  trade:null, tradeRunning:false, tradeProgress:'', tradeCancel:false, branches:[]};
+var SIMPUI={ L:100, H:50, b:10, volfrac:0.5, mesh:'48x24', maxIter:40, timeBudgetS:300,
+  reqSF:2, minWall:1.2, threshold:0.5, seed:1 };
 function stressModel(){ var m=S.model; if(!m||!m.dims) return null;
   if(m.section) return {span:m.section.span, b:m.section.b, h:m.section.h, overridden:true};
   return {span:m.dims[0], b:m.dims[1], h:m.dims[2], overridden:false}; }
+/* beamCheck — Stress's theory reference (Euler-Bernoulli). Kept because
+ * PF3DStress's results render uses it for the theory comparison. Optimise
+ * does NOT use it for analysis any more; see the header note. */
 function beamCheck(mat, load, sec){ if(!sec) sec=stressModel(); if(!sec) return null;
   var L=sec.span, b=sec.b, h=sec.h, F=load;
   var I=b*Math.pow(h,3)/12, M=F*L, sigma=M*(h/2)/I, E=mat.modulus*1000, defl=F*Math.pow(L,3)/(3*E*I), sf=mat.yield/sigma;
   return {L:L, b:b, h:h, I:I, sigma:sigma, defl:defl, sf:sf}; }
-function optStudy(){ var m=S.model; if(!m||!m.tris||!m.dims) return [];
-  var mat=matById(proj().material), sm=stressModel(); if(!sm) return [];
-  var base=beamCheck(mat, STR.load, sm); if(!base) return [];
+
+/* ---------- parameter study: every point is a real FEA solve ---------- */
+var OPT_STUDY_HFS=[0.75,0.9,1.0,1.1,1.25,1.4], OPT_STUDY_BFS=[0.85,1.0,1.15,1.3];
+async function optRunStudy(){
+  if(OPT.studyRunning) return;
+  var m=S.model; if(!m||!m.tris||!m.dims) return;
+  var mat=matById(proj().material), sm=stressModel(); if(!sm) return;
   var baseMass=m.vol/1000*mat.density;
-  var hfs=[0.75,0.9,1.0,1.1,1.25,1.4], bfs=[0.85,1.0,1.15,1.3], pts=[];
-  hfs.forEach(function(hf){ bfs.forEach(function(bf){
-    var sec={span:sm.span, b:sm.b*bf, h:sm.h*hf};
-    var r=beamCheck(mat, STR.load, sec); if(!r) return;
-    var mass=baseMass*(r.b*r.h)/(sm.b*sm.h);
-    pts.push({hf:hf, bf:bf, mass:mass, stiff:100*r.I/base.I, sf:r.sf, sigma:r.sigma, defl:r.defl});
-  }); });
-  pts.forEach(function(p){ p.pareto = !pts.some(function(q){ return q!==p && q.mass<=p.mass && q.stiff>=p.stiff && (q.mass<p.mass || q.stiff>p.stiff); }); });
-  return pts; }
-RENDER.optimise=function(app){
-  var rail=[{title:'PF3DOptimise',items:[{id:'study',label:'Parameter study'},{id:'pareto',label:'Pareto front'}]}];
-  var center='', insp='', hasM=modelLoaded();
-  if(!hasM){ center='<div class="card">'+modelEmptyState('PF3DOptimise','run a parameter study on it')+'</div>';
-    insp=inspSection('Study','<p class="small mut">No model loaded — the study needs the shared model and Stress\'s beam check.</p>'+modelUploadBtn());
-    return wsFrame(app, rail, center, insp); }
-  var pts=optStudy(), mat=matById(proj().material), sm=stressModel();
-  var par=pts.filter(function(p){return p.pareto;});
+  OPT.studyRunning=true; OPT.studyCancel=false; OPT.pts=[]; OPT.ran=false;
+  OPT.studyProgress='Loading solver…'; render();
+  var total=OPT_STUDY_HFS.length*OPT_STUDY_BFS.length, done=0;
+  try{
+    await FEA_ENGINE.ready();
+    for(var hi=0; hi<OPT_STUDY_HFS.length; hi++) for(var bi=0; bi<OPT_STUDY_BFS.length; bi++){
+      if(OPT.studyCancel) break;
+      var hf=OPT_STUDY_HFS[hi], bf=OPT_STUDY_BFS[bi];
+      done++;
+      OPT.studyProgress='FEA solve '+done+'/'+total+' — section h ×'+hf+' · b ×'+bf+' (coarse mesh, ~1 s each)';
+      render();
+      var res=await FEA_ENGINE.solveBeam({L:sm.span, b:sm.b*bf, h:sm.h*hf, E:mat.modulus*1000,
+        nu:STR.nu, P:STR.load, dir:STR.dir, nx:20, ny:4, nz:4, yieldMPa:mat.yield, matName:matDeckName(mat.id)});
+      OPT.pts.push({hf:hf, bf:bf, mass:baseMass*(bf*hf), sf:res.minSafetyFactor,
+        sigma:res.maxVonMises, defl:res.tipDeflection, compliance:res.compliance, tSolveMs:res.tSolveMs});
+    }
+    var base=null;
+    OPT.pts.forEach(function(p){ if(p.hf===1&&p.bf===1) base=p; });
+    if(base){ OPT.pts.forEach(function(p){ p.stiff=base.defl? 100*base.defl/p.defl : 0; });
+      OPT.pts.forEach(function(p){ p.pareto=!OPT.pts.some(function(q){ return q!==p && q.mass<=p.mass && q.stiff>=p.stiff && (q.mass<p.mass || q.stiff>p.stiff); }); });
+    } else { OPT.pts.forEach(function(p){ p.pareto=false; }); }
+    OPT.ran=true;
+    logEvent('AnalysisCompleted','Optimise: parameter study ('+OPT.pts.length+' points, each a CalculiX solveBeam at '+STR.load+' N, '+mat.name+')'+(OPT.studyCancel?' — cancelled by user':''));
+  }catch(err){
+    OPT.studyProgress='Study failed: '+String(err&&err.message||err);
+    logEvent('AnalysisCompleted','Optimise: parameter study failed — '+String(err&&err.message||err));
+  }
+  OPT.studyRunning=false; render();
+}
+function optCancelStudy(){ OPT.studyCancel=true; OPT.studyProgress='Cancelling after the current solve…'; render(); }
+
+/* ---------- SIMP topology optimisation ---------- */
+function optSimpDef(ui, mat){
+  var mm=String(ui.mesh||'48x24').split('x');
+  var nelx=Math.max(8, parseInt(mm[0],10)||48), nely=Math.max(8, parseInt(mm[1],10)||24);
+  var L=ui.L, H=ui.H, b=ui.b;
+  /* Bracket keep-outs / load patch scale with the domain (fractions of the
+   * canonical 100 x 50 bracket in SIMP_BRACKET). */
+  var fx=L/100, fz=H/50;
+  return { nelx:nelx, nely:nely, L:L, H:H, b:b, E:mat.modulus*1000, nu:STR.nu, P:STR.load,
+    yieldMPa:mat.yield, matName:matDeckName(mat.id), penal:SIMP_DEF.penal, rmin:SIMP_DEF.rmin,
+    maxIter:ui.maxIter, tol:SIMP_DEF.tol, timeBudgetMs:ui.timeBudgetS*1000,
+    perSolveTimeoutMs:SIMP_DEF.perSolveTimeoutMs, eminRel:SIMP_DEF.eminRel,
+    bins:SIMP_DEF.bins, xmin:SIMP_DEF.xmin, seed:ui.seed, volfrac:ui.volfrac,
+    keepOuts:SIMP_BRACKET.keepOuts.map(function(ko){ return {cx:ko.cx*fx, cz:ko.cz*fz, r:ko.r*Math.min(fx,fz)}; }),
+    loadPatch:{x0:L-8*fx, x1:L, z0:0, z1:8*fz} };
+}
+function optSimpSolve(inp, meta){ return FEA_ENGINE.solveDeck(inp, meta); }
+function optSimpEstSeconds(def){
+  /* Measured on the harness (CalculiX 2.22 wasm32): ~1.2 s solve + ~0.4 s
+   * module load per iteration at 512 elements; ~2 s at 1,152. Scale roughly
+   * with element count; the estimate is labelled as such. */
+  var per=def.nelx*def.nely<=600?1.6 : def.nelx*def.nely<=1500?2.0 : 3.5;
+  return Math.round(def.maxIter*per);
+}
+async function optRunSimp(){
+  if(OPT.simpRunning) return;
+  var m=S.model; if(!m||!m.dims) return;
+  var mat=matById(proj().material);
+  var def=optSimpDef(SIMPUI, mat);
+  OPT.simpRunning=true; OPT.simpCancel=false; OPT.simpProgress='Loading solver…';
+  OPT.simp=null; render();
+  var t0=Date.now(), baseline=null, run=null, verify=null, verifyErr='';
+  try{
+    await FEA_ENGINE.ready();
+    /* Baseline: the solid domain, one solve — the reference every claim
+     * below is measured against. */
+    OPT.simpProgress='Baseline solve — solid domain ('+def.nelx+'×'+def.nely+' C3D8)…'; render();
+    var nel=def.nelx*def.nely, xs=new Float64Array(nel);
+    for(var e=0;e<nel;e++) xs[e]=1;
+    simpApplyPassive(xs, simpPassive(def), def.xmin);
+    var dk0=simpBuildDeck(xs, def);
+    var r0=await FEA_ENGINE.solveDeck(dk0.inp, dk0.meta);
+    baseline={ massG:(def.L*def.H*def.b/1000)*mat.density, maxVonMises:r0.maxVonMises,
+      minSafetyFactor:r0.minSafetyFactor, compliance:r0.compliance, tipDeflection:r0.tipDeflection,
+      tSolveMs:r0.tSolveMs||0 };
+    var hooks={ cancelled:function(){ return OPT.simpCancel; },
+      onIter:function(rec){ OPT.simpProgress='Iteration '+rec.iter+'/'+def.maxIter+' — compliance '+fmt(rec.compliance,1)+' N·mm · change '+fmt(rec.change,4)+' · SF '+fmt(rec.minSafetyFactor,2)+' · '+Math.round((Date.now()-t0)/1000)+' s elapsed'; render(); },
+      onSolveTimeout:function(){ if(typeof feaCancel==='function') feaCancel(); } };
+    run=await simpRun(def, optSimpSolve, hooks);
+    OPT.simpProgress='Run '+run.status+' after '+run.iterations+' iterations — thresholding and re-solving the candidate…'; render();
+    var bin=simpThreshold(run.x, def, SIMPUI.threshold);
+    var tris=simpReconstructMesh(bin, def);
+    var st=simpMeshStats(tris);
+    try{
+      verify=await simpVerifyCandidate(bin, def, optSimpSolve, mat.density);
+    }catch(ve){ verifyErr=String(ve&&ve.message||ve); }
+    var mfg=simpManufacturability(bin, tris, def, {minWallMm:SIMPUI.minWall});
+    var inputs={ domain:{L:def.L,H:def.H,b:def.b}, material:mat.id, loadN:STR.load, nu:STR.nu,
+      volfrac:def.volfrac, mesh:def.nelx+'x'+def.nely, penal:def.penal, rmin:def.rmin,
+      maxIter:def.maxIter, tol:def.tol, timeBudgetS:SIMPUI.timeBudgetS,
+      reqSF:SIMPUI.reqSF, minWallMm:SIMPUI.minWall, threshold:SIMPUI.threshold, seed:SIMPUI.seed,
+      keepOuts:def.keepOuts, loadPatch:def.loadPatch };
+    var lineage=simpLineage(inputs, {status:run.status, iterations:run.iterations,
+      baseline:baseline, verify:verify, verifyErr:verifyErr, manufacturability:mfg});
+    OPT.simp={ def:def, inputs:inputs, studyId:lineage.studyId, baseline:baseline, run:run,
+      bin:Array.from(bin), tris:tris, stats:st, verify:verify, verifyErr:verifyErr,
+      mfg:mfg, lineage:lineage, elapsedMs:Date.now()-t0 };
+    var verdict=verify && verify.minSafetyFactor>=SIMPUI.reqSF ? 'PASS (SF '+fmt(verify.minSafetyFactor,2)+' ≥ '+SIMPUI.reqSF+')'
+      : verify ? 'FAIL — SF '+fmt(verify.minSafetyFactor,2)+' < required '+SIMPUI.reqSF
+      : 'verification solve failed: '+verifyErr;
+    logEvent('AnalysisCompleted','Optimise: SIMP bracket — '+run.status+' after '+run.iterations+' iterations, '+
+      fmt(baseline.massG,1)+' g → '+fmt(verify?verify.massG:0,1)+' g, SF '+fmt(baseline.minSafetyFactor,2)+' → '+fmt(verify?verify.minSafetyFactor:0,2)+' — '+verdict);
+  }catch(err){
+    OPT.simpProgress='SIMP run failed: '+String(err&&err.message||err);
+    logEvent('AnalysisCompleted','Optimise: SIMP run failed — '+String(err&&err.message||err));
+  }
+  OPT.simpRunning=false; render();
+}
+function optCancelSimp(){ OPT.simpCancel=true; OPT.simpProgress='Cancelling after the current solve…'; render(); }
+
+/* Weight-vs-strength trade-off: the same SIMP run at three volume fractions,
+ * each re-solved for its factor of safety. Sequential, cancellable. */
+async function optRunTrade(){
+  if(OPT.tradeRunning || OPT.simpRunning) return;
+  var m=S.model; if(!m||!m.dims) return;
+  var mat=matById(proj().material);
+  OPT.tradeRunning=true; OPT.tradeCancel=false; OPT.trade=null;
+  OPT.tradeProgress='Loading solver…'; render();
+  var t0=Date.now(), runs=[];
+  try{
+    await FEA_ENGINE.ready();
+    var vfs=[0.35, 0.5, 0.65];
+    for(var vi=0; vi<vfs.length; vi++){
+      if(OPT.tradeCancel) break;
+      var def=optSimpDef(SIMPUI, mat); def.volfrac=vfs[vi]; def.maxIter=25;
+      OPT.tradeProgress='Sweep '+ (vi+1) +'/3 — volume fraction '+vfs[vi]+'…'; render();
+      var run=await simpRun(def, optSimpSolve, { cancelled:function(){ return OPT.tradeCancel; },
+        onSolveTimeout:function(){ if(typeof feaCancel==='function') feaCancel(); } });
+      var bin=simpThreshold(run.x, def, SIMPUI.threshold);
+      var verify=null, verr='';
+      try{ verify=await simpVerifyCandidate(bin, def, optSimpSolve, mat.density); }
+      catch(ve){ verr=String(ve&&ve.message||ve); }
+      runs.push({ volfrac:vfs[vi], status:run.status, iterations:run.iterations,
+        massG:verify?verify.massG:null, minSafetyFactor:verify?verify.minSafetyFactor:null,
+        compliance:verify?verify.compliance:null, verifyErr:verr });
+      OPT.trade={ runs:runs, elapsedMs:Date.now()-t0 };
+      render();
+    }
+    logEvent('AnalysisCompleted','Optimise: weight-vs-strength sweep — '+runs.map(function(r){ return 'vf '+r.volfrac+': '+fmt(r.massG||0,1)+' g, SF '+fmt(r.minSafetyFactor||0,2); }).join(' · '));
+  }catch(err){
+    OPT.tradeProgress='Sweep failed: '+String(err&&err.message||err);
+  }
+  OPT.tradeRunning=false; render();
+}
+function optCancelTrade(){ OPT.tradeCancel=true; OPT.tradeProgress='Cancelling…'; render(); }
+
+/* ---------- candidate branches: Design handoff, baseline untouched ---------- */
+var OPT_BRANCH_SEQ=0;
+function optBranchesDurable(){
+  var out=[];
+  (S.vault||[]).forEach(function(v){ if(v.optBranch) out.push(v.optBranch); });
+  return out;
+}
+function optCreateBranch(){
+  var rec=OPT.simp; if(!rec||!rec.verify) return null;
+  var m=S.model;
+  OPT_BRANCH_SEQ++;
+  var id='OPTB-'+OPT_BRANCH_SEQ+'-'+rec.studyId.slice(5);
+  var name='Bracket SIMP vf '+SIMPUI.volfrac+' — '+fmt(rec.verify.massG,1)+' g (SF '+fmt(rec.verify.minSafetyFactor,2)+')';
+  var branch={ id:id, name:name, createdAt:new Date().toISOString(), source:'PF3DOptimise SIMP',
+    parent:{ name:m.name, checksum:m.checksum, editRev:m.editRev||0, dims:m.dims.slice(),
+      volumeMm3:m.vol, section:stressModel() },
+    objective:{ type:'minimise compliance', volfrac:SIMPUI.volfrac, mesh:rec.def.nelx+'x'+rec.def.nely,
+      iterations:rec.run.iterations, status:rec.run.status, converged:rec.run.converged },
+    constraints:{ reqSF:SIMPUI.reqSF, minWallMm:SIMPUI.minWall, threshold:SIMPUI.threshold,
+      loadN:STR.load, material:proj().material, keepOuts:rec.def.keepOuts, loadPatch:rec.def.loadPatch },
+    evidence:{ baseline:rec.baseline, candidate:{ massG:rec.verify.massG, volumeMm3:rec.verify.volumeMm3,
+        maxVonMises:rec.verify.maxVonMises, minSafetyFactor:rec.verify.minSafetyFactor,
+        compliance:rec.verify.compliance, tSolveMs:rec.verify.tSolveMs },
+      history:rec.run.history, manufacturability:rec.mfg, studyId:rec.studyId, seed:SIMPUI.seed },
+    blobKey:'opt-branch-'+id, nTris:rec.stats.nTris, volumeMm3:rec.stats.volumeMm3, massG:rec.verify.massG };
+  if(typeof modelSaveBlob==='function') modelSaveBlob(branch.blobKey, rec.tris);
+  if(typeof vaultRegisterAsset==='function'){
+    var va=vaultRegisterAsset(name, 'Optimise candidate',
+      { note:'SIMP branch from '+m.name+' (parent rev '+(m.editRev||0)+', '+m.checksum+') — '+fmt(rec.verify.massG,1)+' g, SF '+fmt(rec.verify.minSafetyFactor,2)+' vs required '+SIMPUI.reqSF+'. Baseline untouched.',
+        tags:'optimise,simp,branch' });
+    if(va&&va.asset){ va.asset.optBranch=branch; }
+    branch.vaultId=va&&va.asset? va.asset.id : null;
+    branch.vaultRev=va&&va.rev? va.rev.letter : null;
+  }
+  if(typeof saveLocal==='function') saveLocal();
+  OPT.branches.push(branch);
+  optAddBranchBody(branch, rec.tris);
+  logEvent('GeometryUpdated','Optimise: branch '+id+' created from '+m.name+' — candidate '+fmt(rec.verify.massG,1)+' g, SF '+fmt(rec.verify.minSafetyFactor,2)+', parent revision '+(m.editRev||0)+' untouched'+(branch.vaultId?' · Vault '+branch.vaultId+' rev '+branch.vaultRev:''));
+  return branch;
+}
+function optAddBranchBody(branch, tris){
+  if(typeof DSN==='undefined'||!DSN||!DSN.bodies) return;
+  DSN.bodies=DSN.bodies.filter(function(b){ return b.id!==('OPT-branch-'+branch.id); });
+  var st=simpMeshStats(tris);
+  DSN.bodies.push({ id:'OPT-branch-'+branch.id, name:branch.name+' (Optimise branch)',
+    file:branch.name, kind:'SIMP candidate branch', note:'Parent: '+branch.parent.name+' rev '+(branch.parent.editRev||0)+' — baseline untouched. Study '+branch.evidence.studyId+'.',
+    tris:tris, wires:null, nTris:st.nTris, vol:st.volumeMm3, area:st.areaMm2, mn:st.mn, mx:st.mx,
+    closed:true, badEdges:0, openEdges:0, contactEdges:0, nonManifold:0, verts:0,
+    on:true, scale:100, profiles:null, depth:0 });
+}
+function optSendBranchToDesign(){
+  var b=optCreateBranch();
+  if(!b){ toast('No verified candidate to send — run a SIMP study first.'); return; }
+  toast('Branch '+b.id+' created — opening Design. The baseline model is untouched.');
+  openApp('design');
+}
+function optOpenBranch(id){
+  var all=OPT.branches.concat(optBranchesDurable()), b=null;
+  all.forEach(function(x){ if(x.id===id) b=x; });
+  if(!b){ toast('Branch '+id+' not found.'); return; }
+  if(typeof modelLoadBlob==='function'){
+    modelLoadBlob(b.blobKey).then(function(buf){
+      if(!buf){ toast('Branch geometry is no longer in this browser\'s storage — the Vault record (lineage + evidence) is still there.'); return; }
+      optAddBranchBody(b, new Float32Array(buf));
+      if(typeof DSN!=='undefined'&&DSN) DSN.sel='IB:OPT-branch-'+b.id;
+      openApp('design');
+    });
+  } else { openApp('design'); }
+}
+
+/* ---------- rendering ---------- */
+function optParetoChart(pts){
+  pts=pts.filter(function(p){ return isFinite(p.stiff); });
+  if(!pts.length) return '';
   var mMin=Math.min.apply(null,pts.map(function(p){return p.mass;})), mMax=Math.max.apply(null,pts.map(function(p){return p.mass;}));
   var sMin=Math.min.apply(null,pts.map(function(p){return p.stiff;})), sMax=Math.max.apply(null,pts.map(function(p){return p.stiff;}));
   var mPad=(mMax-mMin)*0.15||1, sPad=(sMax-sMin)*0.15||1;
-  var chart='<svg viewBox="0 0 560 300" style="width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px" role="img" aria-label="Pareto scatter: mass versus stiffness">'
+  return '<svg viewBox="0 0 560 300" style="width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px" role="img" aria-label="Pareto scatter: mass versus stiffness">'
     +'<line x1="55" y1="255" x2="535" y2="255" stroke="#3a3f47"/><line x1="55" y1="255" x2="55" y2="25" stroke="#3a3f47"/>'
     +'<text x="295" y="285" fill="#8b929c" font-size="12" text-anchor="middle">Mass (g) →</text><text x="18" y="140" fill="#8b929c" font-size="12" transform="rotate(-90 18 140)" text-anchor="middle">Stiffness index →</text>'
     + pts.map(function(p){ var cx=55+(p.mass-(mMin-mPad))/((mMax+mPad)-(mMin-mPad))*460, cy=255-(p.stiff-(sMin-sPad))/((sMax+sPad)-(sMin-sPad))*215; return '<circle cx="'+fmt(cx,0)+'" cy="'+fmt(cy,0)+'" r="'+(p.pareto?6:4)+'" fill="'+(p.pareto?'#ff7a1a':'#5a6068')+'" '+(p.pareto?'stroke="#ffb03a" stroke-width="1.5"':'')+'><title>section h ×'+p.hf+' · b ×'+p.bf+' · '+fmt(p.mass,1)+' g · stiffness '+fmt(p.stiff,0)+' · SF '+fmt(p.sf,2)+'</title></circle>'; }).join('')+'</svg>';
-  var bestSF=par.slice().sort(function(a,b){return b.sf-a.sf;})[0];
-  if(S.step.optimise==='study'){ center='<h2 style="font-size:17px;margin-bottom:8px">Parameter study — '+esc(S.model.name)+'</h2><p class="small mut">Variables: the beam section Stress actually uses — section height ×0.75–1.4 and width ×0.85–1.3 on the measured section ('+fmt(sm.b,1)+' × '+fmt(sm.h,1)+' mm, span '+fmt(sm.span,1)+' mm). Wall thickness is not a variable: an uploaded mesh has no measured wall feature, so the study varies the section instead of pretending otherwise. Every response is Stress\'s beamCheck at the current load ('+STR.load+' N, '+mat.name+'); mass scales the loaded model\'s measured mass by the section-area ratio — a study estimate, not a re-mesh. Change the load in PF3DStress and re-run: the safety factors move with it.</p>'+chart+'<div class="row" style="margin-top:10px"><button class="primary" onclick="OPT.ran=true;logEvent(\'AnalysisCompleted\',\'Optimise: parameter study re-run ('+pts.length+' points via beamCheck at '+STR.load+' N)\');render()">Re-run study</button><span class="small mut">Papaya points = Pareto-optimal (no lighter-and-stiffer rival).</span></div>';
-    insp=inspSection('Sensitivity','<p class="small">Section height dominates stiffness (I ∝ b·h³): the tallest candidate is '+fmt(sMax/sMin,1)+'× stiffer than the shallowest. '+(bestSF? 'Strongest Pareto point: h ×'+bestSF.hf+', b ×'+bestSF.bf+' → SF '+fmt(bestSF.sf,2)+' at '+STR.load+' N, '+fmt(bestSF.mass,1)+' g. Applying it (Pareto step) writes a section override into the shared model — Stress reads it immediately.':'')+'</p>')+inspSection('Scope','<p class="small mut">Parameter studies + sensitivity are this build. Full topology optimisation is a later phase, labelled as such in the brief.</p>'); }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Pareto front — '+esc(S.model.name)+'</h2><table><thead><tr><th>Section h ×</th><th>Section b ×</th><th>Mass g (est.)</th><th>Stiffness</th><th>Safety factor</th><th></th></tr></thead><tbody>'+par.map(function(p,i){ return '<tr><td class="mono">'+p.hf+'</td><td class="mono">'+p.bf+'</td><td class="mono">'+fmt(p.mass,1)+'</td><td class="mono">'+fmt(p.stiff,0)+'</td><td class="mono">'+fmt(p.sf,2)+'</td><td><button class="small" onclick="optApply('+i+')">Apply section h ×'+p.hf+' · b ×'+p.bf+'</button></td></tr>'; }).join('')+'</tbody></table><p class="small mut" style="margin-top:8px">Applying a Pareto point writes a section override into the shared model (S.model.section) and emits a GeometryUpdated event — PF3DStress reads the new section at once, and downstream results go stale until re-run.</p>';
-    insp=inspSection('Reading the front','<p class="small mut">Every point on the front is a legitimate trade-off; the app presents them, the engineer chooses. There is no single “optimum” without a stated objective weighting.</p>'); }
+}
+function optConvergenceChart(history){
+  if(!history||history.length<2) return '<p class="small mut">Convergence plot needs at least 2 iterations.</p>';
+  var cMin=Math.min.apply(null,history.map(function(h){return h.compliance;})),
+      cMax=Math.max.apply(null,history.map(function(h){return h.compliance;}));
+  var pad=(cMax-cMin)*0.1||1, w=560, h=220, x0=55, y0=15, x1=535, y1=185;
+  var pts=history.map(function(r,i){
+    var cx=x0+(history.length===1?0.5:i/(history.length-1))*(x1-x0);
+    var cy=y1-(r.compliance-(cMin-pad))/((cMax+pad)-(cMin-pad))*(y1-y0);
+    return {x:cx, y:cy, r:r}; });
+  var line=pts.map(function(p,i){ return (i?'L':'M')+fmt(p.x,1)+' '+fmt(p.y,1); }).join(' ');
+  return '<svg viewBox="0 0 560 220" style="width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px" role="img" aria-label="Convergence: compliance versus iteration">'
+    +'<line x1="55" y1="185" x2="535" y2="185" stroke="#3a3f47"/><line x1="55" y1="185" x2="55" y2="15" stroke="#3a3f47"/>'
+    +'<text x="295" y="210" fill="#8b929c" font-size="12" text-anchor="middle">Iteration →</text>'
+    +'<text x="18" y="100" fill="#8b929c" font-size="12" transform="rotate(-90 18 100)" text-anchor="middle">Compliance (N·mm) →</text>'
+    +'<path d="'+line+'" fill="none" stroke="#ff7a1a" stroke-width="2"/>'
+    +pts.map(function(p){ return '<circle cx="'+fmt(p.x,1)+'" cy="'+fmt(p.y,1)+'" r="3.5" fill="#ff7a1a"><title>iter '+p.r.iter+' · compliance '+fmt(p.compliance,2)+' · SF '+fmt(p.r.minSafetyFactor,2)+' · change '+fmt(p.r.change,4)+'</title></circle>'; }).join('')
+    +'<text x="535" y="12" fill="#8b929c" font-size="11" text-anchor="end">final '+fmt(history[history.length-1].compliance,1)+' N·mm</text></svg>';
+}
+function optDensitySVG(x, def){
+  var cw=560/def.nelx, ch=200/def.nely;
+  var cells='';
+  for(var ix=0; ix<def.nelx; ix++) for(var iz=0; iz<def.nely; iz++){
+    var v=x[ix*def.nely+iz];
+    if(v<0.02) continue;
+    var y=(def.nely-1-iz)*ch;
+    cells+='<rect x="'+fmt(ix*cw,1)+'" y="'+fmt(y,1)+'" width="'+fmt(cw+0.5,1)+'" height="'+fmt(ch+0.5,1)+'" fill="#ff7a1a" fill-opacity="'+fmt(0.15+0.85*v,2)+'"/>';
+  }
+  return '<svg viewBox="0 0 560 200" style="width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px" role="img" aria-label="Optimised density field: orange is material kept"><rect x="0" y="0" width="560" height="200" fill="none"/>'+cells+'</svg><p class="tiny mut">Density field (orange = material kept, blank = removed). Left edge is the fixed wall; load at the bottom-right corner. Two pale circles near the wall are the bolt-hole keep-outs.</p>';
+}
+function optTradeSVG(trade, baseline){
+  if(!trade||!trade.runs.length) return '';
+  var pts=[];
+  if(baseline) pts.push({mass:baseline.massG, sf:baseline.minSafetyFactor, label:'Solid baseline'});
+  trade.runs.forEach(function(r){ if(r.massG!=null) pts.push({mass:r.massG, sf:r.minSafetyFactor, label:'vf '+r.volfrac}); });
+  if(pts.length<2) return '';
+  var mMin=Math.min.apply(null,pts.map(function(p){return p.mass;})), mMax=Math.max.apply(null,pts.map(function(p){return p.mass;}));
+  var sMin=0, sMax=Math.max.apply(null,pts.map(function(p){return p.sf;}))*1.15||1;
+  var mPad=(mMax-mMin)*0.15||1;
+  var reqY=185-(SIMPUI.reqSF-sMin)/(sMax-sMin)*160;
+  return '<svg viewBox="0 0 560 220" style="width:100%;background:var(--bg2);border:1px solid var(--line);border-radius:8px" role="img" aria-label="Weight versus strength trade-off: mass versus factor of safety">'
+    +'<line x1="55" y1="185" x2="535" y2="185" stroke="#3a3f47"/><line x1="55" y1="185" x2="55" y2="25" stroke="#3a3f47"/>'
+    +'<text x="295" y="210" fill="#8b929c" font-size="12" text-anchor="middle">Mass (g) →</text><text x="18" y="105" fill="#8b929c" font-size="12" transform="rotate(-90 18 105)" text-anchor="middle">Factor of safety →</text>'
+    +'<line x1="55" y1="'+fmt(reqY,1)+'" x2="535" y2="'+fmt(reqY,1)+'" stroke="#ff5f57" stroke-dasharray="5 4"/><text x="530" y="'+fmt(reqY-5,1)+'" fill="#ff5f57" font-size="11" text-anchor="end">required SF '+SIMPUI.reqSF+'</text>'
+    +pts.map(function(p){ var cx=55+(p.mass-(mMin-mPad))/((mMax+mPad)-(mMin-mPad))*460, cy=185-(p.sf-sMin)/(sMax-sMin)*160;
+      return '<circle cx="'+fmt(cx,1)+'" cy="'+fmt(cy,1)+'" r="6" fill="#ff7a1a"><title>'+esc(p.label)+' · '+fmt(p.mass,1)+' g · SF '+fmt(p.sf,2)+'</title></circle><text x="'+fmt(cx+9,1)+'" y="'+fmt(cy+4,1)+'" fill="#8b929c" font-size="11">'+esc(p.label)+'</text>'; }).join('')+'</svg>';
+}
+RENDER.optimise=function(app){
+  var rail=[{title:'PF3DOptimise',items:[{id:'study',label:'Parameter study'},{id:'pareto',label:'Pareto front'},{id:'topology',label:'Topology (SIMP)'},{id:'candidates',label:'Candidates'}]}];
+  var center='', insp='', hasM=modelLoaded();
+  if(!hasM){ center='<div class="card">'+modelEmptyState('PF3DOptimise','run a study or a topology optimisation on it')+'</div>';
+    insp=inspSection('Study','<p class="small mut">No model loaded — Optimise needs the shared model, the project material and Stress\'s solver.</p>'+modelUploadBtn());
+    return wsFrame(app, rail, center, insp); }
+  var mat=matById(proj().material), sm=stressModel();
+  var step=S.step.optimise||'study';
+  if(step==='study'){
+    var chart=optParetoChart(OPT.pts);
+    var statusLine=OPT.studyRunning
+      ? '<p class="small">'+esc(OPT.studyProgress||'Running…')+'</p><div class="row" style="margin-top:8px"><button class="small" onclick="optCancelStudy()">Cancel</button></div>'
+      : OPT.ran
+      ? '<p class="small ok">'+OPT.pts.length+' points — each one a real CalculiX solveBeam (coarse mesh) at '+STR.load+' N. Papaya points = Pareto-optimal (no lighter-and-stiffer rival).</p>'
+      : '<p class="small mut">Not run yet. The study solves '+OPT_STUDY_HFS.length*OPT_STUDY_BFS.length+' sections through Stress\'s FEA solver (solveBeam, coarse mesh, ~1 s each — about 35 s total), so every response is a solver result, not a closed-form estimate. Change the load in PF3DStress and re-run: the safety factors move with it.</p>';
+    center='<h2 style="font-size:17px;margin-bottom:8px">Parameter study — '+esc(S.model.name)+'</h2><p class="small mut">Variables: the beam section Stress actually uses — section height ×0.75–1.4 and width ×0.85–1.3 on the measured section ('+fmt(sm.b,1)+' × '+fmt(sm.h,1)+' mm, span '+fmt(sm.span,1)+' mm). Wall thickness is not a variable: an uploaded mesh has no measured wall feature, so the study varies the section instead of pretending otherwise. Mass scales the loaded model\'s measured mass by the section-area ratio — a study estimate, not a re-mesh.</p>'
+      +chart+statusLine
+      +'<div class="row" style="margin-top:10px"><button class="primary" onclick="optRunStudy()"'+(OPT.studyRunning?' disabled':'')+'>'+(OPT.ran?'Re-run study':'Run study')+'</button><span class="small mut">24 FEA solves · progress shown · cancellable</span></div>';
+    var bestSF=OPT.pts.filter(function(p){return p.pareto;}).slice().sort(function(a,b){return b.sf-a.sf;})[0];
+    insp=inspSection('Sensitivity','<p class="small">Section height dominates stiffness (I ∝ b·h³). '+(bestSF? 'Strongest Pareto point: h ×'+bestSF.hf+', b ×'+bestSF.bf+' → SF '+fmt(bestSF.sf,2)+' at '+STR.load+' N, '+fmt(bestSF.mass,1)+' g. Applying it (Pareto step) writes a section override into the shared model — Stress reads it immediately.':'Run the study to see the sensitivity.')+'</p>')
+      +inspSection('Method','<p class="small mut">Each point is FEA_ENGINE.solveBeam on the section at '+STR.load+' N ('+mat.name+'). No closed-form beam maths is used for the study responses — the analytic beam check survives only as Stress\'s theory reference for its benchmark.</p>')
+      +inspSection('Scope','<p class="small mut">Parameter studies + sensitivity here; full topology optimisation is on the Topology step.</p>');
+  }
+  else if(step==='pareto'){
+    var par=OPT.pts.filter(function(p){return p.pareto;});
+    center='<h2 style="font-size:17px;margin-bottom:8px">Pareto front — '+esc(S.model.name)+'</h2>'
+      +(OPT.pts.length
+        ? '<table><thead><tr><th>Section h ×</th><th>Section b ×</th><th>Mass g (est.)</th><th>Stiffness</th><th>Safety factor</th><th></th></tr></thead><tbody>'+par.map(function(p,i){ return '<tr><td class="mono">'+p.hf+'</td><td class="mono">'+p.bf+'</td><td class="mono">'+fmt(p.mass,1)+'</td><td class="mono">'+(isFinite(p.stiff)?fmt(p.stiff,0):'—')+'</td><td class="mono">'+fmt(p.sf,2)+'</td><td><button class="small" onclick="optApply('+i+')">Apply section h ×'+p.hf+' · b ×'+p.bf+'</button></td></tr>'; }).join('')+'</tbody></table><p class="small mut" style="margin-top:8px">Applying a Pareto point writes a section override into the shared model (S.model.section) and emits a GeometryUpdated event — PF3DStress reads the new section at once, and downstream results go stale until re-run.</p>'
+        : '<p class="small mut">No study yet — run the parameter study first.</p><div class="row"><button class="primary" onclick="S.step.optimise=\'study\';render()">Go to Parameter study</button></div>');
+    insp=inspSection('Reading the front','<p class="small mut">Every point on the front is a legitimate trade-off; the app presents them, the engineer chooses. There is no single “optimum” without a stated objective weighting.</p>');
+  }
+  else if(step==='topology'){
+    var estDef=optSimpDef(SIMPUI, mat), estS=optSimpEstSeconds(estDef);
+    var runHtml='';
+    if(OPT.simpRunning){
+      runHtml='<p class="small">'+esc(OPT.simpProgress||'Running…')+'</p><div class="row" style="margin-top:8px"><button class="small" onclick="optCancelSimp()">Cancel (stops after the current solve)</button></div>';
+    } else if(OPT.simp){
+      var r=OPT.simp, v=r.verify;
+      var verdict=v
+        ? (v.minSafetyFactor>=SIMPUI.reqSF
+          ? '<span class="ok">PASS — SF '+fmt(v.minSafetyFactor,2)+' ≥ required '+SIMPUI.reqSF+'</span>'
+          : '<span class="bad">FAIL — SF '+fmt(v.minSafetyFactor,2)+' &lt; required '+SIMPUI.reqSF+' — raise the volume fraction or the section and re-run</span>')
+        : '<span class="bad">Verification solve failed: '+esc(r.verifyErr||'unknown error')+'</span>';
+      runHtml='<h3 style="margin-top:14px">Result — '+esc(r.run.status)+' after '+r.run.iterations+' iterations ('+Math.round(r.elapsedMs/1000)+' s)</h3>'
+        +'<table><thead><tr><th></th><th>Mass</th><th>Max von Mises</th><th>Factor of safety</th><th>Compliance</th></tr></thead><tbody>'
+        +'<tr><td><b>Solid baseline</b></td><td class="mono">'+fmt(r.baseline.massG,1)+' g</td><td class="mono">'+fmt(r.baseline.maxVonMises,1)+' MPa</td><td class="mono">'+fmt(r.baseline.minSafetyFactor,2)+'</td><td class="mono">'+fmt(r.baseline.compliance,1)+' N·mm</td></tr>'
+        +(v? '<tr><td><b>Optimised candidate</b></td><td class="mono">'+fmt(v.massG,1)+' g ('+fmt(100*(1-v.massG/r.baseline.massG),0)+'% lighter)</td><td class="mono">'+fmt(v.maxVonMises,1)+' MPa</td><td class="mono">'+fmt(v.minSafetyFactor,2)+'</td><td class="mono">'+fmt(v.compliance,1)+' N·mm</td></tr>':'')
+        +'</tbody></table><p class="small" style="margin-top:6px">Verdict: '+verdict+'</p>'
+        +optDensitySVG(r.run.x, r.def)
+        +'<h3 style="margin-top:14px">Convergence — objective vs iteration</h3>'+optConvergenceChart(r.run.history)
+        +'<h3 style="margin-top:14px">Manufacturability</h3><table><tbody>'
+        +'<tr><td><b>Minimum wall</b></td><td class="mono">'+fmt(r.mfg.minWall.valueMm,2)+' mm (required ≥ '+fmt(r.mfg.minWall.reqMm,1)+' mm)</td><td>'+(r.mfg.minWall.pass?'<span class="ok">Pass</span>':'<span class="bad">Violation</span>')+'</td></tr>'
+        +'<tr><td><b>Overhang, printed flat</b></td><td class="mono">'+fmt(r.mfg.overhangFlat.areaMm2,1)+' mm² ('+fmt(r.mfg.overhangFlat.pct,1)+'% of surface)</td><td>'+(r.mfg.overhangFlat.areaMm2===0?'<span class="ok">Pass</span>':'<span class="warn">See violations</span>')+'</td></tr>'
+        +'<tr><td><b>Overhang, printed upright</b></td><td class="mono">'+fmt(r.mfg.overhangUpright.areaMm2,1)+' mm² ('+fmt(r.mfg.overhangUpright.pct,1)+'% of surface)</td><td>'+(r.mfg.overhangUpright.areaMm2===0?'<span class="ok">Pass</span>':'<span class="warn">See violations</span>')+'</td></tr>'
+        +'</tbody></table>'
+        +(r.mfg.violations.length
+          ? '<p class="small" style="margin-top:6px"><b>Violations listed (not honoured):</b></p><ul class="small" style="line-height:1.6;padding-left:18px">'+r.mfg.violations.map(function(vi){ return '<li><b>'+esc(vi.check)+':</b> '+esc(vi.text)+' Measured '+esc(vi.measured)+'; limit '+esc(vi.limit)+'.</li>'; }).join('')+'</ul>'
+          : '<p class="small ok" style="margin-top:6px">No manufacturability violations at the stated limits.</p>')
+        +'<p class="small mut" style="margin-top:6px">CNC machining access and Mold constraints are not checked by this build — they are listed as not yet honoured, not assumed. Print\'s own orientation/support check in PF3DPrint remains the sign-off before a job is released.</p>'
+        +'<h3 style="margin-top:14px">Weight vs strength</h3>'
+        +(OPT.trade&&OPT.trade.runs.length? optTradeSVG(OPT.trade, r.baseline)+'<table style="margin-top:6px"><tbody>'+OPT.trade.runs.map(function(tr){ return '<tr><td class="mono">vf '+tr.volfrac+'</td><td class="mono">'+(tr.massG!=null?fmt(tr.massG,1)+' g':'—')+'</td><td class="mono">'+(tr.minSafetyFactor!=null?'SF '+fmt(tr.minSafetyFactor,2):esc(tr.verifyErr||tr.status))+'</td><td class="mono">'+tr.iterations+' iters · '+esc(tr.status)+'</td></tr>'; }).join('')+'</tbody></table>'
+          : '<p class="small mut">No sweep yet — run it below to see the weight-vs-strength trade-off at volume fractions 0.35 / 0.5 / 0.65.</p>')
+        +(OPT.tradeRunning? '<p class="small">'+esc(OPT.tradeProgress||'Running…')+'</p><div class="row"><button class="small" onclick="optCancelTrade()">Cancel sweep</button></div>'
+          : '<div class="row" style="margin-top:8px"><button onclick="optRunTrade()"'+(OPT.simpRunning?' disabled':'')+'>Run weight-vs-strength sweep</button><span class="small mut">3 SIMP runs · ~'+(estS*3)+' s · cancellable</span></div>')
+        +'<h3 style="margin-top:14px">Lineage (reproducibility)</h3><dl class="kv"><dt>Study ID</dt><dd class="mono">'+esc(r.studyId)+'</dd><dt>Seed</dt><dd class="mono">'+SIMPUI.seed+' (SIMP is deterministic — no random numbers are used; the seed is recorded only)</dd><dt>Inputs</dt><dd class="mono small">'+esc(JSON.stringify(r.inputs))+'</dd><dt>Volume fraction achieved</dt><dd class="mono">'+fmt(r.run.history.length?r.run.history[r.run.history.length-1].volfrac:0,3)+'</dd></dl>'
+        +'<div class="row" style="margin-top:10px"><button class="primary" onclick="optSendBranchToDesign()"'+(v?'':' disabled')+'>Send candidate to Design as new branch</button><span class="small mut">Baseline untouched — the candidate arrives as a new branch with this evidence attached.</span></div>';
+    } else if(OPT.simpProgress){
+      runHtml='<p class="small">'+esc(OPT.simpProgress)+'</p>';
+    }
+    center='<h2 style="font-size:17px;margin-bottom:8px">Topology optimisation (SIMP) — '+esc(S.model.name)+'</h2>'
+      +'<p class="small mut">SIMP density method on the Stress solver: the domain is a cantilever plate (length × height × thickness) meshed with one layer of C3D8 hexes; every iteration builds a CalculiX deck from the density field and solves it through FEA_ENGINE.solveDeck. Sensitivities come from the solver\'s own per-element strain-energy densities — nothing is re-derived in JS and no beam maths is used. 2D only in this build; a full 3D SIMP is a later phase.</p>'
+      +'<div class="card" style="margin-top:10px"><h3 style="margin-top:0">Bracket study — setup</h3>'
+      +'<div class="row"><div class="field"><label>Length L (mm)</label><input type="number" min="20" max="500" value="'+SIMPUI.L+'" onchange="SIMPUI.L=Math.max(20,Number(this.value)||100);render()"></div>'
+      +'<div class="field"><label>Height H (mm)</label><input type="number" min="10" max="300" value="'+SIMPUI.H+'" onchange="SIMPUI.H=Math.max(10,Number(this.value)||50);render()"></div>'
+      +'<div class="field"><label>Thickness b (mm)</label><input type="number" min="2" max="100" value="'+SIMPUI.b+'" onchange="SIMPUI.b=Math.max(2,Number(this.value)||10);render()"></div></div>'
+      +'<div class="row"><div class="field"><label>Volume fraction</label><input type="number" min="0.2" max="0.8" step="0.05" value="'+SIMPUI.volfrac+'" onchange="SIMPUI.volfrac=Math.min(0.8,Math.max(0.2,Number(this.value)||0.5));render()"></div>'
+      +'<div class="field"><label>Mesh (elements)</label><select onchange="SIMPUI.mesh=this.value;render()"><option value="32x16"'+(SIMPUI.mesh==='32x16'?' selected':'')+'>32 × 16 — coarse, fast</option><option value="48x24"'+(SIMPUI.mesh==='48x24'?' selected':'')+'>48 × 24 — default</option><option value="64x32"'+(SIMPUI.mesh==='64x32'?' selected':'')+'>64 × 32 — fine, slower</option></select></div>'
+      +'<div class="field"><label>Max iterations</label><input type="number" min="5" max="100" value="'+SIMPUI.maxIter+'" onchange="SIMPUI.maxIter=Math.min(100,Math.max(5,Number(this.value)||40));render()"></div></div>'
+      +'<div class="row"><div class="field"><label>Time budget (s)</label><input type="number" min="30" max="1200" value="'+SIMPUI.timeBudgetS+'" onchange="SIMPUI.timeBudgetS=Math.min(1200,Math.max(30,Number(this.value)||300));render()"></div>'
+      +'<div class="field"><label>Required factor of safety</label><input type="number" min="1" max="5" step="0.5" value="'+SIMPUI.reqSF+'" onchange="SIMPUI.reqSF=Math.min(5,Math.max(1,Number(this.value)||2));render()"></div>'
+      +'<div class="field"><label>Min wall (mm)</label><input type="number" min="0.4" max="5" step="0.2" value="'+SIMPUI.minWall+'" onchange="SIMPUI.minWall=Math.min(5,Math.max(0.4,Number(this.value)||1.2));render()"></div></div>'
+      +'<p class="small mut">Load '+STR.load+' N down at the tip bottom corner · fixed at the wall (x = 0) · two bolt-hole keep-outs (r 6 mm) near the wall · material '+esc(mat.name)+' (E '+fmt(mat.modulus*1000,0)+' MPa, yield '+mat.yield+' MPa). Load patch and keep-outs scale with L and H.</p>'
+      +'<p class="small"><b>Resource budget:</b> '+estDef.nelx+'×'+estDef.nely+' = '+fmt(estDef.nelx*estDef.nely,0)+' C3D8 elements, up to '+SIMPUI.maxIter+' iterations, '+SIMPUI.timeBudgetS+' s wall-clock cap — estimated run ≈ '+estS+' s (one CalculiX solve per iteration, ~'+(estDef.nelx*estDef.nely<=600?'1.6':estDef.nelx*estDef.nely<=1500?'2':'3.5')+' s each, measured). The run stops at the budget and reports the partial result; it never hangs. Cancel any time — it stops after the current solve.</p>'
+      +'<div class="row"><button class="primary" onclick="optRunSimp()"'+(OPT.simpRunning?' disabled':'')+'>Run SIMP optimisation</button><button onclick="SIMPUI.L=100;SIMPUI.H=50;SIMPUI.b=10;SIMPUI.volfrac=0.5;SIMPUI.mesh=\'48x24\';SIMPUI.maxIter=40;SIMPUI.timeBudgetS=300;SIMPUI.reqSF=2;SIMPUI.minWall=1.2;render()">Reset to the acceptance bracket</button></div></div>'
+      +runHtml;
+    insp=inspSection('How it works','<p class="small">Density filter (radius '+SIMP_DEF.rmin+' elements) stops checkerboarding; the OC update enforces the volume fraction; convergence is max density change &lt; '+SIMP_DEF.tol+'. Densities are binned into '+SIMP_DEF.bins+' materials per deck so the solver sees a graded structure.</p>')
+      +inspSection('Honest limits','<p class="small mut">2D SIMP (one hex layer, extruded) — not full 3D. The candidate is a stepped voxel solid: Design receives real triangles, but a smoothed / re-modelled solid is a later phase. The verification solve re-uses the raw clamped-face max stress, which is conservative (see Stress assumptions).</p>');
+  }
+  else if(step==='candidates'){
+    var brs=OPT.branches.concat(optBranchesDurable().filter(function(b){ return !OPT.branches.some(function(x){ return x.id===b.id; }); }));
+    center='<h2 style="font-size:17px;margin-bottom:8px">Candidates — SIMP branches</h2>'
+      +(brs.length
+        ? '<table><thead><tr><th>Branch</th><th>Parent</th><th>Mass</th><th>SF (req.)</th><th>Status</th><th></th></tr></thead><tbody>'+brs.map(function(b){ return '<tr><td><b>'+esc(b.name)+'</b><div class="tiny mut mono">'+esc(b.id)+' · study '+esc(b.evidence.studyId)+'</div></td><td class="mono">'+esc(b.parent.name)+' rev '+(b.parent.editRev||0)+'</td><td class="mono">'+fmt(b.massG,1)+' g</td><td class="mono">'+fmt(b.evidence.candidate.minSafetyFactor,2)+' ('+b.constraints.reqSF+')</td><td class="mono">'+esc(b.objective.status)+(b.objective.converged?' · converged':'')+'</td><td><button class="small" onclick="optOpenBranch(\''+esc(b.id)+'\')">Open in Design</button></td></tr>'; }).join('')+'</tbody></table><p class="small mut" style="margin-top:8px">Branches are stored as Vault assets (lineage + evidence) with the candidate mesh as a stored blob. Opening one adds it to Design as a new body — the baseline shared model is never edited.</p>'
+        : '<p class="small mut">No candidates yet — run a SIMP optimisation on the Topology step and send the candidate to Design as a new branch.</p>');
+    insp=inspSection('Lineage','<p class="small mut">Every branch records its parent revision, objective, constraints and analysis evidence, plus the study ID and seed that reproduce it. Same inputs + seed reproduce the same candidate — SIMP uses no random numbers.</p>');
+  }
   return wsFrame(app, rail, center, insp);
 };
-function optApply(i){ var par=optStudy().filter(function(p){return p.pareto;}); var p=par[i]; if(!p||!S.model) return; var sm=stressModel(); if(!sm) return;
+function optApply(i){ var par=OPT.pts.filter(function(p){return p.pareto;}); var p=par[i]; if(!p||!S.model) return; var sm=stressModel(); if(!sm) return;
   S.model.section={span:sm.span, b:sm.b*p.bf, h:sm.h*p.hf}; S.model.editRev=(S.model.editRev||0)+1;
   if(typeof STR!=='undefined') STR.stale=true;
   saveLocal(); logEvent('GeometryUpdated','Optimise: section override applied — b '+fmt(S.model.section.b,1)+' mm · h '+fmt(S.model.section.h,1)+' mm (Pareto point h ×'+p.hf+', b ×'+p.bf+', SF '+fmt(p.sf,2)+')');
   toast('Section override applied to the shared model — open PF3DStress and it uses the new section.'); openApp('stress'); }
-
 /* ================= PF3DStress — real FEA (CalculiX 2.22 + Gmsh) =================
  * Gap 4 integration (week 2). The solver is a REAL finite-element solver, not
  * the old closed-form beam check: CalculiX 2.22 compiled to single-threaded
@@ -9027,7 +9832,7 @@ RENDER.stress=function(app){
         +'<tr><td>Theory check</td><td class="mono">'+(fr2.theory?'tip '+fmt(fr2.tipErrPct,2)+'% vs Euler–Bernoulli'+(fr2.midSpanErrPct!=null?' · mid-span stress '+fmt(fr2.midSpanErrPct,2)+'%':''):'— (part path: no beam-theory comparison; run the benchmark for the theory check)')+'</td></tr>'
         +'<tr><td>Convergence</td><td class="mono">See Benchmark &amp; convergence — refine the mesh and watch tip/mid-span error fall toward 0</td></tr>'
         +'</tbody></table>'
-        +'<p class="small mut" style="margin-top:8px">Result mode: <b>'+(STR.mode==='disp'?'displacement':STR.mode==='safety'?'factor of safety':'von Mises')+'</b> — switch it on the Setup step. Per-element strain-energy densities and compliance are exposed to PF3DOptimise through <span class="mono">FEA_ENGINE</span> (the SIMP interface); the optimiser itself is a later job. Analytic beam reference for this section: σ = '+fmt(r.sigma,1)+' MPa, δ = '+fmt(r.defl,2)+' mm, SF '+fmt(r.sf,2)+'.</p>';
+        +'<p class="small mut" style="margin-top:8px">Result mode: <b>'+(STR.mode==='disp'?'displacement':STR.mode==='safety'?'factor of safety':'von Mises')+'</b> — switch it on the Setup step. Per-element strain-energy densities and compliance are exposed to PF3DOptimise through <span class="mono">FEA_ENGINE</span> (the SIMP interface); the optimiser is built (PF3DOptimise runs SIMP topology optimisation on this solver). Analytic beam reference for this section: σ = '+fmt(r.sigma,1)+' MPa, δ = '+fmt(r.defl,2)+' mm, SF '+fmt(r.sf,2)+'.</p>';
     }
     insp=res+inspSection('Engines',engNote);
   }
