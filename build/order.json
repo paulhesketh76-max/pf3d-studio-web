@@ -1,394 +1,394 @@
 {
-  "source": "v5.15 (version badge in top bar + Studio home, from the single PF3D_VERSION source; single-printer picker removed from My printers — slicing/estimate use the first installed printer) — assembled from split fragments",
-  "source_md5": "b6e33da6982af552289a633e8ec855b8",
-  "source_bytes": 4280231,
-  "note": "v5.13: Reverse kernel fillet frame remap — fillet ops in revReconstruct now carry rebuilt-frame nearZ/centre (axis centre shifted by -botZ; nearZ is the rebuilt-frame z of the plate face the band rounds), so the full OCCT build no longer throws 'fillet: no edges found'; bevelled bracket 18x R0.50 kernel 120,695.63 mm³ (analytic 120,695.33) and bevelled test plate 8x R3.00 kernel 23,443.43 mm³, both valid; clean mesh 109,170.27 exact. v5.12:  Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) — 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants — the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes Ø5.00/Ø19.00 unbiased) and reconstructs to the correct 121×81×11 plate.",
-  "fragments": [
-    {
-      "file": "src/head.html",
-      "wrap": "html",
-      "lines": "1-14",
-      "note": "doctype, head, 6 external scripts",
-      "bytes": 998
-    },
-    {
-      "file": "src/vendor/manifold-glue.js",
-      "wrap": "js",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "15-19",
-      "note": "B1 manifold-3d glue",
-      "bytes": 82469
-    },
-    {
-      "file": "src/vendor/manifold-wasm.b64",
-      "wrap": "js-data",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "20-20",
-      "note": "B2 MANIFOLD_WASM_B64",
-      "bytes": 723690
-    },
-    {
-      "file": "src/vendor/helvetiker-font.json",
-      "wrap": "json-data",
-      "open": "<script type=\"application/json\" id=\"pf3d-helvetiker-font\">",
-      "close": "</script>",
-      "lines": "21-21",
-      "note": "helvetiker font JSON",
-      "bytes": 63182
-    },
-    {
-      "file": "src/css/core.css",
-      "wrap": "css",
-      "open": "<style>",
-      "close": "</style>",
-      "lines": "22-246",
-      "note": "CSS main (v5.15: .verbadge pill styles)",
-      "bytes": 82439
-    },
-    {
-      "file": "src/css/mobile.css",
-      "wrap": "css",
-      "open": "<style id=\"pf3d-mobile-css\">",
-      "close": "</style>",
-      "lines": "247-331",
-      "note": "CSS mobile pf3d-mobile-css (v5.15: badge stays visible on phones)",
-      "bytes": 7438
-    },
-    {
-      "file": "src/body.html",
-      "wrap": "html",
-      "lines": "332-363",
-      "note": "</head>, body markup (v5.15: version badge span in the top bar)",
-      "bytes": 2475
-    },
-    {
-      "file": "src/css/app.css",
-      "wrap": "css",
-      "open": "<style>",
-      "close": "</style>",
-      "lines": "364-497",
-      "note": "CSS app (blank line b'\\n' follows close tag)",
-      "bytes": 377910,
-      "after": "\n"
-    },
-    {
-      "file": "src/core/core-model.js",
-      "wrap": "js",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "499-821",
-      "note": "B3 core model: APPS, MATERIALS, TILES, S, model engine, saveLocal/loadLocal (Step 10)",
-      "bytes": 374882
-    },
-    {
-      "file": "src/core/shell.js",
-      "wrap": "js-open",
-      "open": "<script>",
-      "lines": "823-1198",
-      "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text — Sort removal + My printers section) (v5.15: PF3D_VERSION single source + About reads it + Studio-home badge in wsFrame)",
-      "bytes": 67045
-    },
-    {
-      "file": "src/core/geometry-bracket.js",
-      "wrap": "js-part",
-      "lines": "1199-1248",
-      "note": "B4 bracketGroup (Step 6: geometry module 1 of 2)",
-      "bytes": 5465
-    },
-    {
-      "file": "src/core/shell-viewports.js",
-      "wrap": "js-close",
-      "close": "</script>",
-      "lines": "1249-1262",
-      "note": "B4 shell part 2: heat maps + mount/refit viewports + VP_BUILD (Step 10; shell module 2 of 2)",
-      "bytes": 1867
-    },
-    {
-      "file": "src/core/home.js",
-      "wrap": "js-open",
-      "open": "<script>",
-      "lines": "1264-1325",
-      "note": "PF3DStudio suite home (Step 10)",
-      "bytes": 17311
-    },
-    {
-      "file": "src/apps/app-platform.js",
-      "wrap": "js-part",
-      "lines": "1326-1342",
-      "note": "PFStudio platform services app (Step 7)",
-      "bytes": 6082
-    },
-    {
-      "file": "src/core/block05-vault-project.js",
-      "wrap": "js-part",
-      "lines": "1343-1522",
-      "note": "B5 vault + project (Step 7)",
-      "bytes": 28905
-    },
-    {
-      "file": "src/apps/app-materials.js",
-      "wrap": "js-part",
-      "lines": "1523-1539",
-      "note": "PF3DMaterials app (Step 7)",
-      "bytes": 4921
-    },
-    {
-      "file": "src/apps/app-control.js",
-      "wrap": "js-close",
-      "close": "</script>",
-      "lines": "1540-2445",
-      "note": "PF3DControl app — OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
-      "bytes": 129452
-    },
-    {
-      "file": "src/apps/app-design.js",
-      "wrap": "js-open",
-      "open": "<script>",
-      "lines": "2425-2436",
-      "note": "PF3DDesign app head: use strict + banner (Step 9; Design in 3 modules at original positions)",
-      "bytes": 746
-    },
-    {
-      "file": "src/core/geometry-design.js",
-      "wrap": "js-part",
-      "lines": "2437-2501",
-      "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along — it sits between the two functions)",
-      "bytes": 6952
-    },
-    {
-      "file": "src/apps/app-design-ui.js",
-      "wrap": "js-part",
-      "lines": "2502-2874",
-      "note": "PF3DDesign UI: CADIC icons + RENDER.design + export (Step 9; Design module 2 of 3)",
-      "bytes": 58287
-    },
-    {
-      "file": "src/core/interchange-parsers.js",
-      "wrap": "js-part",
-      "lines": "2875-3290",
-      "note": "B6 CAD/mesh import parsers: geoStats/geoClosed/geoOpenEdges + STL/OBJ/PLY/3MF/STEP/IGES/DXF (Step 6: interchange module 1 of 2)",
-      "bytes": 40511
-    },
-    {
-      "file": "src/apps/app-design-features.js",
-      "wrap": "js-part",
-      "lines": "3291-3419",
-      "note": "PF3DDesign features: import driver + body mgmt + feature/surface/Hole Wizard actions (Step 9; Design module 3 of 3)",
-      "bytes": 19280
-    },
-    {
-      "file": "src/apps/app-reverse.js",
-      "wrap": "js-part",
-      "lines": "3420-3495",
-      "note": "PF3DReverse app (Step 8)",
-      "bytes": 167234
-    },
-    {
-      "file": "src/core/interchange-cad.js",
-      "wrap": "js-part",
-      "lines": "3496-3659",
-      "note": "B6 CAD interchange: cadDoc/cadSolids/cadExport + STEP/IGES/DXF/3MF writers (Step 6: interchange module 2 of 2)",
-      "bytes": 22185
-    },
-    {
-      "file": "src/apps/app-split.js",
-      "wrap": "js-part",
-      "lines": "3660-4430",
-      "note": "PF3DSplit app (Step 8)",
-      "bytes": 115788
-    },
-    {
-      "file": "src/core/geometry-mesh.js",
-      "wrap": "js-part",
-      "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity — ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
-      "bytes": 40622
-    },
-    {
-      "file": "src/apps/app-mesh.js",
-      "wrap": "js-part",
-      "lines": "4431-4484",
-      "note": "PFMesh app (Step 7)",
-      "bytes": 19905
-    },
-    {
-      "file": "src/apps/app-repair.js",
-      "wrap": "js-part",
-      "lines": "4485-4533",
-      "note": "PF3DRepair app (Step 7)",
-      "bytes": 5972
-    },
-    {
-      "file": "src/core/block06-repair-convert.js",
-      "wrap": "js-close",
-      "close": "</script>",
-      "lines": "4534-4689",
-      "note": "B6 Convert section (Step 7; app-convert.js)",
-      "bytes": 24480
-    },
-    {
-      "file": "src/apps/app-print.js",
-      "wrap": "js-open",
-      "open": "<script>",
-      "lines": "4691-5519",
-      "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade — 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel — fixed brand-then-model order; Machine profile card replaced by collapsible My printers section — Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here) (v5.15: single-printer picker removed from My printers; slicing profile = first installed printer, else explicit choice; prtSliceKey uses resolved machine)",
-      "bytes": 195549
-    },
-    {
-      "file": "src/apps/app-cnc.js",
-      "wrap": "js-part",
-      "lines": "5520-5539",
-      "note": "PF3DCNC app (Step 7) (v5.5: real 2.5D toolpath engine — was 3,344-byte stub)",
-      "bytes": 17595
-    },
-    {
-      "file": "src/apps/app-manufacture.js",
-      "wrap": "js-part",
-      "lines": "5540-5612",
-      "note": "PF3DManufacture app (Step 7)",
-      "bytes": 16690
-    },
-    {
-      "file": "src/apps/app-mold.js",
-      "wrap": "js-part",
-      "lines": "5613-5640",
-      "note": "PF3DMold app (Step 7)",
-      "bytes": 6129
-    },
-    {
-      "file": "src/apps/app-texture.js",
-      "wrap": "js-part",
-      "lines": "5641-5671",
-      "note": "PF3DTexture app (Step 7)",
-      "bytes": 5816
-    },
-    {
-      "file": "src/apps/app-generate.js",
-      "wrap": "js-part",
-      "lines": "5672-6037",
-      "note": "PF3DGenerate app (Step 7)",
-      "bytes": 56207
-    },
-    {
-      "file": "src/apps/app-optimise-simp.js",
-      "wrap": "js-part",
-      "lines": "",
-      "note": "PF3DOptimise SIMP core (gap 9, v5.6)",
-      "bytes": 20893
-    },
-    {
-      "file": "src/apps/app-optimise.js",
-      "wrap": "js-part",
-      "lines": "6038-6087",
-      "note": "PF3DOptimise app (Step 7)",
-      "bytes": 39575
-    },
-    {
-      "file": "src/apps/app-stress.js",
-      "wrap": "js-part",
-      "lines": "6088-6122",
-      "note": "PF3DStress app (Step 7)",
-      "bytes": 36571
-    },
-    {
-      "file": "src/apps/app-inspect.js",
-      "wrap": "js-close",
-      "close": "</script>",
-      "lines": "6123-6155",
-      "note": "PFInspect app (Step 7)",
-      "bytes": 6214
-    },
-    {
-      "file": "src/core/splash-data.js",
-      "wrap": "js-open",
-      "open": "<script>",
-      "lines": "6157-6160",
-      "note": "B8 splash data: SPLASH data URIs only (Step 2)",
-      "bytes": 1240269
-    },
-    {
-      "file": "src/core/dock.js",
-      "wrap": "js-part",
-      "lines": "6161-6396",
-      "note": "B8 dock: splash wrap + dock + render wrap #1 + apps dropdown (Step 5) (v5.14: printerTune in profile load + saveDockOrder preserve list) (v5.15: pre-v5.15 default activeMachine not restored)",
-      "bytes": 30002
-    },
-    {
-      "file": "src/core/sync-local.js",
-      "wrap": "js-part",
-      "lines": "6397-6470",
-      "note": "B8 cross-window sync + render wrap #2 (Step 4) (v5.14: printerTune in syncSnapshot + applySyncSnapshot) (v5.15: pre-v5.15 default activeMachine not restored cross-window)",
-      "bytes": 9318
-    },
-    {
-      "file": "src/core/init.js",
-      "wrap": "js-close",
-      "close": "</script>",
-      "lines": "6471-6487",
-      "note": "B8 wiring & init (Step 5) (v5.15: re-asserts the version badge after boot render)",
-      "bytes": 1538
-    },
-    {
-      "file": "src/core/mobile.js",
-      "wrap": "js",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "6488-6662",
-      "note": "B9 mobile (Step 3: leaf core module) (v5.15: version badge on the mobile Studio home)",
-      "bytes": 12465
-    },
-    {
-      "file": "src/css/touch.css",
-      "wrap": "css",
-      "open": "<style id=\"pf3d-touch-css\">",
-      "close": "</style>",
-      "lines": "6663-6763",
-      "note": "CSS touch pf3d-touch-css",
-      "bytes": 9600
-    },
-    {
-      "file": "src/core/touch.js",
-      "wrap": "js",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "6764-7129",
-      "note": "B10 touch (Step 3: leaf core module)",
-      "bytes": 26143
-    },
-    {
-      "file": "src/core/firebase.js",
-      "wrap": "js",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "7130-7366",
-      "note": "B11 Firebase auth (Step 3: leaf core module) (v5.14: printerTune in profile load/save/preserve lists) (v5.15: pre-v5.15 default activeMachine not restored from cloud)",
-      "bytes": 17891
-    },
-    {
-      "file": "src/css/sync.css",
-      "wrap": "css",
-      "open": "<style>",
-      "close": "</style>",
-      "lines": "7367-7375",
-      "note": "CSS sync",
-      "bytes": 811
-    },
-    {
-      "file": "src/core/sync-cloud.js",
-      "wrap": "js",
-      "open": "<script>",
-      "close": "</script>",
-      "lines": "7376-7704",
-      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module) (v5.15: pre-v5.15 default activeMachine not restored from cloud)",
-      "bytes": 32040
-    },
-    {
-      "file": "src/tail.html",
-      "wrap": "html",
-      "lines": "7705-7706",
-      "note": "</body></html>",
-      "bytes": 16
-    }
-  ]
+ "source": "v5.15 (version badge in top bar + Studio home, from the single PF3D_VERSION source; single-printer picker removed from My printers \u2014 slicing/estimate use the first installed printer) \u2014 assembled from split fragments",
+ "source_md5": "b6e33da6982af552289a633e8ec855b8",
+ "source_bytes": 4280231,
+ "note": "v5.13: Reverse kernel fillet frame remap \u2014 fillet ops in revReconstruct now carry rebuilt-frame nearZ/centre (axis centre shifted by -botZ; nearZ is the rebuilt-frame z of the plate face the band rounds), so the full OCCT build no longer throws 'fillet: no edges found'; bevelled bracket 18x R0.50 kernel 120,695.63 mm\u00b3 (analytic 120,695.33) and bevelled test plate 8x R3.00 kernel 23,443.43 mm\u00b3, both valid; clean mesh 109,170.27 exact. v5.12:  Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) \u2014 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants \u2014 the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes \u00d85.00/\u00d819.00 unbiased) and reconstructs to the correct 121\u00d781\u00d711 plate.",
+ "fragments": [
+  {
+   "file": "src/head.html",
+   "wrap": "html",
+   "lines": "1-14",
+   "note": "doctype, head, 6 external scripts",
+   "bytes": 998
+  },
+  {
+   "file": "src/vendor/manifold-glue.js",
+   "wrap": "js",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "15-19",
+   "note": "B1 manifold-3d glue",
+   "bytes": 82469
+  },
+  {
+   "file": "src/vendor/manifold-wasm.b64",
+   "wrap": "js-data",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "20-20",
+   "note": "B2 MANIFOLD_WASM_B64",
+   "bytes": 723690
+  },
+  {
+   "file": "src/vendor/helvetiker-font.json",
+   "wrap": "json-data",
+   "open": "<script type=\"application/json\" id=\"pf3d-helvetiker-font\">",
+   "close": "</script>",
+   "lines": "21-21",
+   "note": "helvetiker font JSON",
+   "bytes": 63182
+  },
+  {
+   "file": "src/css/core.css",
+   "wrap": "css",
+   "open": "<style>",
+   "close": "</style>",
+   "lines": "22-246",
+   "note": "CSS main (v5.15: .verbadge pill styles)",
+   "bytes": 82439
+  },
+  {
+   "file": "src/css/mobile.css",
+   "wrap": "css",
+   "open": "<style id=\"pf3d-mobile-css\">",
+   "close": "</style>",
+   "lines": "247-331",
+   "note": "CSS mobile pf3d-mobile-css (v5.15: badge stays visible on phones)",
+   "bytes": 7438
+  },
+  {
+   "file": "src/body.html",
+   "wrap": "html",
+   "lines": "332-363",
+   "note": "</head>, body markup (v5.15: version badge span in the top bar)",
+   "bytes": 2475
+  },
+  {
+   "file": "src/css/app.css",
+   "wrap": "css",
+   "open": "<style>",
+   "close": "</style>",
+   "lines": "364-497",
+   "note": "CSS app (blank line b'\\n' follows close tag)",
+   "bytes": 377910,
+   "after": "\n"
+  },
+  {
+   "file": "src/core/core-model.js",
+   "wrap": "js",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "499-821",
+   "note": "B3 core model: APPS, MATERIALS, TILES, S, model engine, saveLocal/loadLocal (Step 10)",
+   "bytes": 374882
+  },
+  {
+   "file": "src/core/shell.js",
+   "wrap": "js-open",
+   "open": "<script>",
+   "lines": "823-1198",
+   "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text \u2014 Sort removal + My printers section) (v5.15: PF3D_VERSION single source + About reads it + Studio-home badge in wsFrame) (v5.16: PF3D_VERSION 5.16; About adds the 254-printer database line)",
+   "bytes": 67404
+  },
+  {
+   "file": "src/core/geometry-bracket.js",
+   "wrap": "js-part",
+   "lines": "1199-1248",
+   "note": "B4 bracketGroup (Step 6: geometry module 1 of 2)",
+   "bytes": 5465
+  },
+  {
+   "file": "src/core/shell-viewports.js",
+   "wrap": "js-close",
+   "close": "</script>",
+   "lines": "1249-1262",
+   "note": "B4 shell part 2: heat maps + mount/refit viewports + VP_BUILD (Step 10; shell module 2 of 2)",
+   "bytes": 1867
+  },
+  {
+   "file": "src/core/home.js",
+   "wrap": "js-open",
+   "open": "<script>",
+   "lines": "1264-1325",
+   "note": "PF3DStudio suite home (Step 10)",
+   "bytes": 17311
+  },
+  {
+   "file": "src/apps/app-platform.js",
+   "wrap": "js-part",
+   "lines": "1326-1342",
+   "note": "PFStudio platform services app (Step 7)",
+   "bytes": 6082
+  },
+  {
+   "file": "src/core/block05-vault-project.js",
+   "wrap": "js-part",
+   "lines": "1343-1522",
+   "note": "B5 vault + project (Step 7)",
+   "bytes": 28905
+  },
+  {
+   "file": "src/apps/app-materials.js",
+   "wrap": "js-part",
+   "lines": "1523-1539",
+   "note": "PF3DMaterials app (Step 7)",
+   "bytes": 4921
+  },
+  {
+   "file": "src/apps/app-control.js",
+   "wrap": "js-close",
+   "close": "</script>",
+   "lines": "1540-2445",
+   "note": "PF3DControl app \u2014 OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
+   "bytes": 129452
+  },
+  {
+   "file": "src/apps/app-design.js",
+   "wrap": "js-open",
+   "open": "<script>",
+   "lines": "2425-2436",
+   "note": "PF3DDesign app head: use strict + banner (Step 9; Design in 3 modules at original positions)",
+   "bytes": 746
+  },
+  {
+   "file": "src/core/geometry-design.js",
+   "wrap": "js-part",
+   "lines": "2437-2501",
+   "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along \u2014 it sits between the two functions)",
+   "bytes": 6952
+  },
+  {
+   "file": "src/apps/app-design-ui.js",
+   "wrap": "js-part",
+   "lines": "2502-2874",
+   "note": "PF3DDesign UI: CADIC icons + RENDER.design + export (Step 9; Design module 2 of 3)",
+   "bytes": 58287
+  },
+  {
+   "file": "src/core/interchange-parsers.js",
+   "wrap": "js-part",
+   "lines": "2875-3290",
+   "note": "B6 CAD/mesh import parsers: geoStats/geoClosed/geoOpenEdges + STL/OBJ/PLY/3MF/STEP/IGES/DXF (Step 6: interchange module 1 of 2)",
+   "bytes": 40511
+  },
+  {
+   "file": "src/apps/app-design-features.js",
+   "wrap": "js-part",
+   "lines": "3291-3419",
+   "note": "PF3DDesign features: import driver + body mgmt + feature/surface/Hole Wizard actions (Step 9; Design module 3 of 3)",
+   "bytes": 19280
+  },
+  {
+   "file": "src/apps/app-reverse.js",
+   "wrap": "js-part",
+   "lines": "3420-3495",
+   "note": "PF3DReverse app (Step 8)",
+   "bytes": 167234
+  },
+  {
+   "file": "src/core/interchange-cad.js",
+   "wrap": "js-part",
+   "lines": "3496-3659",
+   "note": "B6 CAD interchange: cadDoc/cadSolids/cadExport + STEP/IGES/DXF/3MF writers (Step 6: interchange module 2 of 2)",
+   "bytes": 22185
+  },
+  {
+   "file": "src/apps/app-split.js",
+   "wrap": "js-part",
+   "lines": "3660-4430",
+   "note": "PF3DSplit app (Step 8)",
+   "bytes": 115788
+  },
+  {
+   "file": "src/core/geometry-mesh.js",
+   "wrap": "js-part",
+   "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity \u2014 ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
+   "bytes": 40622
+  },
+  {
+   "file": "src/apps/app-mesh.js",
+   "wrap": "js-part",
+   "lines": "4431-4484",
+   "note": "PFMesh app (Step 7)",
+   "bytes": 19905
+  },
+  {
+   "file": "src/apps/app-repair.js",
+   "wrap": "js-part",
+   "lines": "4485-4533",
+   "note": "PF3DRepair app (Step 7)",
+   "bytes": 5972
+  },
+  {
+   "file": "src/core/block06-repair-convert.js",
+   "wrap": "js-close",
+   "close": "</script>",
+   "lines": "4534-4689",
+   "note": "B6 Convert section (Step 7; app-convert.js)",
+   "bytes": 24480
+  },
+  {
+   "file": "src/apps/app-print.js",
+   "wrap": "js-open",
+   "open": "<script>",
+   "lines": "4691-5519",
+   "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade \u2014 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel \u2014 fixed brand-then-model order; Machine profile card replaced by collapsible My printers section \u2014 Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here) (v5.15: single-printer picker removed from My printers; slicing profile = first installed printer, else explicit choice; prtSliceKey uses resolved machine) (v5.16: printer database 157 -> 254 rows \u2014 Anycubic/Elegoo FDM, Artillery, FLSUN, Longer, Tronxy, Mingda, Eryone, Geeetech new; Creality resin, Formlabs Fuse X1 Specialist)",
+   "bytes": 214772
+  },
+  {
+   "file": "src/apps/app-cnc.js",
+   "wrap": "js-part",
+   "lines": "5520-5539",
+   "note": "PF3DCNC app (Step 7) (v5.5: real 2.5D toolpath engine \u2014 was 3,344-byte stub)",
+   "bytes": 17595
+  },
+  {
+   "file": "src/apps/app-manufacture.js",
+   "wrap": "js-part",
+   "lines": "5540-5612",
+   "note": "PF3DManufacture app (Step 7)",
+   "bytes": 16690
+  },
+  {
+   "file": "src/apps/app-mold.js",
+   "wrap": "js-part",
+   "lines": "5613-5640",
+   "note": "PF3DMold app (Step 7)",
+   "bytes": 6129
+  },
+  {
+   "file": "src/apps/app-texture.js",
+   "wrap": "js-part",
+   "lines": "5641-5671",
+   "note": "PF3DTexture app (Step 7)",
+   "bytes": 5816
+  },
+  {
+   "file": "src/apps/app-generate.js",
+   "wrap": "js-part",
+   "lines": "5672-6037",
+   "note": "PF3DGenerate app (Step 7)",
+   "bytes": 56207
+  },
+  {
+   "file": "src/apps/app-optimise-simp.js",
+   "wrap": "js-part",
+   "lines": "",
+   "note": "PF3DOptimise SIMP core (gap 9, v5.6)",
+   "bytes": 20893
+  },
+  {
+   "file": "src/apps/app-optimise.js",
+   "wrap": "js-part",
+   "lines": "6038-6087",
+   "note": "PF3DOptimise app (Step 7)",
+   "bytes": 39575
+  },
+  {
+   "file": "src/apps/app-stress.js",
+   "wrap": "js-part",
+   "lines": "6088-6122",
+   "note": "PF3DStress app (Step 7)",
+   "bytes": 36571
+  },
+  {
+   "file": "src/apps/app-inspect.js",
+   "wrap": "js-close",
+   "close": "</script>",
+   "lines": "6123-6155",
+   "note": "PFInspect app (Step 7)",
+   "bytes": 6214
+  },
+  {
+   "file": "src/core/splash-data.js",
+   "wrap": "js-open",
+   "open": "<script>",
+   "lines": "6157-6160",
+   "note": "B8 splash data: SPLASH data URIs only (Step 2)",
+   "bytes": 1240269
+  },
+  {
+   "file": "src/core/dock.js",
+   "wrap": "js-part",
+   "lines": "6161-6396",
+   "note": "B8 dock: splash wrap + dock + render wrap #1 + apps dropdown (Step 5) (v5.14: printerTune in profile load + saveDockOrder preserve list) (v5.15: pre-v5.15 default activeMachine not restored)",
+   "bytes": 30002
+  },
+  {
+   "file": "src/core/sync-local.js",
+   "wrap": "js-part",
+   "lines": "6397-6470",
+   "note": "B8 cross-window sync + render wrap #2 (Step 4) (v5.14: printerTune in syncSnapshot + applySyncSnapshot) (v5.15: pre-v5.15 default activeMachine not restored cross-window)",
+   "bytes": 9318
+  },
+  {
+   "file": "src/core/init.js",
+   "wrap": "js-close",
+   "close": "</script>",
+   "lines": "6471-6487",
+   "note": "B8 wiring & init (Step 5) (v5.15: re-asserts the version badge after boot render)",
+   "bytes": 1538
+  },
+  {
+   "file": "src/core/mobile.js",
+   "wrap": "js",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "6488-6662",
+   "note": "B9 mobile (Step 3: leaf core module) (v5.15: version badge on the mobile Studio home)",
+   "bytes": 12465
+  },
+  {
+   "file": "src/css/touch.css",
+   "wrap": "css",
+   "open": "<style id=\"pf3d-touch-css\">",
+   "close": "</style>",
+   "lines": "6663-6763",
+   "note": "CSS touch pf3d-touch-css",
+   "bytes": 9600
+  },
+  {
+   "file": "src/core/touch.js",
+   "wrap": "js",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "6764-7129",
+   "note": "B10 touch (Step 3: leaf core module)",
+   "bytes": 26143
+  },
+  {
+   "file": "src/core/firebase.js",
+   "wrap": "js",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "7130-7366",
+   "note": "B11 Firebase auth (Step 3: leaf core module) (v5.14: printerTune in profile load/save/preserve lists) (v5.15: pre-v5.15 default activeMachine not restored from cloud)",
+   "bytes": 17891
+  },
+  {
+   "file": "src/css/sync.css",
+   "wrap": "css",
+   "open": "<style>",
+   "close": "</style>",
+   "lines": "7367-7375",
+   "note": "CSS sync",
+   "bytes": 811
+  },
+  {
+   "file": "src/core/sync-cloud.js",
+   "wrap": "js",
+   "open": "<script>",
+   "close": "</script>",
+   "lines": "7376-7704",
+   "note": "B12 cloud sync v4.0 \u2014 MUST load last (Step 4: sync module) (v5.15: pre-v5.15 default activeMachine not restored from cloud)",
+   "bytes": 32040
+  },
+  {
+   "file": "src/tail.html",
+   "wrap": "html",
+   "lines": "7705-7706",
+   "note": "</body></html>",
+   "bytes": 16
+  }
+ ]
 }
