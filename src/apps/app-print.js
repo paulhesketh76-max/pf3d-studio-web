@@ -151,6 +151,7 @@ var PRT_PRINTER_DB=[
  {id:'elegoo-centauri-2',brand:'Elegoo',model:'Centauri 2',year:2026,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:320,bedMax:110,speedMax:500,src:'elegoo',flags:['spec?']},
  {id:'elegoo-centauri-carbon',brand:'Elegoo',model:'Centauri Carbon',year:2025,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:320,bedMax:110,speedMax:500,src:'elegoo',flags:['spec?']},
  {id:'elegoo-centauri-carbon-2',brand:'Elegoo',model:'Centauri Carbon 2',year:2026,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:110,speedMax:500,src:'elegoo'},
+ {id:'elegoo-centauri-carbon-2-emoji-combo',brand:'Elegoo',model:'Centauri Carbon 2',year:2026,tech:'FDM',vol:[256,256,256],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:350,bedMax:110,speedMax:500,note:'CANVAS 4-colour printing module',src:'elegoo'},
   {id:'elegoo-jupiter',brand:'Elegoo',model:'Jupiter',year:2022,tech:'Resin',sub:'MSLA',vol:[277.848,156.264,300],lcd:"12.8\" 6K",lcdRes:[5448,3064],layerMin:0.01,layerMax:0.2,speedMax:70,flags:['year?'],src:'elegoo'},
   {id:'elegoo-jupiter-2',brand:'Elegoo',model:'Jupiter 2',year:2026,tech:'Resin',sub:'MSLA',vol:[302.4,161.98,300],lcd:"14\" 16K",lcdRes:[15120,6230],layerMin:0.01,layerMax:0.2,speedMax:90,flags:['year?'],src:'elegoo'},
   {id:'elegoo-jupiter-se',brand:'Elegoo',model:'Jupiter SE',year:2023,tech:'Resin',sub:'MSLA',vol:[277.848,156.264,300],lcd:"12.8\" 6K",lcdRes:[5448,3064],layerMin:0.01,layerMax:0.2,speedMax:null,src:'elegoo'},
@@ -480,7 +481,7 @@ function prtCustomDelete(id){ var p=prtProfile(); var r=prtCustomRow(id); if(!r)
   toast('Deleted custom printer '+r.brand+' '+r.model+'.'); render(); }
 /* ---------- database browser (D3) ----------
    Browse list order is fixed: PRT_PRINTER_DB order, which is brand then
-   model (verified: 254/254 rows in order, case-insensitive). There is no
+   model (verified: 255/255 rows in order, case-insensitive). There is no
    sort control (Paul, 6 Dec 2026: "I don't need a 'sort' menu"). */
 var PRT_BROWSE={q:'', tech:'All', minX:'', minY:'', minZ:'', fits:false};
 function prtBrowseList(){ var B=PRT_BROWSE, q=B.q.trim().toLowerCase();
@@ -503,18 +504,19 @@ function prtDbListHTML(){ var rows=prtBrowseList();
 function prtBrowseRefresh(){ var el=document.getElementById('prtDbList'); if(el) el.innerHTML=prtDbListHTML(); }
 /* ---------- jump-menu picker: Technology -> Manufacturer -> Model -> Variant (Paul, 6 Dec 2026) ----------
    Every list is derived from PRT_PRINTER_DB plus PRT_BUREAU — nothing is invented.
-   Technology: FDM (176) / Resin (71) from the DB, plus Specialist (7 live
+   Technology: FDM (177) / Resin (71) from the DB, plus Specialist (7 live
    commercial machines from the DB + 3 bureau profiles). Specialist covers
    commercial/industrial printing — SLS, MJF and DMLS/metal.
    Manufacturer: brands with printers of the chosen technology. For Specialist
    the bureau profiles sit under manufacturer "PF3D bureau".
    Model: the DB's model names for that brand + technology.
    Variant: DB rows sharing one brand + model. The database carries NO variant
-   field and no (brand, model) occurs twice, so today every model has exactly
-   one row and the Variant step never appears — the flow ends at Model. If a
-   variant field is ever added to the DB, or two rows ever share a brand+model,
-   the Variant step appears for that model automatically (options labelled by
-   row id, the only distinguishing value the DB carries).
+   field. One (brand, model) occurs twice — Elegoo Centauri Carbon 2 (base
+   machine + ELEGOO × emoji® Centauri Carbon 2 Combo, CANVAS 4-colour module)
+   — so the Variant step appears for that model (options labelled by row id,
+   the only distinguishing value the DB carries); every other model has
+   exactly one row and its flow ends at Model. If two rows ever share another
+   brand+model, the Variant step appears for that model automatically.
    Mapping of the six validated profiles (PRT_MACHINES): the in-house FDM
    (CoreXY 220, Enclosed FDM 300) and MSLA (MSLA Resin 218 × 123) profiles are
    consumer-tech machines and already live under FDM / Resin — they are NOT
