@@ -1719,11 +1719,34 @@ function revReconstruct(rec, tris, opts){
   });
   if (dome && Math.abs(dome.zc - topZ) > dome.r * 0.25 + tol) assumptions.push('Dome sphere centre is ' + revR2(dome.zc - topZ) + ' mm above the plate top (a full hemisphere would sit on it) — the dome is built as a hemisphere on the top face with the fitted radius; the offset is recorded.');
   // --- fillets ---
+  // Frame remap (kernel fillet fix): the fitted band lives in scan
+  // coordinates — bottom face at botZ, top face at topZ — but the rebuilt
+  // solid is z 0..t, so the fillet op must carry rebuilt-frame values.
+  // The axis centre shifts by -botZ; nearZ becomes the rebuilt-frame z of
+  // the EDGE being filleted — the plate face the band rounds (0 for a
+  // bottom band, t for a top band) — not the band's max z in scan frame:
+  // a bottom band's max z is botZ+R (where it meets the wall) and a top
+  // band's is topZ, so a plain -botZ shift of nearZ lands the bottom op
+  // at z=R (bracket: 0.5, plate: 3), where the rebuilt box has no edge —
+  // the naive shift was tried and still throws 'fillet: no edges found
+  // at z=0.5' / 'z=3'. Which face the band rounds is read off the band's
+  // own extent: a bottom band touches the bottom face (min z = botZ), a
+  // top band touches the top face (max z = topZ); the fitted axis centre,
+  // remapped, is the fallback (it sits R from the face it rounds, so the
+  // plate half it falls in names the face).
   var fillets = [];
   usable.forEach(function (f){
     if (f.type !== 'fillet') return;
     var fv = revFeatureVerts(rec, tris, f);
-    var nearZ = fv.length ? revBBox(fv).mx[2] : null;
+    var fbb = fv.length ? revBBox(fv) : null;
+    var nearZ = null, centre = f.params.centre;
+    if (fbb && centre){
+      var czReb = centre[2] - botZ;
+      centre = [centre[0], centre[1], czReb];
+      if (Math.abs(fbb.mn[2] - botZ) <= tol) nearZ = 0;
+      else if (Math.abs(fbb.mx[2] - topZ) <= tol) nearZ = t;
+      else nearZ = czReb <= t / 2 ? 0 : t;
+    }
     var adj = [];
     usable.forEach(function (g){ if (g.type !== 'plane' || g === f) return; var dist = Math.abs(rvDot(g.params.normal, [f.params.centre[0] - g.params.centre[0], f.params.centre[1] - g.params.centre[1], f.params.centre[2] - g.params.centre[2]])); if (dist <= f.params.radius + tol) adj.push(g.id); });
     // Edge length: the band's extent along its fitted axis, and the axis
@@ -1735,7 +1758,7 @@ function revReconstruct(rec, tris, opts){
       fv.forEach(function (v){ var tt = (v[0] - f.params.centre[0]) * f.params.axis[0] + (v[1] - f.params.centre[1]) * f.params.axis[1] + (v[2] - f.params.centre[2]) * f.params.axis[2]; if (tt < t0) t0 = tt; if (tt > t1) t1 = tt; });
       edgeLen = t1 - t0;
     }
-    fillets.push({ f: f, r: f.params.radius, nearZ: nearZ, adjacentPlanes: adj, edgeLen: edgeLen, axis: f.params.axis, centre: f.params.centre });
+    fillets.push({ f: f, r: f.params.radius, nearZ: nearZ, adjacentPlanes: adj, edgeLen: edgeLen, axis: f.params.axis, centre: centre });
   });
   // --- cones coaxial with the bore -> countersink; other cones -> candidate ---
   var countersink = null;
