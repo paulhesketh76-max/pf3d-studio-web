@@ -38,7 +38,7 @@ function applySyncSnapshot(snap){ if(!snap) return; var h=syncHash(snap); if(!h 
     if(snap.releases) S.releases=snap.releases;
     if(snap.vault){ S.vault=snap.vault; suiteMigrate(); }
     if(Array.isArray(snap.printers)||Array.isArray(snap.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(snap.printers)) S.profile.printers=snap.printers; if(snap.printerOverrides) S.profile.printerOverrides=snap.printerOverrides; if(snap.printerTune) S.profile.printerTune=snap.printerTune; if(Array.isArray(snap.customPrinters)) S.profile.customPrinters=snap.customPrinters; }
-    if(snap.activeMachine && typeof PRT!=='undefined' && snap.activeMachine!==PRT.machine && typeof prtMachine==='function'){ PRT.machine=snap.activeMachine; PRT.layer=prtLayerFor(prtMachine()); }
+    if(snap.activeMachine && snap.activeMachine!=='corexy220' && typeof PRT!=='undefined' && snap.activeMachine!==PRT.machine && typeof prtMachine==='function'){ PRT.machine=snap.activeMachine; PRT.layer=prtLayerFor(prtMachine()); } /* pre-v5.15 default 'corexy220' is not restored — see prtMachine() */
     if(snap.events) S.events=snap.events;
     if(typeof snap.seq==='number' && snap.seq>S.seq) S.seq=snap.seq;
     if(typeof snap.syncOn==='boolean' && snap.syncOn!==S.sync){ S.sync=snap.syncOn; var tg=document.getElementById('syncToggle'); if(tg) tg.setAttribute('aria-checked', S.sync?'true':'false'); var lb=document.getElementById('syncLabel'); if(lb) lb.textContent=S.sync?'Sync on':'Sync off'; }
