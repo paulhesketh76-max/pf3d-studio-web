@@ -138,7 +138,7 @@ function fbLoadCloudProfile(user){
       if(d.onboarded===true) S.onboarded=true;
       if(Array.isArray(d.notifSeen)) S.notifSeen=d.notifSeen.slice(0,120);
       if(Array.isArray(d.layouts) || d.onboarded===true || Array.isArray(d.notifSeen)){ if(typeof saveStudioProfile==='function') saveStudioProfile(); }
-      if(d.activeMachine && typeof PRT!=='undefined') PRT.machine=d.activeMachine;
+      if(d.activeMachine && d.activeMachine!=='corexy220' && typeof PRT!=='undefined') PRT.machine=d.activeMachine; /* pre-v5.15 default 'corexy220' is not restored — see prtMachine() */
       var cloudOrder=(typeof sanitiseTileOrder==='function')?sanitiseTileOrder(d.tileOrder):null;
       if(cloudOrder){
         if(cloudOrder.join(',')!==QUICK_IDS.join(',')){
