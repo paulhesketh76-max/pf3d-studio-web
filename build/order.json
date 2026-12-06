@@ -1,8 +1,8 @@
 {
-  "source": "v5.0 (OCCT kernel landing) — assembled from split fragments, commit TBD",
+  "source": "v5.0 (OCCT kernel landing) \u2014 assembled from split fragments, commit TBD",
   "source_md5": "dd93491098785d7af50c6298ce401e86",
   "source_bytes": 3922994,
-  "note": "v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded via module worker, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/); kernel box/fuse/cut + exact STEP export/import in the Design PropertyManager; bracket demo untouched. About box + Control Console status bumped to v5.0. First content deploy from the split — fragment pipeline end-to-end.",
+  "note": "v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded via module worker, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/); kernel box/fuse/cut + exact STEP export/import in the Design PropertyManager; bracket demo untouched. About box + Control Console status bumped to v5.0. First content deploy from the split \u2014 fragment pipeline end-to-end.",
   "fragments": [
     {
       "file": "src/head.html",
@@ -139,7 +139,7 @@
       "wrap": "js-close",
       "close": "</script>",
       "lines": "1540-2445",
-      "note": "PF3DControl app — OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
+      "note": "PF3DControl app \u2014 OWNER ONLY admin console (Step 9; pure rename, security backend untouched)",
       "bytes": 129452
     },
     {
@@ -154,7 +154,7 @@
       "file": "src/core/geometry-design.js",
       "wrap": "js-part",
       "lines": "2437-2501",
-      "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along — it sits between the two functions)",
+      "note": "B6 designParams + DSN block + designVol (Step 6: geometry module 2 of 2; DSN rides along \u2014 it sits between the two functions)",
       "bytes": 6952
     },
     {
@@ -200,11 +200,17 @@
       "bytes": 115788
     },
     {
+      "file": "src/core/geometry-mesh.js",
+      "wrap": "js-part",
+      "note": "Mesh engine core (gap 7): topology analysis, heal, QEM/remesh wrappers, manifold Booleans, Hausdorff, strict validity \u2014 ported from the 6 Dec spike prototype; meshoptimizer loads lazily from src/vendor/meshoptimizer.js (not inlined)",
+      "bytes": 40622
+    },
+    {
       "file": "src/apps/app-mesh.js",
       "wrap": "js-part",
       "lines": "4431-4484",
       "note": "PFMesh app (Step 7)",
-      "bytes": 6389
+      "bytes": 19905
     },
     {
       "file": "src/apps/app-repair.js",
@@ -227,7 +233,7 @@
       "open": "<script>",
       "lines": "4691-5519",
       "note": "PF3DPrint app incl. printer profile database (Step 9)",
-      "bytes": 139628
+      "bytes": 144225
     },
     {
       "file": "src/apps/app-cnc.js",
@@ -367,7 +373,7 @@
       "open": "<script>",
       "close": "</script>",
       "lines": "7376-7704",
-      "note": "B12 cloud sync v4.0 — MUST load last (Step 4: sync module)",
+      "note": "B12 cloud sync v4.0 \u2014 MUST load last (Step 4: sync module)",
       "bytes": 31934
     },
     {
