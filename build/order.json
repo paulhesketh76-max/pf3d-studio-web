@@ -1,8 +1,8 @@
 {
-  "source": "shipped v4.9 index.html, commit 95fd454d",
-  "source_md5": "2f7f991d8c10d3d00d99fed6b5f291f2",
-  "source_bytes": 3914442,
-  "note": "v4.9: Control dashboard accordion (v4.8) replaced with collapse-back — card tap navigates to its section, section header chevron returns to dashboard. Home-screen logo + full licence keys (v4.8) untouched. Fragments are exact byte slices at existing script/style boundaries. No code moved. Concatenation order is load order. Step 2: B8 split into splash-data.js (js-open) + block08 remainder (js-close) — still one <script> pair when assembled. Step 6: shared services extracted as four modules at original positions (geometry-bracket, geometry-design, interchange-parsers, interchange-cad); B4/B6 remainders split at existing banners.",
+  "source": "v5.0 (OCCT kernel landing) — assembled from split fragments, commit TBD",
+  "source_md5": "dd93491098785d7af50c6298ce401e86",
+  "source_bytes": 3922994,
+  "note": "v5.0: Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded via module worker, wasm as 11 ~4 MB chunks under src/vendor/occt/chunks/); kernel box/fuse/cut + exact STEP export/import in the Design PropertyManager; bracket demo untouched. About box + Control Console status bumped to v5.0. First content deploy from the split — fragment pipeline end-to-end.",
   "fragments": [
     {
       "file": "src/head.html",
@@ -88,7 +88,7 @@
       "open": "<script>",
       "lines": "823-1198",
       "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10)",
-      "bytes": 62462
+      "bytes": 62765
     },
     {
       "file": "src/core/geometry-bracket.js",
@@ -162,7 +162,7 @@
       "wrap": "js-part",
       "lines": "2502-2874",
       "note": "PF3DDesign UI: CADIC icons + RENDER.design + export (Step 9; Design module 2 of 3)",
-      "bytes": 54431
+      "bytes": 58287
     },
     {
       "file": "src/core/interchange-parsers.js",
@@ -176,7 +176,7 @@
       "wrap": "js-part",
       "lines": "3291-3419",
       "note": "PF3DDesign features: import driver + body mgmt + feature/surface/Hole Wizard actions (Step 9; Design module 3 of 3)",
-      "bytes": 14887
+      "bytes": 19280
     },
     {
       "file": "src/apps/app-reverse.js",
