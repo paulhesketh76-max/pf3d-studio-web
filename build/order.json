@@ -1,7 +1,7 @@
 {
-  "source": "v5.14 (Print Sort menu removed + My printers section) — assembled from split fragments",
-  "source_md5": "730d2a950347dc5c90149473567e34a5",
-  "source_bytes": 4274857,
+  "source": "v5.14 (Print Sort menu removed + My printers section + print popup) — assembled from split fragments",
+  "source_md5": "dec8cdff20ee293677317782fdc355f5",
+  "source_bytes": 4277318,
   "note": "v5.13: Reverse kernel fillet frame remap — fillet ops in revReconstruct now carry rebuilt-frame nearZ/centre (axis centre shifted by -botZ; nearZ is the rebuilt-frame z of the plate face the band rounds), so the full OCCT build no longer throws 'fillet: no edges found'; bevelled bracket 18x R0.50 kernel 120,695.63 mm³ (analytic 120,695.33) and bevelled test plate 8x R3.00 kernel 23,443.43 mm³, both valid; clean mesh 109,170.27 exact. v5.12:  Print adds a Specialist technology to the printer picker jump menus (FDM / Resin / Specialist) — 6 live commercial machines (SLS, MJF, DMLS) verified from manufacturer sources + 3 bureau profiles (SLS PA12, MJF PA12, DMLS Metal) derived from PRT_MACHINES, clearly marked slicing-only with no install/send. v5.11: merge of v5.9 + v5.10. Print finds printers with jump menus (Technology first, then Manufacturer, Model, Variant only when a model has variants — the DB carries no variant field and no (brand,model) repeats, so the Variant step never appears on current data); the PF3D validated-profiles section is removed from the printer picker UI (profile data kept as slicing defaults). Reverse bevel recognition: bevel peel separates tangentially-joined bevel bands from the faces they join (v5.9); the shipped bevelled bracket now recognises cleanly (faces conf 0.99, holes Ø5.00/Ø19.00 unbiased) and reconstructs to the correct 121×81×11 plate.",
   "fragments": [
     {
@@ -88,7 +88,7 @@
       "open": "<script>",
       "lines": "823-1198",
       "note": "B4 shell part 1: menus/routing/v4.6/v4.7/viewports to matStd (Step 10) (v5.5: about text adds CNC 2.5D) (v5.14: About text — Sort removal + My printers section)",
-      "bytes": 65865
+      "bytes": 66072
     },
     {
       "file": "src/core/geometry-bracket.js",
@@ -233,7 +233,7 @@
       "open": "<script>",
       "lines": "4691-5519",
       "note": "PF3DPrint app incl. printer profile database (Step 9) (v5.10: jump-menu picker + validated-profiles section removed from picker UI; Specialist: third Technology in the jump cascade — 6 live commercial machines in the DB + 3 bureau profiles from PRT_MACHINES) (v5.14: Sort menu removed from Printers browse panel — fixed brand-then-model order; Machine profile card replaced by collapsible My printers section — Add a printer jump menus + per-printer collapsible dial-in settings in S.profile.printerTune; no send affordance here)",
-      "bytes": 192515
+      "bytes": 194769
     },
     {
       "file": "src/apps/app-cnc.js",
