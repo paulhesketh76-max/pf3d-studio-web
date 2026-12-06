@@ -249,7 +249,7 @@ function csStart(){ if(CS.started){ csFlushOutbox(); return; }
     if(d.vault){ S.vault=d.vault; if(typeof suiteMigrate==='function') suiteMigrate(); }
     if(d.releases) S.releases=d.releases;
     if(Array.isArray(d.printers)||Array.isArray(d.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
-    if(d.activeMachine && typeof PRT!=='undefined') PRT.machine=d.activeMachine;
+    if(d.activeMachine && d.activeMachine!=='corexy220' && typeof PRT!=='undefined') PRT.machine=d.activeMachine; /* pre-v5.15 default 'corexy220' is not restored — see prtMachine() */
     if(typeof d.seq==='number'&&d.seq>S.seq) S.seq=d.seq;
     if(d.events) S.events=d.events;
     try{ _saveLocalOrig(); }catch(e){}
