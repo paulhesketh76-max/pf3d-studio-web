@@ -39,7 +39,7 @@ var SPL_PALETTE=[['Papaya','#ff7a1a'],['Forge red','#c93b2e'],['Signal yellow','
    Split function runs. */
 function splPrinter(){ if(SPL.printer==='Custom') return {id:'custom', name:'Custom build volume', process:'Custom', x:SPL.px, y:SPL.py, z:SPL.pz, belt:false, note:'Your own build volume, entered below'};
   var list=splMachines();
-  var m=null; list.forEach(function(x){ if(x.id===SPL.printer || x.name===SPL.printer) m=x; });
+  var m=null; list.forEach(function(x){ if(!m && (x.id===SPL.printer || x.modelId===SPL.printer || x.name===SPL.printer)) m=x; }); /* v5.18: a saved model id still resolves — to the FIRST unit of that model (first match wins, same as prtMachine) */
   if(!m) m=list[0];
   var belt=!!((m.row&&m.row.belt) || (m.vol&&m.vol[2]==null));
   return {id:m.id, name:m.name, process:m.process, x:m.vol[0], y:m.vol[1], z:belt? 100000 : m.vol[2], belt:belt, note:m.note||'', validated:m.validated||''}; }
