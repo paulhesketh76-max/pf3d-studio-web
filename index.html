@@ -925,7 +925,7 @@ function fmt(n,d){ return Number(n).toFixed(d==null?2:d); }
    it, the top-bar badge reads it and the Studio home badge reads it — nothing
    in the UI hard-codes a version string, so a landing can never ship a badge
    that disagrees with About. Bump this one constant per landing. */
-var PF3D_VERSION='5.26';
+var PF3D_VERSION='5.27';
 function syncVerBadge(){ var b=document.getElementById('verBadge'); if(b) b.textContent='v'+PF3D_VERSION; }
 syncVerBadge();
 var MENUS = [
@@ -8184,7 +8184,32 @@ function printHint(){ toast('Use the browser Print command — this workspace la
    database row the unit is. S.profile.printers stays as the derived list
    of distinct model ids, so the dock / Firebase / sync copy points that
    carry it keep working unchanged. */
-var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
+/* ================= Auto orientation — shared state (session-only) =================
+   These fields are the contract with the parallel manual-transform landing:
+   it reads this block and writes the same fields — do not rename them.
+   - PRT.orientRx / PRT.orientRy: radians, or null. Null means the preset map
+     in prtOrientAngles applies; a number means the numeric orientation applies.
+   - PRT.orientRz: radians, default 0. Auto-orient leaves it 0 (the engine
+     searches Rx/Ry only); the manual transform writes it.
+   - PRT.orientSrc: 'preset' | 'auto' | 'manual' — where the current angles came from.
+   - PRT.autoOrient: {process, priority, strengthDir, ranAt, results, applied}.
+     results entries: {rx, ry, score, sSup, sTime, sAdh, sStr, surf, reason,
+     h, sup, overhang, contact} (+ cupRisk / peelMaxXSec for resin).
+     applied: {rx, ry} | null — the angles of the last applied auto result.
+   - PRT.supportAuto: bool — auto supports on/off (FDM: pick support type from
+     the measured overhang; MSLA: pick supLevel + generate resin pillars).
+   - PRT.resinSupports: {enabled, count, volCm3, tris} — generated resin support
+     pillars, mesh-level only (resin has no slicer; never routed into G-code).
+     tris are in the oriented frame, XY re-centred like prtOrientedTris, minZ 0.
+   Rotation convention: rotate about X by rx, then about Y by ry, then about
+   Z by rz, about the model centroid (centre of the axis-aligned bounding
+   box); the slice export then re-centres XY and drops minZ to 0 — this is
+   what prtOrientedTris already does for rx/ry (and now rz).
+   Session-only, like PRT.orient: none of this persists in the profile. */
+var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', orientRx:null, orientRy:null, orientRz:0, orientSrc:'preset',
+  autoOrient:{process:'FDM', priority:'Balanced', strengthDir:'Z', ranAt:null, results:[], applied:null},
+  supportAuto:false, resinSupports:{enabled:false, count:0, volCm3:0, tris:null},
+  layerView:55, machine:'', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
   pattern:'Grid', speed:50, support:'Standard', adhesion:'Skirt', /* Grid is the default pattern: it is the one the slicer spike proved
      (bore hollow at every height), and CuraEngine 4.6.1's Gyroid fills the bore in the thin boss annulus (409 FILL segments at layer 75)
      — Gyroid stays selectable, but the default must slice the demo model correctly. */
@@ -9265,9 +9290,12 @@ function prtEstimate(){ var mc=prtMachine(), pm=matById(proj().material);
     E.usedCm3=vol*shellFrac+E.supCm3+adhCm3;
     E.grams=E.usedCm3*pm.density; E.matCost=E.grams/1000*(pm.price||0); E.matLabel=pm.name+' (project assignment)';
     E.layers=E.partH? Math.ceil(E.partH/PRT.layer):0; E.machineMins=(E.layers*1.9+18)*(50/Math.max(15,spd))+(PRT.adhesion==='Raft'?6:0); E.postMins=6; E.setupMins=8; E.perBuild=1; }
-  else if(mc.process==='MSLA'){ var supF={'Light':0.12,'Medium':0.18,'Heavy':0.26}[PRT.supLevel]||0.18;
-    E.supCm3=vol*supF; E.usedCm3=vol+E.supCm3; E.grams=E.usedCm3*1.12; E.matCost=E.usedCm3/1000*38;
-    E.matLabel='Standard resin 405 nm — £38 / L'; E.layers=partH? Math.ceil(partH/PRT.layer):0;
+  else if(mc.process==='MSLA'){ var odM=prtOrientData().filter(function(r){ return r.id===PRT.orient; })[0];
+    if(odM) E.partH=odM.h; /* oriented height, not the unoriented partH */
+    if(PRT.resinSupports.enabled&&PRT.resinSupports.count>0) E.supCm3=PRT.resinSupports.volCm3; /* generated pillars, not the level fraction */
+    else { var supF={'Light':0.12,'Medium':0.18,'Heavy':0.26}[PRT.supLevel]||0.18; E.supCm3=vol*supF; }
+    E.usedCm3=vol+E.supCm3; E.grams=E.usedCm3*1.12; E.matCost=E.usedCm3/1000*38;
+    E.matLabel='Standard resin 405 nm — £38 / L'; E.layers=E.partH? Math.ceil(E.partH/PRT.layer):0;
     E.machineMins=E.layers*6.7/60+6; E.postMins=18; E.setupMins=10; E.perBuild=6; }
   else if(mc.process==='SLS'||mc.process==='MJF'){ E.usedCm3=vol*1.35; E.grams=vol*1.01*1.35; E.matCost=E.grams/1000*58;
     E.matLabel='PA12 powder — £58 / kg incl. refresh'; E.machineMins=(mc.process==='SLS'?95:80)+partH*(mc.process==='SLS'?6.5:5.2);
@@ -9426,8 +9454,10 @@ function prtSliceKey(){ var m=S.model; if(!m) return '';
     +'|n'+(r.nozzle==null?'':r.nozzle)+'|b'+(r.bed==null?'':r.bed)+'|s'+(r.speed==null?'':r.speed)
     +'|r'+(r.retract==null?'':r.retract)+'|rs'+(r.retractSpeed==null?'':r.retractSpeed)
     +'|f'+(r.fan==null?'':r.fan)+'|fl'+(r.flow==null?'':r.flow)+'|nd'+(r.nozzleDia==null?'':r.nozzleDia)
-    +'|o'+r.offX+','+r.offY+','+r.offZ; }
-function prtOrientAngles(id){ var d={'Flat (as designed)':[0,0],'On edge (X)':[Math.PI/2,0],'On edge (Y)':[0,Math.PI/2],'Flipped (top down)':[Math.PI,0],'Angled 45° (X)':[Math.PI/4,0]}; return d[id]||[0,0]; }
+    +'|o'+r.offX+','+r.offY+','+r.offZ
+    +'|ao:'+(PRT.orientRx==null?'p':PRT.orientRx.toFixed(4)+','+PRT.orientRy.toFixed(4))+','+PRT.orientRz.toFixed(4)+'|sa:'+(PRT.supportAuto?1:0)+'|rs:'+(PRT.resinSupports?PRT.resinSupports.count:0); }
+function prtOrientAngles(id){ if(PRT.orientRx!=null) return [PRT.orientRx, PRT.orientRy];
+  var d={'Flat (as designed)':[0,0],'On edge (X)':[Math.PI/2,0],'On edge (Y)':[0,Math.PI/2],'Flipped (top down)':[Math.PI,0],'Angled 45° (X)':[Math.PI/4,0]}; return d[id]||[0,0]; }
 /* Clip every triangle to the bed plane (z >= 0) in the loaded model's own
    frame — Sutherland–Hodgman against z=0, fan-triangulating the clipped
    polygon. This is exactly what CuraEngine does with below-bed geometry
@@ -9448,7 +9478,7 @@ function prtClipBed(t){ var out=[];
     for(var f=1;f<c.length-1;f++) out.push(c[0][0],c[0][1],c[0][2], c[f][0],c[f][1],c[f][2], c[f+1][0],c[f+1][1],c[f+1][2]); }
   return out; }
 /* Export the shared model as oriented solid geometry: the same Rx-then-Ry
-   rotation prtOrientMeasure scores, centred in X/Y (the engine centres
+   (then Rz) rotation the auto-orientation engine measures, centred in X/Y (the engine centres
    the model on the bed anyway with machine_center_is_zero=false) and
    translated so the lowest point sits on the bed (min Z = 0), as the
    estimate and the viewport assume. Below-bed geometry is clipped to the
@@ -9461,14 +9491,15 @@ function prtOrientedTris(){ var m=S.model, t=m.tris;
   var kept=prtClipBed(t);
   if(!kept.length) kept=Array.prototype.slice.call(t); /* model entirely below the bed: hand it over whole and let the engine clip */
   var n=kept.length;
-  var a=prtOrientAngles(PRT.orient), rx=a[0], ry=a[1];
+  var a=prtOrientAngles(PRT.orient), rx=a[0], ry=a[1], rz=PRT.orientRz||0;
   var cx=(m.mn[0]+m.mx[0])/2, cy=(m.mn[1]+m.mx[1])/2, cz=(m.mn[2]+m.mx[2])/2;
-  var sx=Math.sin(rx), cxr=Math.cos(rx), sy=Math.sin(ry), cyr=Math.cos(ry);
+  var sx=Math.sin(rx), cxr=Math.cos(rx), sy=Math.sin(ry), cyr=Math.cos(ry), sz=Math.sin(rz), czr=Math.cos(rz);
   var out=new Float32Array(n), minX=1e18, maxX=-1e18, minY=1e18, maxY=-1e18, minZ=1e18;
   for(var i=0;i<n;i+=3){ var x=kept[i]-cx, y=kept[i+1]-cy, z=kept[i+2]-cz;
     var y1=y*cxr-z*sx, z1=y*sx+z*cxr; var x2=x*cyr+z1*sy, z2=-x*sy+z1*cyr;
-    out[i]=x2; out[i+1]=y1; out[i+2]=z2;
-    if(x2<minX)minX=x2; if(x2>maxX)maxX=x2; if(y1<minY)minY=y1; if(y1>maxY)maxY=y1; if(z2<minZ)minZ=z2; }
+    var x3=x2*czr-y1*sz, y3=x2*sz+y1*czr; /* Rz after Ry, about the centroid */
+    out[i]=x3; out[i+1]=y3; out[i+2]=z2;
+    if(x3<minX)minX=x3; if(x3>maxX)maxX=x3; if(y3<minY)minY=y3; if(y3>maxY)maxY=y3; if(z2<minZ)minZ=z2; }
   var ox=(minX+maxX)/2, oy=(minY+maxY)/2;
   for(var j=0;j<n;j+=3){ out[j]-=ox; out[j+1]-=oy; out[j+2]-=minZ; }
   return out; }
@@ -9833,34 +9864,836 @@ function prtSliceGo(){ var v=prtValidity();
    material; every risk carries its evidence and a one-click mitigation.
    (4) Strength & printability — build-direction anisotropy and indicative
    strength from validated material data; never a certified prediction. */
+/* ================= Auto-orientation engine (inlined from engine/orient-engine.js) =================
+   Phase-1 analysis engine, harness-proven 51/51. Pure measurement/scoring — no DOM,
+   no S/PRT access; the app code below wires it in. Rotation convention identical to
+   the old prtOrientMeasure: Rx then Ry about the model centroid, minZ dropped to 0.
+   Units: mm for lengths/areas, cm^3 for support volumes. supVol is an ESTIMATE
+   (overhang area x height x 0.3 sparse-support density); surf is a DERIVED PROXY
+   (100 - overhang share x 100), not a measured finish. Resin work is mesh-level
+   only — there is no resin slicer and this engine never produces resin G-code.
+   ============================================================================================ */
+/* ============================================================================
+   PF3D Print — auto-orientation analysis engine (phase 1, standalone)
+   File: orient-engine.js — plain script, no modules, no DOM, no access to
+   S / PRT / the live app. Every input arrives as arguments; every output is
+   plain data. An integration builder wires this into app-print.js afterwards.
+
+   Rotation convention — identical to prtOrientMeasure in app-print.js
+   (v5.26): rotate about X by rx, then about Y by ry, about the model
+   centroid (centre of the axis-aligned bounding box), then drop so minZ = 0
+   where a drop is needed. Angles are radians. rx in [0, PI], ry in [0, 2PI).
+
+   Units: millimetres for lengths/areas, cm^3 for support volumes.
+
+   PROXIES AND ESTIMATES — labelled wherever they occur (never presented as
+   measurements):
+   - supVol: support volume is an ESTIMATE. It sums, over each overhanging
+     triangle, area * height-above-bed * 0.3 (a sparse-support density
+     factor), in cm^3. It is not a slicer support volume; CuraEngine's real
+     support volume is only known after slicing. The 0.3 factor and the
+     0.0035 overhang-area proxy used by the old presets are both estimates.
+   - surf (surface quality): a DERIVED PROXY, surf = 100 - overhangShare*100
+     where overhangShare = overhang area / total area. It is not a measured
+     surface finish; it only says how much of the part faces steeply down.
+   - Score weights, the peel-risk curve, the resin score scales and the cup
+     thresholds are chosen heuristics, stated in the README. They rank
+     candidates against each other; they are not physical predictions.
+   - Resin has NO slicer in PF3D Print: resin orientation and supports here
+     are mesh-level only. This engine never produces resin G-code and never
+     claims to.
+   ========================================================================== */
+
+/* ---- shared scratch (reused across measures; single-threaded use) ---- */
+var _aoScratch = null;
+function _aoScratchFor(n) {
+  if (!_aoScratch || _aoScratch.length < n) _aoScratch = new Float32Array(n);
+  return _aoScratch;
+}
+
+/* Rotate all vertices about the centroid (Rx then Ry) into a scratch array.
+   Returns {r, mn:[..], mx:[..]} where r holds rotated (not yet dropped)
+   vertices and mn/mx are the rotated bounds. */
+function _aoRotate(tris, rx, ry) {
+  var n = tris.length;
+  var mnx = 1e18, mny = 1e18, mnz = 1e18, mxx = -1e18, mxy = -1e18, mxz = -1e18;
+  for (var i = 0; i < n; i += 3) {
+    var x = tris[i], y = tris[i + 1], z = tris[i + 2];
+    if (x < mnx) mnx = x; if (x > mxx) mxx = x;
+    if (y < mny) mny = y; if (y > mxy) mxy = y;
+    if (z < mnz) mnz = z; if (z > mxz) mxz = z;
+  }
+  var cx = (mnx + mxx) / 2, cy = (mny + mxy) / 2, cz = (mnz + mxz) / 2;
+  var sx = Math.sin(rx), cxr = Math.cos(rx), sy = Math.sin(ry), cyr = Math.cos(ry);
+  var r = _aoScratchFor(n);
+  var rmnx = 1e18, rmny = 1e18, rmnz = 1e18, rmxx = -1e18, rmxy = -1e18, rmxz = -1e18;
+  for (var j = 0; j < n; j += 3) {
+    var dx = tris[j] - cx, dy = tris[j + 1] - cy, dz = tris[j + 2] - cz;
+    var y1 = dy * cxr - dz * sx, z1 = dy * sx + dz * cxr;   /* Rx */
+    var x2 = dx * cyr + z1 * sy, z2 = -dx * sy + z1 * cyr;   /* Ry */
+    r[j] = x2; r[j + 1] = y1; r[j + 2] = z2;
+    if (x2 < rmnx) rmnx = x2; if (x2 > rmxx) rmxx = x2;
+    if (y1 < rmny) rmny = y1; if (y1 > rmxy) rmxy = y1;
+    if (z2 < rmnz) rmnz = z2; if (z2 > rmxz) rmxz = z2;
+  }
+  /* NOTE: r is a SHARED scratch buffer — callers must only read the first
+     n floats (r.length may be larger, left over from a bigger mesh). */
+  return { r: r, n: n, mn: [rmnx, rmny, rmnz], mx: [rmxx, rmxy, rmxz] };
+}
+
+/* Rotate a single direction vector by Rx then Ry (no centroid, no drop).
+   Used for the strength load direction. */
+function _aoRotateDir(dx, dy, dz, rx, ry) {
+  var sx = Math.sin(rx), cxr = Math.cos(rx), sy = Math.sin(ry), cyr = Math.cos(ry);
+  var y1 = dy * cxr - dz * sx, z1 = dy * sx + dz * cxr;
+  var x2 = dx * cyr + z1 * sy, z2 = -dx * sy + z1 * cyr;
+  return [x2, y1, z2];
+}
+
+/* ============================================================================
+   1. prtAO_Measure(tris, rx, ry) -> {h, overhang, contact, flatDown,
+      supVol, footX, footY, totalArea}
+   Same thresholds as prtOrientMeasure: overhang = area with nz < -0.7071
+   (downward beyond 45 deg); contact = overhang area with nz < -0.9 whose
+   highest vertex is within 0.05 mm of the bed (minZ). flatDown = area with
+   nz < -0.94 (nearly horizontal, facing down — suction risk for resin).
+   supVol (cm^3, ESTIMATE — see header): sum over overhanging tris of
+   area * centroidHeightAboveBed * 0.3, / 1000.
+   footX/footY: oriented footprint extents. totalArea: whole mesh area
+   (carried so scorers can form overhang share without re-measuring).
+   ========================================================================== */
+function prtAO_Measure(tris, rx, ry) {
+  var out = { h: 0, overhang: 0, contact: 0, flatDown: 0, supVol: 0, footX: 0, footY: 0, totalArea: 0 };
+  if (!tris || tris.length < 9) return out;
+  var rot = _aoRotate(tris, rx, ry), r = rot.r, n = rot.n;
+  var minZ = rot.mn[2], maxZ = rot.mx[2];
+  out.h = maxZ - minZ;
+  out.footX = rot.mx[0] - rot.mn[0];
+  out.footY = rot.mx[1] - rot.mn[1];
+  var over = 0, contact = 0, flat = 0, sup = 0, total = 0;
+  for (var j = 0; j < n; j += 9) {
+    var ax = r[j], ay = r[j + 1], az = r[j + 2];
+    var bx = r[j + 3], by = r[j + 4], bz = r[j + 5];
+    var qx = r[j + 6], qy = r[j + 7], qz = r[j + 8];
+    var ux = bx - ax, uy = by - ay, uz = bz - az;
+    var vx = qx - ax, vy = qy - ay, vz = qz - az;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len < 1e-12) continue; /* degenerate triangle: no area, no normal */
+    var area = len / 2, nzn = nz / len;
+    total += area;
+    if (nzn < -0.7071) {
+      over += area;
+      /* ESTIMATE: sparse-support density factor 0.3 (see header). */
+      sup += area * (((az + bz + qz) / 3 - minZ) * 0.3);
+      if (nzn < -0.9 && Math.max(az, bz, qz) <= minZ + 0.05) contact += area;
+    }
+    if (nzn < -0.94) flat += area;
+  }
+  out.overhang = over; out.contact = contact; out.flatDown = flat;
+  out.supVol = sup / 1000; out.totalArea = total;
+  return out;
+}
+
+/* ============================================================================
+   2. prtAO_Decimate(tris, maxTris) -> tris
+   Deterministic stride sampling: keep every k-th triangle where
+   k = ceil(nTris / maxTris). Same input always gives the same output.
+   Returns the input unchanged when it is already at/below the cap.
+   ========================================================================== */
+function prtAO_Decimate(tris, maxTris) {
+  var nT = Math.floor(tris.length / 9);
+  if (nT <= maxTris) return tris;
+  var k = Math.ceil(nT / maxTris);
+  var kept = Math.ceil(nT / k);
+  var out = new Float32Array(kept * 9);
+  var w = 0;
+  for (var t = 0; t < nT; t += k) {
+    var s = t * 9;
+    for (var c = 0; c < 9; c++) out[w++] = tris[s + c];
+  }
+  return out.subarray(0, w);
+}
+
+/* ---- FDM scoring weights (fractions; each row sums to 1.0) ---- */
+var _aoFdmWeights = {
+  'Balanced':         { sup: 0.30, time: 0.25, adh: 0.25, str: 0.20 },
+  'Strength':         { str: 0.50, sup: 0.20, time: 0.15, adh: 0.15 },
+  'Speed':            { time: 0.50, sup: 0.20, adh: 0.15, str: 0.15 },
+  'Minimal supports': { sup: 0.55, time: 0.20, adh: 0.15, str: 0.10 }
+};
+
+/* ============================================================================
+   4. prtAO_ScoreFDM(m, priority, strengthDir, norms) ->
+      {total, sSup, sTime, sAdh, sStr, surf, weakAngleDeg, weakNote, reason}
+   m: metrics from prtAO_Measure. priority: 'Balanced' | 'Strength' |
+   'Speed' | 'Minimal supports'. strengthDir: 'X' | 'Y' | 'Z' — load
+   direction in the MODEL's own frame; used only for the Strength score.
+   norms: {maxSupVol, maxH, maxContact, totalArea} measured across the
+   candidate set being compared (supVol/time/adhesion are normalised
+   against the set, so scores are relative, not absolute).
+   Strength: load dir d rotated by R(rx,ry) gives d'; sStr =
+   sqrt(max(0, 1 - (d' . worldZ)^2)) * 100 — 100 when the load lies in the
+   layer plane, 0 when it pulls straight across the layers. weakAngleDeg
+   is the angle between the rotated load direction and the layer normal
+   (world Z): 90 deg = load in-plane (strong), 0 deg = straight across
+   the layers (weak axis).
+   surf is a DERIVED PROXY (see header): 100 - overhangShare * 100. It is
+   reported alongside the score, NOT folded into the total — the weights
+   above already sum to 1.0 across sup/time/adh/str.
+   m must carry rx/ry for the strength rotation; prtAO_Search attaches
+   them. If m.rx/m.ry are absent the strength score is computed at (0,0).
+   ========================================================================== */
+function prtAO_ScoreFDM(m, priority, strengthDir, norms) {
+  norms = norms || {};
+  var w = _aoFdmWeights[priority] || _aoFdmWeights['Balanced'];
+  var supVol = (m.supVol != null) ? m.supVol : m.overhang * 0.0035; /* fallback: old crude proxy */
+  var maxSup = norms.maxSupVol || norms.maxSup || 0;
+  var sSup = maxSup > 0 ? 100 - (supVol / maxSup) * 85 : 100;
+  var maxH = norms.maxH || 0;
+  var sTime = maxH > 0 ? 100 - (m.h / maxH) * 80 : 100;
+  var maxC = norms.maxContact || 0;
+  var sAdh = maxC > 0 ? Math.min(100, (m.contact / maxC) * 100) : 0;
+  /* Strength: rotate the model-frame load direction into world space. */
+  var d = [0, 0, 1];
+  if (strengthDir === 'X') d = [1, 0, 0]; else if (strengthDir === 'Y') d = [0, 1, 0];
+  var dp = _aoRotateDir(d[0], d[1], d[2], m.rx || 0, m.ry || 0);
+  var dot = Math.max(-1, Math.min(1, dp[2])); /* d' . world Z */
+  var sStr = Math.sqrt(Math.max(0, 1 - dot * dot)) * 100;
+  var weakAngleDeg = Math.acos(Math.abs(dot)) * 180 / Math.PI;
+  var totalArea = norms.totalArea || m.totalArea || 0;
+  var surf = totalArea > 0 ? Math.max(0, Math.min(100, 100 - (m.overhang / totalArea) * 100)) : 100;
+  var total = w.sup * sSup + w.time * sTime + w.adh * sAdh + w.str * sStr;
+  var weakNote = weakAngleDeg >= 75 ? 'Load lies in the layer plane'
+    : weakAngleDeg >= 30 ? 'Load ' + Math.round(weakAngleDeg) + '° from the layer normal'
+    : 'Load ' + Math.round(weakAngleDeg) + '° from the layer normal — weak across layers';
+  var layers = Math.max(1, Math.round(m.h / 0.2)); /* layer count at 0.2 mm layers, stated */
+  return {
+    total: Math.round(total * 10) / 10,
+    sSup: Math.round(sSup * 10) / 10,
+    sTime: Math.round(sTime * 10) / 10,
+    sAdh: Math.round(sAdh * 10) / 10,
+    sStr: Math.round(sStr * 10) / 10,
+    surf: Math.round(surf * 10) / 10,
+    weakAngleDeg: Math.round(weakAngleDeg * 10) / 10,
+    weakNote: weakNote,
+    reason: 'Supports ' + supVol.toFixed(1) + ' cm³ · Height ' + m.h.toFixed(1) +
+      ' mm · ' + layers + ' layers @ 0.2 mm · Contact ' + Math.round(m.contact) + ' mm² · ' + weakNote
+  };
+}
+
+/* ============================================================================
+   3. prtAO_Search(tris, opts) -> {candidates, searched, decimated, totalArea}
+   Coarse grid rx 0..180 step 15 deg, ry 0..345 step 15 deg (312 candidates)
+   measured on the decimated mesh (cap ~12,000 tris, opts.maxDecimatedTris),
+   then the top 5 (Balanced score over the coarse set) are re-measured at
+   full resolution, refined ±15 deg at 5 deg steps along each axis (cross
+   pattern: rx sweep with ry fixed + ry sweep with rx fixed, 13 points per
+   candidate incl. the centre). Returns the top 8 candidates with
+   {rx, ry (radians), m: metrics}. Ranking uses the Balanced FDM score
+   with norms taken over the combined coarse + refined set. opts may also
+   carry priority / strengthDir to rank by a different priority instead.
+   ========================================================================== */
+function prtAO_Search(tris, opts) {
+  opts = opts || {};
+  var cap = opts.maxDecimatedTris || 12000;
+  var dec = prtAO_Decimate(tris, cap);
+  var decimated = dec.length < tris.length;
+  /* Decimation is a uniform sample: a decimated mesh carries ~1/k of the
+     area, so area metrics measured on it are scaled back up by the
+     sampling factor (tri-count ratio) to estimate full-resolution values.
+     Extents (h, footX, footY) are NOT scaled — they come from the kept
+     vertices directly and are already within a vertex spacing of true. */
+  var decScale = decimated ? tris.length / dec.length : 1;
+  var totalArea = prtAO_Measure(tris, 0, 0).totalArea;
+  var byKey = {}, list = [], searched = 0;
+  function key(rx, ry) { return rx.toFixed(4) + ',' + ry.toFixed(4); }
+  function add(rx, ry, m, full) {
+    var k = key(rx, ry), e = byKey[k];
+    if (!e) { e = { rx: rx, ry: ry, m: m, full: !!full }; byKey[k] = e; list.push(e); }
+    else if (full && !e.full) { e.m = m; e.full = true; }
+    return e;
+  }
+  var D = Math.PI / 180, i, j;
+  for (i = 0; i <= 12; i++) {
+    var rx = i * 15 * D;
+    for (j = 0; j < 24; j++) {
+      var ry = j * 15 * D;
+      var m = prtAO_Measure(dec, rx, ry);
+      m.overhang *= decScale; m.contact *= decScale;
+      m.flatDown *= decScale; m.supVol *= decScale; m.totalArea *= decScale;
+      m.rx = rx; m.ry = ry;
+      add(rx, ry, m, false); searched++;
+    }
+  }
+  function normsOf(arr) {
+    var n = { maxSupVol: 0, maxH: 0, maxContact: 0, totalArea: totalArea };
+    for (var q = 0; q < arr.length; q++) {
+      var mm = arr[q].m;
+      if (mm.supVol > n.maxSupVol) n.maxSupVol = mm.supVol;
+      if (mm.h > n.maxH) n.maxH = mm.h;
+      if (mm.contact > n.maxContact) n.maxContact = mm.contact;
+    }
+    return n;
+  }
+  function rank(arr, norms) {
+    var scored = arr.map(function (e) {
+      return { e: e, s: prtAO_ScoreFDM(e.m, opts.priority || 'Balanced', opts.strengthDir || 'Z', norms).total };
+    });
+    scored.sort(function (a, b) { return b.s - a.s; });
+    return scored;
+  }
+  var top5 = rank(list, normsOf(list)).slice(0, 5).map(function (s) { return s.e; });
+  /* Refine the top 5 at full resolution: ±15 deg at 5 deg steps per axis. */
+  for (var t = 0; t < top5.length; t++) {
+    var base = top5[t];
+    for (var d = -15; d <= 15; d += 5) {
+      var rx2 = base.rx + d * D, ry2 = base.ry + d * D;
+      if (rx2 >= -1e-9 && rx2 <= Math.PI + 1e-9) {
+        rx2 = Math.max(0, Math.min(Math.PI, rx2));
+        if (!byKey[key(rx2, base.ry)] || !byKey[key(rx2, base.ry)].full) {
+          var m1 = prtAO_Measure(tris, rx2, base.ry); m1.rx = rx2; m1.ry = base.ry;
+          add(rx2, base.ry, m1, true); searched++;
+        }
+      }
+      var ryW = ((base.ry + d * D) % (2 * Math.PI) + 2 * Math.PI) % (2 * Math.PI);
+      if (!byKey[key(base.rx, ryW)] || !byKey[key(base.rx, ryW)].full) {
+        var m2 = prtAO_Measure(tris, base.rx, ryW); m2.rx = base.rx; m2.ry = ryW;
+        add(base.rx, ryW, m2, true); searched++;
+      }
+    }
+  }
+  var final = rank(list, normsOf(list)).slice(0, 8).map(function (s) {
+    return { rx: s.e.rx, ry: s.e.ry, m: s.e.m };
+  });
+  return { candidates: final, searched: searched, decimated: decimated, totalArea: totalArea };
+}
+
+/* ---- oriented mesh: rotate about the centroid (Rx then Ry), drop minZ=0.
+   XY is NOT re-centred (matches prtOrientMeasure; the slicer centres XY). -- */
+function _aoOriented(tris, rx, ry) {
+  var rot = _aoRotate(tris, rx, ry), r = rot.r, n = rot.n;
+  var minZ = rot.mn[2];
+  var out = new Float32Array(n);
+  for (var i = 0; i < n; i += 3) { out[i] = r[i]; out[i + 1] = r[i + 1]; out[i + 2] = r[i + 2] - minZ; }
+  return out;
+}
+
+/* ---- Möller–Trumbore ray / triangle hit; returns nearest t, or -1. ---- */
+function _aoRayHit(otris, ox, oy, oz, dx, dy, dz, maxD) {
+  var best = -1;
+  for (var j = 0; j < otris.length; j += 9) {
+    var ax = otris[j], ay = otris[j + 1], az = otris[j + 2];
+    var e1x = otris[j + 3] - ax, e1y = otris[j + 4] - ay, e1z = otris[j + 5] - az;
+    var e2x = otris[j + 6] - ax, e2y = otris[j + 7] - ay, e2z = otris[j + 8] - az;
+    var px = dy * e2z - dz * e2y, py = dz * e2x - dx * e2z, pz = dx * e2y - dy * e2x;
+    var det = e1x * px + e1y * py + e1z * pz;
+    if (det > -1e-12 && det < 1e-12) continue;
+    var inv = 1 / det;
+    var tx = ox - ax, ty = oy - ay, tz = oz - az;
+    var u = (tx * px + ty * py + tz * pz) * inv;
+    if (u < -1e-9 || u > 1 + 1e-9) continue;
+    var qx = ty * e1z - tz * e1y, qy = tz * e1x - tx * e1z, qz = tx * e1y - ty * e1x;
+    var v = (dx * qx + dy * qy + dz * qz) * inv;
+    if (v < -1e-9 || u + v > 1 + 1e-9) continue;
+    var t = (e2x * qx + e2y * qy + e2z * qz) * inv;
+    if (t > 1e-6 && t < maxD && (best < 0 || t < best)) best = t;
+  }
+  return best;
+}
+
+/* Cross-section area of the oriented mesh at height z: intersect every
+   triangle with the plane, chain the segments into loops, sum |shoelace|/2.
+   Loops that fail to close (non-manifold input) are dropped, not guessed. */
+function _aoXSecArea(otris, z) {
+  var segs = [], EPS = 1e-9;
+  for (var j = 0; j < otris.length; j += 9) {
+    var p = [[otris[j], otris[j + 1], otris[j + 2]], [otris[j + 3], otris[j + 4], otris[j + 5]], [otris[j + 6], otris[j + 7], otris[j + 8]]];
+    var d = [p[0][2] - z, p[1][2] - z, p[2][2] - z];
+    if (Math.abs(d[0]) < EPS && Math.abs(d[1]) < EPS && Math.abs(d[2]) < EPS) continue; /* coplanar */
+    var pts = [];
+    for (var e = 0; e < 3; e++) {
+      var a = p[e], b = p[(e + 1) % 3], da = d[e], db = d[(e + 1) % 3];
+      if ((da < -EPS && db > EPS) || (da > EPS && db < -EPS)) {
+        var u = da / (da - db);
+        pts.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]);
+      } else if (Math.abs(da) < EPS && Math.abs(db) >= EPS) {
+        pts.push([a[0], a[1]]);
+      }
+    }
+    /* Deduplicate the (up to) 2 distinct crossing points. */
+    var uniq = [];
+    for (var q = 0; q < pts.length; q++) {
+      var dup = false;
+      for (var w = 0; w < uniq.length; w++) {
+        if (Math.abs(pts[q][0] - uniq[w][0]) < 1e-6 && Math.abs(pts[q][1] - uniq[w][1]) < 1e-6) { dup = true; break; }
+      }
+      if (!dup) uniq.push(pts[q]);
+    }
+    if (uniq.length === 2) segs.push(uniq);
+  }
+  if (!segs.length) return 0;
+  function pkey(pt) { return pt[0].toFixed(6) + ',' + pt[1].toFixed(6); }
+  var used = new Array(segs.length);
+  for (var s = 0; s < segs.length; s++) used[s] = false;
+  var totalArea = 0;
+  for (var s0 = 0; s0 < segs.length; s0++) {
+    if (used[s0]) continue;
+    used[s0] = true;
+    var loop = [segs[s0][0], segs[s0][1]];
+    var cur = segs[s0][1], closed = false, guard = 0;
+    while (guard++ < segs.length + 2) {
+      if (Math.abs(cur[0] - loop[0][0]) < 1e-6 && Math.abs(cur[1] - loop[0][1]) < 1e-6) { closed = true; break; }
+      var found = -1, nxt = null;
+      for (var s1 = 0; s1 < segs.length; s1++) {
+        if (used[s1]) continue;
+        if (Math.abs(segs[s1][0][0] - cur[0]) < 1e-6 && Math.abs(segs[s1][0][1] - cur[1]) < 1e-6) { found = s1; nxt = segs[s1][1]; break; }
+        if (Math.abs(segs[s1][1][0] - cur[0]) < 1e-6 && Math.abs(segs[s1][1][1] - cur[1]) < 1e-6) { found = s1; nxt = segs[s1][0]; break; }
+      }
+      if (found < 0) break;
+      used[found] = true; loop.push(nxt); cur = nxt;
+    }
+    if (!closed || loop.length < 3) continue;
+    var a2 = 0;
+    for (var v = 0; v < loop.length - 1; v++) a2 += loop[v][0] * loop[v + 1][1] - loop[v + 1][0] * loop[v][1];
+    totalArea += Math.abs(a2) / 2;
+  }
+  return totalArea;
+}
+
+/* ============================================================================
+   5. prtAO_Peel(tris, rx, ry) -> {maxXSec, atZ, flatDown, cupRisk, cupNote}
+   Resin peel analysis for ONE candidate, on the mesh as passed (the caller
+   passes the decimated mesh). Samples the oriented mesh at 24 heights and
+   returns the largest cross-section area (mm^2) and its height. flatDown
+   comes from prtAO_Measure.
+   Cup check — an honest, cheap heuristic (NOT a guarantee; thresholds are
+   stated, not measured physics): a downward near-horizontal face
+   (nz < -0.94, area >= 10 mm^2) counts as a pocket candidate only if it is
+   recessed > 1 mm above the bed AND a downward ray from its centroid
+   reaches the bed without hitting mesh (open cavity below it, not solid
+   material). Enclosure is then probed with 8 horizontal rays just below
+   the face: >= 6 hits = 'high' (walls all round), 3–5 = 'check', else
+   'low'. A flat bottom face sitting on the bed is never a pocket.
+   ========================================================================== */
+function prtAO_Peel(tris, rx, ry) {
+  var out = { maxXSec: 0, atZ: 0, flatDown: 0, cupRisk: 'low', cupNote: 'No enclosed downward-facing flat pockets found.' };
+  if (!tris || tris.length < 9) { out.cupRisk = 'unknown'; out.cupNote = 'Cupping not measured — inspect the part'; return out; }
+  var m = prtAO_Measure(tris, rx, ry);
+  out.flatDown = m.flatDown;
+  var o = _aoOriented(tris, rx, ry);
+  var h = m.h;
+  if (h <= 0) { out.cupRisk = 'unknown'; out.cupNote = 'Cupping not measured — inspect the part'; return out; }
+  var best = 0, bestZ = 0;
+  for (var s = 0; s < 24; s++) {
+    var z = h * (s + 0.5) / 24;
+    var a = _aoXSecArea(o, z);
+    if (a > best) { best = a; bestZ = z; }
+  }
+  out.maxXSec = Math.round(best * 100) / 100;
+  out.atZ = Math.round(bestZ * 100) / 100;
+  /* Cup probe over downward near-horizontal faces of the oriented mesh. */
+  var worst = 0; /* 0 low, 1 check, 2 high */
+  var worstArea = 0, worstZ = 0;
+  for (var j = 0; j < o.length; j += 9) {
+    var ax = o[j], ay = o[j + 1], az = o[j + 2];
+    var bx = o[j + 3], by = o[j + 4], bz = o[j + 5];
+    var qx = o[j + 6], qy = o[j + 7], qz = o[j + 8];
+    var ux = bx - ax, uy = by - ay, uz = bz - az;
+    var vx = qx - ax, vy = qy - ay, vz = qz - az;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len < 1e-12) continue;
+    var area = len / 2;
+    if (nz / len >= -0.94 || area < 10) continue;
+    var fcx = (ax + bx + qx) / 3, fcy = (ay + by + qy) / 3, fcz = (az + bz + qz) / 3;
+    if (fcz <= 1.0) continue; /* sits on (or at) the bed: not a pocket */
+    /* Open cavity below? A downward ray must reach the bed unobstructed
+       (maxD spans the full distance to the bed). */
+    if (_aoRayHit(o, fcx, fcy, fcz - 0.01, 0, 0, -1, fcz) >= 0) continue;
+    var hits = 0;
+    for (var k = 0; k < 8; k++) {
+      var ang = k * Math.PI / 4;
+      if (_aoRayHit(o, fcx, fcy, fcz - 0.5, Math.cos(ang), Math.sin(ang), 0, 100) >= 0) hits++;
+    }
+    var lvl = hits >= 6 ? 2 : hits >= 3 ? 1 : 0;
+    if (lvl > worst) { worst = lvl; worstArea = area; worstZ = fcz; }
+  }
+  if (worst === 2) {
+    out.cupRisk = 'high';
+    out.cupNote = 'Downward-facing flat pocket ≈ ' + Math.round(worstArea) + ' mm² at Z ' +
+      worstZ.toFixed(1) + ' mm, walled in on all sides — trapped resin/air risk; tilt the part or add a drain/vent.';
+  } else if (worst === 1) {
+    out.cupRisk = 'check';
+    out.cupNote = 'Recessed downward-facing flat area ≈ ' + Math.round(worstArea) + ' mm² at Z ' +
+      worstZ.toFixed(1) + ' mm, partly walled in — inspect for trapped resin.';
+  }
+  return out;
+}
+
+/* ============================================================================
+   6. prtAO_ScoreResin(m, peel) -> {total, sPeel, sFlat, sSup, sAdh,
+      cupRisk, reason}
+   Single failure-risk score for resin. Paul's rule: resin orientation is
+   the best orientation for the print NOT to fail — no priority choice.
+   Weights: peel 0.45, flat-down 0.20, supports 0.20, bed adhesion 0.15
+   (peel highest). The component scales are stated heuristics, not
+   physics: each is 100 / (1 + x / scale) with scale 800 mm^2 (peel),
+   300 mm^2 (flat-down), 2 cm^3 (support volume), 400 mm^2 (contact).
+   NOTE — opposite of FDM: for resin, SMALL bed contact scores HIGH
+   (sAdh rises as contact falls), because a large first-layer contact
+   area means more suction on the first layers. Large flat-down areas
+   and high support need score DOWN.
+   ========================================================================== */
+function prtAO_ScoreResin(m, peel) {
+  peel = peel || {};
+  var maxXSec = peel.maxXSec || 0;
+  var flatDown = (peel.flatDown != null) ? peel.flatDown : (m.flatDown || 0);
+  var supVol = m.supVol || 0, contact = m.contact || 0;
+  var sPeel = 100 / (1 + maxXSec / 800);
+  var sFlat = 100 / (1 + flatDown / 300);
+  var sSup = 100 / (1 + supVol / 2);
+  var sAdh = 100 / (1 + contact / 400); /* small contact is GOOD for resin */
+  var total = 0.45 * sPeel + 0.20 * sFlat + 0.20 * sSup + 0.15 * sAdh;
+  return {
+    total: Math.round(total * 10) / 10,
+    sPeel: Math.round(sPeel * 10) / 10,
+    sFlat: Math.round(sFlat * 10) / 10,
+    sSup: Math.round(sSup * 10) / 10,
+    sAdh: Math.round(sAdh * 10) / 10,
+    cupRisk: peel.cupRisk || 'unknown',
+    reason: 'Largest layer ' + Math.round(maxXSec) + ' mm² at ' + (peel.atZ != null ? peel.atZ : 0) +
+      ' mm · flat-down ' + Math.round(flatDown) + ' mm² · supports ' + supVol.toFixed(1) +
+      ' cm³ · contact ' + Math.round(contact) + ' mm² · cup risk ' + (peel.cupRisk || 'unknown')
+  };
+}
+
+/* ---- hexagon support pillar + raft helpers (resin supports) ---- */
+function _aoHexRing(px, py, z, r, out) {
+  for (var k = 0; k < 6; k++) {
+    var a = k * Math.PI / 3;
+    out.push(px + r * Math.cos(a), py + r * Math.sin(a), z);
+  }
+}
+function _aoPushTri(out, ax, ay, az, bx, by, bz, cx, cy, cz) {
+  out.push(ax, ay, az, bx, by, bz, cx, cy, cz);
+}
+/* Closed box (12 tris, outward winding) for the raft plate. */
+function _aoBoxTris(x0, y0, z0, x1, y1, z1, out) {
+  var v = [[x0, y0, z0], [x1, y0, z0], [x1, y1, z0], [x0, y1, z0],
+           [x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]];
+  var f = [[0, 3, 2, 1], [4, 5, 6, 7], [0, 1, 5, 4], [3, 7, 6, 2], [0, 4, 7, 3], [1, 2, 6, 5]];
+  /* faces listed as (a,b,c,d) quads; triangulate (a,b,c),(a,c,d) with the
+     winding above verified outward by the harness signed-volume check. */
+  for (var i = 0; i < f.length; i++) {
+    var q = f[i];
+    _aoPushTri(out, v[q[0]][0], v[q[0]][1], v[q[0]][2], v[q[1]][0], v[q[1]][1], v[q[1]][2], v[q[2]][0], v[q[2]][1], v[q[2]][2]);
+    _aoPushTri(out, v[q[0]][0], v[q[0]][1], v[q[0]][2], v[q[2]][0], v[q[2]][1], v[q[2]][2], v[q[3]][0], v[q[3]][1], v[q[3]][2]);
+  }
+}
+
+/* ============================================================================
+   7. prtAO_ResinSupports(tris, rx, ry, level) -> {tris, count, volCm3}
+   Support pillars for the ORIENTED model (rotated Rx then Ry, dropped to
+   the bed). Area-weighted sample points on overhanging faces (nz < -0.7071,
+   more than 1 mm above the bed — faces already resting on the bed need no
+   support), clustered by proximity (union-find, cluster radius 0.9 × spacing),
+   one pillar per cluster at the cluster's largest-area sample point.
+   Pillar: 6-sided prism (radius 0.9 mm) from the bed (z = 0) up to just
+   below the contact point, with a small tip cone (height 1.2 mm) whose
+   apex touches the model at the sampled point; very low contact points
+   get a cone-only pillar. A thin raft plate (0.5 mm) sits under the
+   pillars. Returns tris as a plain Array (not Float32Array), plus pillar
+   count and analytic volume in cm^3 (hex prism + cone + raft, exact for
+   the geometry emitted).
+   level: 'Light' (spacing 6 mm) | 'Medium' (4 mm) | 'Heavy' (2.5 mm).
+   Spacings are chosen densities, stated here — not measured values.
+   ========================================================================== */
+function prtAO_ResinSupports(tris, rx, ry, level) {
+  var spacing = level === 'Light' ? 6 : level === 'Heavy' ? 2.5 : 4;
+  var R = 0.9, TIP = 1.2, RAFT_T = 0.5;
+  var empty = { tris: [], count: 0, volCm3: 0 };
+  if (!tris || tris.length < 9) return empty;
+  var o = _aoOriented(tris, rx, ry);
+  /* Sample points on overhanging faces (barycentric lattice per triangle). */
+  var pts = []; /* {x,y,z,area} */
+  for (var j = 0; j < o.length; j += 9) {
+    var ax = o[j], ay = o[j + 1], az = o[j + 2];
+    var bx = o[j + 3], by = o[j + 4], bz = o[j + 5];
+    var qx = o[j + 6], qy = o[j + 7], qz = o[j + 8];
+    var ux = bx - ax, uy = by - ay, uz = bz - az;
+    var vx = qx - ax, vy = qy - ay, vz = qz - az;
+    var nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+    var len = Math.sqrt(nx * nx + ny * ny + nz * nz);
+    if (len < 1e-12 || nz / len >= -0.7071) continue;
+    var area = len / 2;
+    var czT = (az + bz + qz) / 3;
+    if (czT <= 1.0) continue; /* face rests on the bed: no support needed */
+    /* Lattice spacing ≈ the level spacing (floor, so neighbouring samples
+       stay at least ~spacing apart and the cluster step below cannot
+       chain-merge a whole face into one pillar). */
+    var nSub = Math.max(1, Math.floor(Math.sqrt(2 * area) / spacing));
+    for (var iu = 0; iu <= nSub; iu++) {
+      for (var iv = 0; iv <= nSub - iu; iv++) {
+        var u = iu / nSub, v = iv / nSub, w = 1 - u - v;
+        var px = w * ax + u * bx + v * qx, py = w * ay + u * by + v * qy, pz = w * az + u * bz + v * qz;
+        if (pz <= 1.0) continue;
+        pts.push({ x: px, y: py, z: pz, area: area });
+      }
+    }
+  }
+  if (!pts.length) return empty;
+  /* Deterministic stride-thin if the sample set is unreasonably large. */
+  if (pts.length > 12000) {
+    var step = Math.ceil(pts.length / 12000), thinned = [];
+    for (var t0 = 0; t0 < pts.length; t0 += step) thinned.push(pts[t0]);
+    pts = thinned;
+  }
+  /* Cluster by proximity (union-find, radius = 0.9 * spacing — just under
+     the lattice spacing, so only genuinely coincident/near-duplicate
+     samples merge and a face is not chained into a single cluster). */
+  var parent = [];
+  for (var p = 0; p < pts.length; p++) parent.push(p);
+  function find(a) { while (parent[a] !== a) { parent[a] = parent[parent[a]]; a = parent[a]; } return a; }
+  var r2 = (spacing * 0.9) * (spacing * 0.9);
+  for (var a1 = 0; a1 < pts.length; a1++) {
+    for (var b1 = a1 + 1; b1 < pts.length; b1++) {
+      var dx = pts[a1].x - pts[b1].x, dy = pts[a1].y - pts[b1].y, dz = pts[a1].z - pts[b1].z;
+      if (dx * dx + dy * dy + dz * dz <= r2) {
+        var ra = find(a1), rb = find(b1);
+        if (ra !== rb) parent[rb] = ra;
+      }
+    }
+  }
+  var clusters = {};
+  for (var c = 0; c < pts.length; c++) {
+    var root = find(c);
+    if (!clusters[root] || pts[c].area > clusters[root].area) clusters[root] = pts[c];
+  }
+  var tops = [];
+  for (var k2 in clusters) tops.push(clusters[k2]);
+  tops.sort(function (a, b) { return b.area - a.area || a.z - b.z || a.x - b.x; });
+  if (tops.length > 4000) tops = tops.slice(0, 4000); /* stated cap */
+  var out = [], hexArea = 1.5 * Math.sqrt(3) * R * R, vol = 0;
+  var mnx = 1e18, mny = 1e18, mxx = -1e18, mxy = -1e18;
+  for (var pi = 0; pi < tops.length; pi++) {
+    var pt = tops[pi], px2 = pt.x, py2 = pt.y, cz2 = pt.z;
+    if (px2 < mnx) mnx = px2; if (px2 > mxx) mxx = px2;
+    if (py2 < mny) mny = py2; if (py2 > mxy) mxy = py2;
+    var tipH = Math.min(TIP, Math.max(0.3, cz2 * 0.5));
+    var zTop = cz2 - tipH;
+    var bot = [], top = [];
+    _aoHexRing(px2, py2, 0, R, bot);
+    _aoHexRing(px2, py2, Math.max(0, zTop), R, top);
+    if (zTop > 0.05) {
+      /* Prism: 6 side quads + bottom cap + top cap (closed solid). */
+      for (var s2 = 0; s2 < 6; s2++) {
+        var s3 = (s2 + 1) % 6;
+        _aoPushTri(out, bot[s2 * 3], bot[s2 * 3 + 1], bot[s2 * 3 + 2], bot[s3 * 3], bot[s3 * 3 + 1], bot[s3 * 3 + 2], top[s3 * 3], top[s3 * 3 + 1], top[s3 * 3 + 2]);
+        _aoPushTri(out, bot[s2 * 3], bot[s2 * 3 + 1], bot[s2 * 3 + 2], top[s3 * 3], top[s3 * 3 + 1], top[s3 * 3 + 2], top[s2 * 3], top[s2 * 3 + 1], top[s2 * 3 + 2]);
+      }
+      for (var s4 = 0; s4 < 6; s4++) {
+        var s5 = (s4 + 1) % 6;
+        _aoPushTri(out, px2, py2, 0, bot[s5 * 3], bot[s5 * 3 + 1], bot[s5 * 3 + 2], bot[s4 * 3], bot[s4 * 3 + 1], bot[s4 * 3 + 2]);
+      }
+      /* No top cap: the cone sides close the prism at the top ring, so
+         the prism + cone is one closed solid without an internal
+         diaphragm face (which would corrupt a slicer's volume). */
+      /* Tip cone: 6 side triangles from the prism top ring to the apex,
+         which touches the model at the sampled point. */
+      for (var s8 = 0; s8 < 6; s8++) {
+        var s9 = (s8 + 1) % 6;
+        _aoPushTri(out, px2, py2, cz2, top[s8 * 3], top[s8 * 3 + 1], top[s8 * 3 + 2], top[s9 * 3], top[s9 * 3 + 1], top[s9 * 3 + 2]);
+      }
+      vol += hexArea * zTop + hexArea * tipH / 3;
+    } else {
+      /* Cone-only pillar (contact point very low): base ring on the bed. */
+      for (var s6 = 0; s6 < 6; s6++) {
+        var s7 = (s6 + 1) % 6;
+        _aoPushTri(out, px2, py2, cz2, bot[s6 * 3], bot[s6 * 3 + 1], bot[s6 * 3 + 2], bot[s7 * 3], bot[s7 * 3 + 1], bot[s7 * 3 + 2]);
+        _aoPushTri(out, px2, py2, 0, bot[s7 * 3], bot[s7 * 3 + 1], bot[s7 * 3 + 2], bot[s6 * 3], bot[s6 * 3 + 1], bot[s6 * 3 + 2]);
+      }
+      vol += hexArea * cz2 / 3;
+    }
+  }
+  /* Raft plate under the pillars (0.5 mm thick, pillar bbox expanded 2 mm). */
+  var rw = (mxx - mnx) + 4, rd = (mxy - mny) + 4;
+  _aoBoxTris(mnx - 2, mny - 2, 0, mxx + 2, mxy + 2, RAFT_T, out);
+  vol += rw * rd * RAFT_T;
+  return { tris: out, count: tops.length, volCm3: Math.round(vol / 1000 * 1000) / 1000 };
+}
+
+/* Expose on the global object (plain script: works in a browser <script>
+   tag and under Node's vm.runInThisContext in the harness). */
+if (typeof globalThis !== 'undefined') {
+  globalThis.prtAO_Measure = prtAO_Measure;
+  globalThis.prtAO_Decimate = prtAO_Decimate;
+  globalThis.prtAO_Search = prtAO_Search;
+  globalThis.prtAO_ScoreFDM = prtAO_ScoreFDM;
+  globalThis.prtAO_Peel = prtAO_Peel;
+  globalThis.prtAO_ScoreResin = prtAO_ScoreResin;
+  globalThis.prtAO_ResinSupports = prtAO_ResinSupports;
+}
+
 var prtOrientCache={key:''};
-function prtOrientMeasure(rx,ry){ var m=S.model, t=m.tris, n=t.length;
-  var cx=(m.mn[0]+m.mx[0])/2, cy=(m.mn[1]+m.mx[1])/2, cz=(m.mn[2]+m.mx[2])/2;
-  var sx=Math.sin(rx), cxr=Math.cos(rx), sy=Math.sin(ry), cyr=Math.cos(ry);
-  var r=new Float32Array(n), minZ=1e18, maxZ=-1e18;
-  for(var i=0;i<n;i+=3){ var x=t[i]-cx, y=t[i+1]-cy, z=t[i+2]-cz;
-    var y1=y*cxr-z*sx, z1=y*sx+z*cxr; var x2=x*cyr+z1*sy, z2=-x*sy+z1*cyr;
-    r[i]=x2; r[i+1]=y1; r[i+2]=z2; if(z2<minZ)minZ=z2; if(z2>maxZ)maxZ=z2; }
-  var over=0, contact=0;
-  for(var j=0;j<n;j+=9){ var ax=r[j],ay=r[j+1],az=r[j+2],bx=r[j+3],by=r[j+4],bz=r[j+5],qx=r[j+6],qy=r[j+7],qz=r[j+8];
-    var ux=bx-ax,uy=by-ay,uz=bz-az, vx=qx-ax,vy=qy-ay,vz=qz-az;
-    var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx; var len=Math.sqrt(nx*nx+ny*ny+nz*nz); if(len<1e-12) continue; var area=len/2; var nzn=nz/len;
-    if(nzn<-0.7071){ over+=area; if(nzn<-0.9 && Math.max(az,bz,qz)<=minZ+0.05) contact+=area; } }
-  return {h:maxZ-minZ, overhang:over, contact:contact}; }
+/* Rotation convention (shared with the auto-orientation engine and the
+   manual-transform landing): rotate about X by rx, then about Y by ry, then
+   about Z by rz, about the model centroid; the slice export then re-centres
+   XY and drops minZ to 0 — prtOrientedTris does exactly this. */
+function prtOrientPresetDefs(){ return [
+  {id:'Flat (as designed)', rx:0, ry:0, note:'As loaded — layers parallel to the base plane of the file'},
+  {id:'On edge (X)', rx:Math.PI/2, ry:0, note:'Stood on its X edge — the Y dimension becomes the height'},
+  {id:'On edge (Y)', rx:0, ry:Math.PI/2, note:'Stood on its Y edge — the X dimension becomes the height'},
+  {id:'Flipped (top down)', rx:Math.PI, ry:0, note:'Flipped — the top face of the file becomes the bed face'},
+  {id:'Angled 45° (X)', rx:Math.PI/4, ry:0, note:'Tilted 45° about X — self-supporting angles, small bed contact'}]; }
+/* Measured preset scores — the old hardcoded surf/str numbers are gone.
+   Every preset is measured with prtAO_Measure and scored with prtAO_ScoreFDM
+   (FDM, current priority, norms from the preset candidate set) or
+   prtAO_ScoreResin (MSLA, peel on the decimated mesh). surf is the engine's
+   derived proxy (100 - overhang share x 100); str is the engine's
+   strength-direction score for FDM, and the peel-resistance score for resin
+   (the table header says so). sup is the engine's measured support-volume
+   estimate (cm^3), replacing the old overhang x 0.0035 proxy. A row for the
+   currently applied auto orientation (id 'Auto orient') is appended whenever
+   numeric angles are set. Cache key carries the process (FDM/MSLA scores
+   differ), the priority/strength direction, and the numeric angles. */
 function prtOrientData(){ var m=S.model; if(!m||!m.tris||!m.dims) return [];
-  var key=(m.checksum||'')+'-e'+(m.editRev||0); if(prtOrientCache.key===key&&prtOrientCache.rows) return prtOrientCache.rows;
-  var defs=[{id:'Flat (as designed)', rx:0, ry:0, surf:92, str:88, note:'As loaded — layers parallel to the base plane of the file'},
-    {id:'On edge (X)', rx:Math.PI/2, ry:0, surf:64, str:72, note:'Stood on its X edge — the Y dimension becomes the height'},
-    {id:'On edge (Y)', rx:0, ry:Math.PI/2, surf:58, str:66, note:'Stood on its Y edge — the X dimension becomes the height'},
-    {id:'Flipped (top down)', rx:Math.PI, ry:0, surf:60, str:62, note:'Flipped — the top face of the file becomes the bed face'},
-    {id:'Angled 45° (X)', rx:Math.PI/4, ry:0, surf:70, str:60, note:'Tilted 45° about X — self-supporting angles, small bed contact'}];
-  var rows=defs.map(function(d){ var ms=prtOrientMeasure(d.rx,d.ry); return {id:d.id, h:Math.round(ms.h*10)/10, contact:Math.round(ms.contact), overhang:Math.round(ms.overhang), sup:Math.round(ms.overhang*0.0035*100)/100, surf:d.surf, str:d.str, note:d.note}; });
-  var maxSup=Math.max.apply(null,rows.map(function(r){return r.sup;}))||1, maxH=Math.max.apply(null,rows.map(function(r){return r.h;}))||1, maxC=Math.max.apply(null,rows.map(function(r){return r.contact;}))||1;
-  rows.forEach(function(r){ r.sSup=100-(r.sup/maxSup)*85; r.sTime=100-(r.h/maxH)*80; r.sAdh=Math.min(100, r.contact/maxC*100);
-    r.total=Math.round(0.30*r.sSup+0.25*r.sTime+0.25*r.sAdh+0.20*r.surf); });
+  var mc=prtMachine(), process=mc.process;
+  var key=(m.checksum||'')+'-e'+(m.editRev||0)+'|'+process+'|'+PRT.autoOrient.priority+'|'+PRT.autoOrient.strengthDir
+    +'|ao:'+(PRT.orientRx==null?'':PRT.orientRx.toFixed(4))+','+(PRT.orientRy==null?'':PRT.orientRy.toFixed(4))+','+PRT.orientRz.toFixed(4);
+  if(prtOrientCache.key===key&&prtOrientCache.rows) return prtOrientCache.rows;
+  var defs=prtOrientPresetDefs();
+  var dec=prtAO_Decimate(m.tris, 12000);
+  function measure(rx,ry){ var ms=prtAO_Measure(m.tris, rx, ry); ms.rx=rx; ms.ry=ry; return ms; }
+  function surfOf(ms){ return Math.round(Math.max(0,Math.min(100,100-(ms.overhang/Math.max(1,ms.totalArea))*100))*10)/10; }
+  var measured=defs.map(function(d){ return {def:d, m:measure(d.rx,d.ry)}; });
+  var norms={maxSupVol:0, maxH:0, maxContact:0, totalArea:0};
+  measured.forEach(function(e){ if(e.m.supVol>norms.maxSupVol) norms.maxSupVol=e.m.supVol; if(e.m.h>norms.maxH) norms.maxH=e.m.h; if(e.m.contact>norms.maxContact) norms.maxContact=e.m.contact; });
+  norms.totalArea=measured.length? measured[0].m.totalArea : 0;
+  var rows=measured.map(function(e){ var d=e.def, ms=e.m;
+    var base={id:d.id, rx:d.rx, ry:d.ry, h:Math.round(ms.h*10)/10, contact:Math.round(ms.contact), overhang:Math.round(ms.overhang), flatDown:Math.round(ms.flatDown), sup:Math.round(ms.supVol*100)/100, note:d.note};
+    if(process==='MSLA'){ var peel=prtAO_Peel(dec, d.rx, d.ry), sc=prtAO_ScoreResin(ms, peel);
+      base.total=sc.total; base.surf=surfOf(ms); base.str=sc.sPeel; base.sPeel=sc.sPeel; base.sFlat=sc.sFlat; base.sSup=sc.sSup; base.sAdh=sc.sAdh; base.sStr=sc.sFlat; base.cupRisk=sc.cupRisk; base.reason=sc.reason;
+    } else { var scF=prtAO_ScoreFDM(ms, PRT.autoOrient.priority, PRT.autoOrient.strengthDir, norms);
+      base.total=scF.total; base.surf=scF.surf; base.str=scF.sStr; base.sSup=scF.sSup; base.sTime=scF.sTime; base.sAdh=scF.sAdh; base.sStr=scF.sStr; base.reason=scF.reason; }
+    return base; });
+  if(PRT.orientRx!=null){ var am=measure(PRT.orientRx, PRT.orientRy);
+    var arow={id:'Auto orient', rx:PRT.orientRx, ry:PRT.orientRy, h:Math.round(am.h*10)/10, contact:Math.round(am.contact), overhang:Math.round(am.overhang), flatDown:Math.round(am.flatDown), sup:Math.round(am.supVol*100)/100, note:'Auto orientation — the best orientation found by the search'};
+    if(process==='MSLA'){ var stored=null; (PRT.autoOrient.results||[]).forEach(function(r){ if(Math.abs(r.rx-PRT.orientRx)<1e-9&&Math.abs(r.ry-PRT.orientRy)<1e-9) stored=r; });
+      if(stored){ arow.total=stored.score; arow.surf=stored.surf; arow.str=stored.sStr; arow.sSup=stored.sSup; arow.sTime=stored.sTime; arow.sAdh=stored.sAdh; arow.sStr=stored.sStr; arow.cupRisk=stored.cupRisk; arow.reason=stored.reason; }
+      else { var peelA=prtAO_Peel(dec, PRT.orientRx, PRT.orientRy), scA=prtAO_ScoreResin(am, peelA);
+        arow.total=scA.total; arow.surf=surfOf(am); arow.str=scA.sPeel; arow.sPeel=scA.sPeel; arow.sFlat=scA.sFlat; arow.sSup=scA.sSup; arow.sAdh=scA.sAdh; arow.sStr=scA.sFlat; arow.cupRisk=scA.cupRisk; arow.reason=scA.reason; }
+    } else { var scFA=prtAO_ScoreFDM(am, PRT.autoOrient.priority, PRT.autoOrient.strengthDir, norms);
+      arow.total=scFA.total; arow.surf=scFA.surf; arow.str=scFA.sStr; arow.sSup=scFA.sSup; arow.sTime=scFA.sTime; arow.sAdh=scFA.sAdh; arow.sStr=scFA.sStr; arow.reason=scFA.reason; }
+    rows.push(arow); }
   prtOrientCache={key:key, rows:rows}; return rows; }
 function prtBestOrient(){ var rows=prtOrientData(); if(!rows.length) return {id:'—', total:0}; var b=rows[0]; rows.forEach(function(r){ if(r.total>b.total) b=r; }); return b; }
-function prtOrientApply(id){ PRT.orient=id; logEvent('GeometryUpdated','Print: intelligent orientation applied — '+id); toast('Orientation set to '+id+' — estimate and risks updated.'); render(); }
+function prtOrientApply(id){ if(id==='Auto orient'&&PRT.autoOrient.applied){ prtAutoOrientApply(PRT.autoOrient.applied.rx, PRT.autoOrient.applied.ry); return; }
+  PRT.orient=id; PRT.orientRx=null; PRT.orientRy=null; PRT.orientSrc='preset';
+  if(PRT.supportAuto) prtAutoSupports(); else if(PRT.resinSupports.enabled&&prtMachine().process==='MSLA') prtResinSupportsGenerate();
+  logEvent('GeometryUpdated','Print: intelligent orientation applied — '+id); toast('Orientation set to '+id+' — estimate and risks updated.'); render(); }
+/* Apply an auto-orient result: numeric angles, orientSrc 'auto'. The Rz stays
+   0 — auto-orient never sets it (the manual transform owns Rz). */
+function prtAutoOrientApply(rx,ry){ PRT.orientRx=rx; PRT.orientRy=ry; PRT.orientRz=0; PRT.orientSrc='auto'; PRT.orient='Auto orient';
+  PRT.autoOrient.applied={rx:rx, ry:ry};
+  if(PRT.supportAuto) prtAutoSupports(); else if(PRT.resinSupports.enabled&&prtMachine().process==='MSLA') prtResinSupportsGenerate();
+  logEvent('GeometryUpdated','Print: auto orientation applied — '+Math.round(rx*180/Math.PI)+'° X, '+Math.round(ry*180/Math.PI)+'° Y ('+PRT.autoOrient.process+', '+PRT.autoOrient.priority+')');
+  toast('Auto orientation applied — '+Math.round(rx*180/Math.PI)+'° X · '+Math.round(ry*180/Math.PI)+'° Y. Estimate and risks updated.'); render(); }
+/* One search runs per model (or per edit revision — the caller re-runs it);
+   the UI paints 'Searching…' first via the setTimeout. FDM: prtAO_Search on
+   the decimated mesh, then prtAO_ScoreFDM per the chosen priority. MSLA:
+   search, then prtAO_Peel on the top 8 (decimated mesh) and prtAO_ScoreResin
+   — a single failure-risk score, no priority choice. Best result auto-applies. */
+var prtAOSearching=false;
+function prtAutoOrient(){ var m=S.model;
+  if(!m||!m.tris||!m.tris.length){ toast('No model loaded — upload a model to auto-orientate it.'); return; }
+  var mc=prtMachine();
+  if(mc.process!=='FDM'&&mc.process!=='MSLA'){ toast('Auto orientation is built for FDM and resin (MSLA) profiles — '+mc.process+' uses the preset orientations.'); return; }
+  if(prtAOSearching){ toast('Orientation search already running.'); return; }
+  prtAOSearching=true; render();
+  setTimeout(function(){ prtAutoOrientRun(mc.process); },30); }
+function prtAutoOrientRun(process){ var m=S.model; prtAOSearching=false;
+  if(!m||!m.tris||!m.tris.length){ toast('No model loaded — upload a model to auto-orientate it.'); render(); return; }
+  var priority=PRT.autoOrient.priority, strengthDir=PRT.autoOrient.strengthDir;
+  var search=prtAO_Search(m.tris, {priority: process==='MSLA'?'Balanced':priority, strengthDir:strengthDir});
+  var results=[];
+  function surfOf(ms){ return Math.round(Math.max(0,Math.min(100,100-(ms.overhang/Math.max(1,ms.totalArea))*100))*10)/10; }
+  if(process==='MSLA'){ var dec=prtAO_Decimate(m.tris, 12000);
+    results=search.candidates.map(function(c){ var peel=prtAO_Peel(dec, c.rx, c.ry), sc=prtAO_ScoreResin(c.m, peel);
+      return {rx:c.rx, ry:c.ry, score:sc.total, sSup:sc.sSup, sTime:sc.sPeel, sAdh:sc.sAdh, sStr:sc.sFlat, surf:surfOf(c.m), reason:sc.reason, h:Math.round(c.m.h*10)/10, sup:Math.round(c.m.supVol*100)/100, overhang:Math.round(c.m.overhang), contact:Math.round(c.m.contact), cupRisk:sc.cupRisk, peelMaxXSec:peel.maxXSec}; });
+  } else { var norms={maxSupVol:0, maxH:0, maxContact:0, totalArea:search.totalArea};
+    search.candidates.forEach(function(c){ if(c.m.supVol>norms.maxSupVol) norms.maxSupVol=c.m.supVol; if(c.m.h>norms.maxH) norms.maxH=c.m.h; if(c.m.contact>norms.maxContact) norms.maxContact=c.m.contact; });
+    results=search.candidates.map(function(c){ var sc=prtAO_ScoreFDM(c.m, priority, strengthDir, norms);
+      return {rx:c.rx, ry:c.ry, score:sc.total, sSup:sc.sSup, sTime:sc.sTime, sAdh:sc.sAdh, sStr:sc.sStr, surf:sc.surf, reason:sc.reason, h:Math.round(c.m.h*10)/10, sup:Math.round(c.m.supVol*100)/100, overhang:Math.round(c.m.overhang), contact:Math.round(c.m.contact)}; });
+  }
+  results.sort(function(a,b){ return b.score-a.score; });
+  PRT.autoOrient={process:process, priority:priority, strengthDir:strengthDir, ranAt:new Date().toISOString(), results:results, applied:null};
+  if(!results.length){ toast('Auto orientation found no candidate — the model may be empty.'); render(); return; }
+  prtAutoOrientApply(results[0].rx, results[0].ry); }
+/* Auto supports. FDM: pick the support type from the current orientation's
+   measured overhang — none when there is none, Tree for small/steep
+   overhang, Standard for a large flat shelf (flat-down share over half and
+   at least 200 mm^2). MSLA: generate resin pillars at the current level,
+   then pick the level from the generated support volume as a share of the
+   part volume (<=12% Light, <=20% Medium, else Heavy) and regenerate at
+   that level, so the pillar count and volume shown always match the level. */
+function prtAutoSupports(){ var m=S.model; if(!m||!m.tris) return; var mc=prtMachine();
+  if(mc.process==='MSLA'){ var res=prtResinSupportsGenerate();
+    var vol=(m.vol||0)/1000, frac=vol>0? res.volCm3/vol : 0;
+    var lvl= frac<=0.12?'Light': frac<=0.20?'Medium':'Heavy';
+    if(lvl!==PRT.supLevel){ PRT.supLevel=lvl; res=prtResinSupportsGenerate(); frac=vol>0? res.volCm3/vol : 0; }
+    PRT._autoSupReason='Support level '+lvl+' — generated supports are '+res.volCm3.toFixed(2)+' cm³ ('+Math.round(frac*100)+'% of the part volume) at '+lvl+' density, '+res.count+' pillars.';
+    return; }
+  if(mc.process!=='FDM'){ PRT._autoSupReason='Auto supports apply to FDM and resin (MSLA) profiles.'; return; }
+  var rows=prtOrientData(); var od=rows.filter(function(r){ return r.id===PRT.orient; })[0]||rows[0]; if(!od) return;
+  var ov=od.overhang||0, flat=od.flatDown||0;
+  if(ov<1){ PRT.support='None'; PRT._autoSupReason='No overhang in this orientation — no supports needed.'; }
+  else if(flat>0&&flat/ov>0.5&&ov>=200){ PRT.support='Standard'; PRT._autoSupReason='Large flat overhang ('+Math.round(ov).toLocaleString()+' mm², '+Math.round(flat/ov*100)+'% flat) — standard supports.'; }
+  else { PRT.support='Tree'; PRT._autoSupReason='Overhang '+Math.round(ov).toLocaleString()+' mm², mostly steep — tree supports reach it with less material.'; } }
+function prtAutoSupportsToggle(on){ PRT.supportAuto=!!on;
+  if(PRT.supportAuto){ prtAutoSupports(); logEvent('TaskStatusChanged','Print: auto supports on — '+PRT.support+(PRT.resinSupports.enabled?' · '+PRT.resinSupports.count+' resin pillars':'')+'.'); }
+  else { if(prtMachine().process==='MSLA') prtResinSupportsClear(); PRT._autoSupReason=''; logEvent('TaskStatusChanged','Print: auto supports off — support choice is manual now.'); }
+  render(); }
+/* Generate resin support pillars for the current orientation (Rx/Ry only —
+   auto-orient leaves Rz 0; a manual Rz is not reflected in the pillars, see
+   LANDING-NOTES). The engine returns pillars in the oriented frame, dropped
+   to the bed, XY not re-centred — prtOrientedXYCentre shifts them by the
+   same XY centre prtOrientedTris applies, so model and pillars line up in
+   the viewport and in the STL export. */
+function prtOrientedXYCentre(){ var m=S.model, t=m.tris;
+  var kept=prtClipBed(t); if(!kept.length) kept=Array.prototype.slice.call(t);
+  var a=prtOrientAngles(PRT.orient), rx=a[0], ry=a[1];
+  var cx=(m.mn[0]+m.mx[0])/2, cy=(m.mn[1]+m.mx[1])/2, cz=(m.mn[2]+m.mx[2])/2;
+  var sx=Math.sin(rx), cxr=Math.cos(rx), sy=Math.sin(ry), cyr=Math.cos(ry);
+  var minX=1e18, maxX=-1e18, minY=1e18, maxY=-1e18;
+  for(var i=0;i<kept.length;i+=3){ var x=kept[i]-cx, y=kept[i+1]-cy, z=kept[i+2]-cz;
+    var y1=y*cxr-z*sx, z1=y*sx+z*cxr; var x2=x*cyr+z1*sy;
+    if(x2<minX)minX=x2; if(x2>maxX)maxX=x2; if(y1<minY)minY=y1; if(y1>maxY)maxY=y1; }
+  return {ox:(minX+maxX)/2, oy:(minY+maxY)/2}; }
+function prtResinSupportsGenerate(){ var m=S.model; if(!m||!m.tris) return {count:0, volCm3:0, tris:[]};
+  var a=prtOrientAngles(PRT.orient);
+  var res=prtAO_ResinSupports(m.tris, a[0], a[1], PRT.supLevel);
+  var c=prtOrientedXYCentre();
+  var shifted=res.tris.map(function(v,i){ return i%3===0? v-c.ox : (i%3===1? v-c.oy : v); });
+  PRT.resinSupports={enabled:true, count:res.count, volCm3:res.volCm3, tris:shifted};
+  return res; }
+function prtResinSupportsClear(){ PRT.resinSupports={enabled:false, count:0, volCm3:0, tris:null}; }
+function prtSupLevelManual(v){ PRT.supLevel=v; PRT.supportAuto=false;
+  if(PRT.resinSupports.enabled) prtResinSupportsGenerate();
+  logEvent('TaskStatusChanged','Print: resin support level — '+v+' (manual — auto supports off)'); render(); }
+/* Download the oriented model + generated resin supports as one STL
+   (mesh-level only — resin has no slicer, so there is no resin G-code). */
+function prtResinStlDownload(){ if(!modelLoaded()){ toast('No model loaded — upload a model before downloading it.'); return; }
+  var tris=Array.prototype.slice.call(prtOrientedTris());
+  var n=0;
+  if(PRT.resinSupports.enabled&&PRT.resinSupports.tris&&PRT.resinSupports.tris.length){ tris=tris.concat(PRT.resinSupports.tris); n=PRT.resinSupports.count; }
+  download(prtFileStem()+'-oriented'+(n?'-supports':'')+'.stl', prtStlExport(tris), 'model/stl');
+  logEvent('AssetRevisionCreated','Print: oriented model STL downloaded'+(n?' with '+n+' resin support pillars ('+PRT.resinSupports.volCm3+' cm³)':' (no resin supports generated)')+' — '+PRT.orient+', '+prtMachine().process); }
+/* Orientation angles in degrees, for the trace/job downloads. */
+function prtOrientDeg(){ var a=prtOrientAngles(PRT.orient), f=180/Math.PI;
+  return {rx:Math.round(a[0]*f*10)/10, ry:Math.round(a[1]*f*10)/10, rz:Math.round((PRT.orientRz||0)*f*10)/10}; }
+function prtOrientProfileBlock(){ var d=prtOrientDeg();
+  return {id:PRT.orient, rxDeg:d.rx, ryDeg:d.ry, rzDeg:d.rz, source:PRT.orientSrc, priority:PRT.autoOrient.priority, strengthDir:PRT.autoOrient.strengthDir, supportAuto:PRT.supportAuto, resinSupports:{enabled:PRT.resinSupports.enabled, count:PRT.resinSupports.count, volCm3:PRT.resinSupports.volCm3}}; }
 function prtRisks(){ var mc=prtMachine(), pm=matById(proj().material), E=prtEstimate();
   var od=prtOrientData().filter(function(r){return r.id===PRT.orient;})[0]||prtOrientData()[0];
   var risks=[];
@@ -9870,7 +10703,7 @@ function prtRisks(){ var mc=prtMachine(), pm=matById(proj().material), E=prtEsti
   var adh=Math.max(4, Math.round(88-od.contact/8900*80)); if(PRT.adhesion==='Raft') adh=Math.round(adh*0.35); else if(PRT.adhesion==='Brim') adh=Math.round(adh*0.6);
   risks.push({name:'Bed adhesion failure', pct:adh, ev:'Bed contact ≈ '+od.contact.toLocaleString()+' mm² in this orientation · adhesion: '+PRT.adhesion, fix: od.id!==prtBestOrient().id? '<button class="small" onclick="prtOrientApply(\''+prtBestOrient().id+'\')">Use recommended orientation</button>':'<span class="small ok">Best-contact orientation selected</span>'});
   var ov= Math.round(Math.min(94, od.overhang/5100*88)); if(PRT.support==='None') ov=Math.min(96,ov+18); else if(PRT.support==='Tree') ov=Math.round(ov*0.8);
-  risks.push({name:'Overhang collapse', pct:ov, ev:'Unsupported overhang ≈ '+od.overhang.toLocaleString()+' mm² · supports: '+PRT.support, fix: PRT.support==='None'? '<button class="small" onclick="PRT.support=\'Tree\';logEvent(\'TaskStatusChanged\',\'Print: mitigation applied — tree supports\');render()">Enable tree supports</button>':'<span class="small ok">Supports enabled ('+PRT.support+')</span>'});
+  risks.push({name:'Overhang collapse', pct:ov, ev:'Unsupported overhang ≈ '+od.overhang.toLocaleString()+' mm² · supports: '+PRT.support, fix: PRT.support==='None'? '<button class="small" onclick="PRT.support=\'Tree\';PRT.supportAuto=false;logEvent(\'TaskStatusChanged\',\'Print: mitigation applied — tree supports (manual — auto supports off)\');render()">Enable tree supports</button>':'<span class="small ok">Supports enabled ('+PRT.support+')</span>'});
   var str2={'petg':46,'tpU':52,'pa6':34}[pm.id]||14;
   risks.push({name:'Stringing / oozing', pct:str2, ev:pm.name+' at '+pm.melt+' °C nozzle — stringing-prone materials need retraction tuning on this profile', fix:'<span class="small mut">Tune in profile testing (Manufacture quotes include a test coupon)</span>'});
   var dela= Math.round(18 + (PRT.walls<=2?22:0) + ((E.effWalls||PRT.walls)<2.5?14:0) + (pm.id==='pa6'||pm.id==='pc'?16:0));
@@ -9923,7 +10756,7 @@ function prtHistorySeed(){ if(S.printHistory) return; S.printHistory=[
  {id:'PJ-2210', when:'2 Dec 2026 11:40', part:'Drone Arm Set', rev:'B', machine:'SLS PA12 — bureau profile', process:'SLS', mat:'PA12 powder', batch:'PWD-SLS-552', grams:1320, outcome:'Completed', settings:'Powder build · 36 parts/build'}]; }
 function prtBatchFor(E){ for(var i=0;i<PRT_SPOOLS.length;i++){ if(E.matLabel.indexOf(PRT_SPOOLS[i].mat)===0) return PRT_SPOOLS[i].id; } return '—'; }
 function prtTraceDownload(){ prtHistorySeed(); var E=prtEstimate();
-  download('traceability-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, projectId:proj().id, modelRevision:proj().rev, machine:E.mc.name, machineProfile:E.mc.validated||'Database profile — specs from '+(E.mc.row? E.mc.row.brand : 'the printer database'), process:E.mc.process, material:E.matLabel, materialBatch:prtBatchFor(E), profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?null:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?null:Number(fmt(E.effWalls,1)), pattern:PRT.pattern, speed:PRT.speed, support:PRT.support, adhesion:PRT.adhesion, orientation:PRT.orient}, paintedZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls};}), estimates:{gramsPerPart:Math.round(E.grams), unitCostGBP:Number(fmt(E.unit,2))}, history:S.printHistory},null,2),'application/json');
+  download('traceability-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, projectId:proj().id, modelRevision:proj().rev, machine:E.mc.name, machineProfile:E.mc.validated||'Database profile — specs from '+(E.mc.row? E.mc.row.brand : 'the printer database'), process:E.mc.process, material:E.matLabel, materialBatch:prtBatchFor(E), profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?null:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?null:Number(fmt(E.effWalls,1)), pattern:PRT.pattern, speed:PRT.speed, support:PRT.support, adhesion:PRT.adhesion, orientation:prtOrientProfileBlock()}, paintedZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls};}), estimates:{gramsPerPart:Math.round(E.grams), unitCostGBP:Number(fmt(E.unit,2))}, history:S.printHistory},null,2),'application/json');
   logEvent('AssetRevisionCreated','Print: traceability record downloaded for PJ-2214 (model rev → machine profile → material batch)'); }
 /* Cura-style settings panel for the Prepare stage: printer/material/profile
    context at the top, categorised settings with search, and the Slice action
@@ -9939,15 +10772,40 @@ function prtCuraPanel(E){ var pm=matById(proj().material), mc=prtMachine(), r=pr
   + cat('infill density pattern gyroid lightning','Infill','<div class="field"><label>Infill density — <b class="mono" style="color:var(--ink)">'+PRT.infill+'%</b>'+(PRT.zones.length?' · effective '+fmt(E.effInfill||PRT.infill,0)+'% with painted zones':'')+'</label><input type="range" min="0" max="100" step="5" value="'+PRT.infill+'" oninput="PRT.infill=Number(this.value);render()"></div><div class="field"><label>Pattern</label>'+sel('pattern',['Gyroid','Grid','Triangles','Lightning','Concentric'],PRT.pattern,'PRT.pattern=this.value;render()')+'</div>'+(PRT.zones.length?'<button class="small" onclick="setStep(\'print\',\'infill\')">Edit painted zones ('+PRT.zones.length+')</button>':'<button class="small" onclick="setStep(\'print\',\'infill\')">Paint local infill & walls</button>'))
   + cat('material temperature nozzle bed','Material', prtMatPickerHTML(mc, E))
   + cat('speed print speed travel','Speed',(r.hasProfile? '<p class="small" style="color:var(--ink)">Print speed <b class="mono" style="color:var(--ink)">'+(r.speed==null?'—':r.speed+' mm/s')+'</b> — from the '+esc(r.material)+' profile'+(prtMatTune(mc).printSpeed!=null?' (your dial-in: '+prtMatTune(mc).printSpeed+' mm/s)':'')+'. The slider below is the fallback for printers with no profile.</p>' : '')+'<div class="field"><label>Fallback speed — <b class="mono" style="color:var(--ink)">'+PRT.speed+' mm/s</b> (used only when no manufacturer profile applies)'+(mc.db&&mc.row.speedMax? ' · manufacturer max '+mc.row.speedMax+' mm/s (toolhead max)':'')+'</label><input type="range" min="20" max="'+(mc.db&&mc.row.speedMax? Math.max(100,mc.row.speedMax):100)+'" step="5" value="'+PRT.speed+'" oninput="PRT.speed=Number(this.value);render()"></div><p class="small mut">The resolved speed drives the time estimate. A database profile\u2019s manufacturer max is a toolhead maximum, not a sustained print speed, and is never fed into the estimate as one.</p>')
-  + cat('support supports tree organic','Support','<div class="field"><label>Support type</label>'+sel('support',['None','Standard','Tree'],PRT.support,'PRT.support=this.value;logEvent(\'TaskStatusChanged\',\'Print: support type — \'+this.value);render()')+'</div><p class="small mut">Paint-on support blockers/enforcers (brief §3) ride with the painted-zones stage in the full build.</p>')
+  + cat('support supports tree organic','Support','<div class="field"><label>Support type</label>'+sel('support',['None','Standard','Tree'],PRT.support,'PRT.support=this.value;PRT.supportAuto=false;logEvent(\'TaskStatusChanged\',\'Print: support type — \'+this.value+\' (manual — auto supports off)\');render()')+'</div><label class="small" style="display:block;margin-top:6px"><input type="checkbox"'+(PRT.supportAuto?' checked':'')+' onchange="prtAutoSupportsToggle(this.checked)"> Auto supports — choose the support type from the measured overhang of the current orientation</label>'+(PRT.supportAuto&&PRT._autoSupReason?'<p class="small mut" style="margin-top:4px">'+esc(PRT._autoSupReason)+'</p>':'')+'<p class="small mut">Paint-on support blockers/enforcers (brief §3) ride with the painted-zones stage in the full build.</p>')
   + cat('adhesion brim raft skirt build plate','Build plate adhesion','<div class="field"><label>Adhesion type</label>'+sel('adhesion',['Skirt','Brim','Raft','None'],PRT.adhesion,'PRT.adhesion=this.value;render()')+'</div>')
   +'<button class="primary" style="width:100%;margin-top:10px" onclick="prtSliceGo()"'+(modelLoaded()?'':' disabled')+'>Slice — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+'</button>';
   return h; }
+/* Viewport group for the ORIENTED model: built from prtOrientedTris() (same
+   scale/centre/bed placement modelGroup applies to the raw model — scale
+   120 over the largest oriented extent, centred in X/Y, minZ on the bed),
+   plus the generated resin support pillars as a second mesh in a distinct
+   blue when resin supports are enabled. Other apps' viewports untouched. */
+function prtOrientedDimsFrom(tris){ var minX=1e18, maxX=-1e18, minY=1e18, maxY=-1e18, minZ=1e18, maxZ=-1e18;
+  for(var i=0;i<tris.length;i+=3){ var x=tris[i], y=tris[i+1], z=tris[i+2];
+    if(x<minX)minX=x; if(x>maxX)maxX=x; if(y<minY)minY=y; if(y>maxY)maxY=y; if(z<minZ)minZ=z; if(z>maxZ)maxZ=z; }
+  var dx=maxX-minX, dy=maxY-minY, dz=maxZ-minZ;
+  return {dx:dx, dy:dy, dz:dz, sc:120/Math.max(dx,dy,dz,1)}; }
+function prtOrientedGroup(color){ if(!modelLoaded()||!window.THREE) return null;
+  var tris=prtOrientedTris(); var dims=prtOrientedDimsFrom(tris);
+  var geo=new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(tris,3)); geo.computeVertexNormals();
+  var mesh=new THREE.Mesh(geo, matStd(color==null?0x8a6d3f:color,.5,.3)); mesh.scale.setScalar(dims.sc);
+  var g=new THREE.Group(); g.add(mesh);
+  if(prtMachine().process==='MSLA'&&PRT.resinSupports.enabled&&PRT.resinSupports.tris&&PRT.resinSupports.tris.length){
+    var sg=new THREE.BufferGeometry(); sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(PRT.resinSupports.tris),3)); sg.computeVertexNormals();
+    var sm=new THREE.Mesh(sg, matStd(0x1f5fa8,.6,.2)); sm.scale.setScalar(dims.sc); g.add(sm); }
+  g.prtDims=dims; return g; }
 VP_BUILD.print=function(vp){ var mc=prtMachine();
-  if(S.model&&S.model.tris&&S.model.tris.length) vp.scene.add(modelGroup(0x8a6d3f));
+  var og=null;
+  if(S.model&&S.model.tris&&S.model.tris.length){ og=prtOrientedGroup(0x8a6d3f); if(og) vp.scene.add(og); }
   var plate=new THREE.Mesh(new THREE.BoxGeometry(mc.vol[0],mc.vol[1],2), matStd(0x2c2f34,.8,.1)); plate.rotation.x=Math.PI/2; plate.position.z=-2; vp.scene.add(plate);
-  if((mc.process==='FDM'||mc.process==='MSLA'||mc.process==='DMLS') && S.model&&S.model.dims){ var sc=120/Math.max(S.model.dims[0],S.model.dims[1],S.model.dims[2]); var lh=new THREE.Mesh(new THREE.PlaneGeometry(mc.vol[0]+10,mc.vol[1]+10), new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.20,side:THREE.DoubleSide}));
-    lh.position.z=(S.model.dims[2]*sc*PRT.layerView/100); vp.scene.add(lh); } };
+  if((mc.process==='FDM'||mc.process==='MSLA'||mc.process==='DMLS') && S.model&&S.model.dims&&og){ var E=prtEstimate(); var sc=og.prtDims.sc;
+    /* Layer plane at the ORIENTED height: E.partH is the oriented height for
+       FDM and MSLA (prtEstimate reads the oriented row); DMLS does not orient
+       partH in the estimate, so the plane reads the oriented height directly. */
+    var oh=(mc.process==='DMLS')? og.prtDims.dz : E.partH;
+    var lh=new THREE.Mesh(new THREE.PlaneGeometry(mc.vol[0]+10,mc.vol[1]+10), new THREE.MeshBasicMaterial({color:0xff7a1a,transparent:true,opacity:.20,side:THREE.DoubleSide}));
+    lh.position.z=(oh*sc*PRT.layerView/100); vp.scene.add(lh); } };
 /* ---------- My printers section (Print main stage, Paul 6 Dec 2026) ----------
    Replaces the "Machine profile" card (removed — Paul: "Not needed, just a
    collapsible menu where you can add your printers then as they are added,
@@ -10050,10 +10908,10 @@ RENDER.print=function(app){
   if(step==='printers'){ var ps=prtPrintersStep(); center=ps.center; insp=ps.insp+estInsp; }
   else if(step==='setup'){ var controls='';
     if(mc.process==='FDM'){ controls='<dl class="kv"><dt>Layer height</dt><dd>'+PRT.layer+' mm</dd><dt>Walls</dt><dd>'+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' effective</dd><dt>Infill</dt><dd>'+PRT.pattern+' · '+(E.effInfill==null?PRT.infill:fmt(E.effInfill,1))+'% effective</dd><dt>Speed</dt><dd>'+(E.speedUsed||PRT.speed)+' mm/s'+(E.resolved&&E.resolved.hasProfile?' · '+esc(E.resolved.material)+' profile':'')+'</dd><dt>Nozzle / bed</dt><dd>'+(E.nozzleTemp==null?'—':E.nozzleTemp+' °C')+' / '+(E.bedTemp==null?'—':E.bedTemp+' °C')+(E.resolved&&E.resolved.hasProfile?' · '+esc(E.resolved.material)+' profile':'')+'</dd><dt>Supports</dt><dd>'+PRT.support+'</dd><dt>Adhesion</dt><dd>'+PRT.adhesion+'</dd></dl><p class="small mut" style="margin-top:8px">Laid out like Cura: printer, material and profile at the top, every setting in the categorised panel on the right — search it, change anything, then Slice. Speed and temperatures come from the manufacturer material profile for this printer (with your dial-in on top); the picker is in the Material card on the right. Painted infill &amp; wall zones live on their own stage.</p>'; }
-    else if(mc.process==='MSLA'){ controls='<div class="field"><label>Layer height (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.025"'+(PRT.layer===0.025?' selected':'')+'>0.025 — ultra fine</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — standard</option><option value="0.1"'+(PRT.layer===0.1?' selected':'')+'>0.10 — fast</option></select></div><div class="field"><label>Supports</label><select onchange="PRT.supLevel=this.value;render()"><option'+(PRT.supLevel==='Light'?' selected':'')+'>Light</option><option'+(PRT.supLevel==='Medium'?' selected':'')+'>Medium</option><option'+(PRT.supLevel==='Heavy'?' selected':'')+'>Heavy</option></select></div><p class="small mut">Exposure 2.2 s + lift cycle per layer, from the validated profile. Post-process on this profile: wash 6 min, UV cure 12 min — both counted in production time.</p>'; }
+    else if(mc.process==='MSLA'){ controls='<div class="field"><label>Layer height (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.025"'+(PRT.layer===0.025?' selected':'')+'>0.025 — ultra fine</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — standard</option><option value="0.1"'+(PRT.layer===0.1?' selected':'')+'>0.10 — fast</option></select></div><div class="field"><label>Supports</label><select onchange="prtSupLevelManual(this.value)"><option'+(PRT.supLevel==='Light'?' selected':'')+'>Light</option><option'+(PRT.supLevel==='Medium'?' selected':'')+'>Medium</option><option'+(PRT.supLevel==='Heavy'?' selected':'')+'>Heavy</option></select></div><label class="small" style="display:block;margin-top:6px"><input type="checkbox"'+(PRT.supportAuto?' checked':'')+' onchange="prtAutoSupportsToggle(this.checked)"> Auto supports — generate resin support pillars for the current orientation</label>'+(PRT.resinSupports.enabled?'<p class="small mut" style="margin-top:4px">'+PRT.resinSupports.count+' pillars · '+fmt(PRT.resinSupports.volCm3,2)+' cm³ ('+PRT.supLevel+')</p>':'')+(PRT.supportAuto&&PRT._autoSupReason?'<p class="small mut">'+esc(PRT._autoSupReason)+'</p>':'')+'<p class="small mut">Exposure 2.2 s + lift cycle per layer, from the validated profile. Post-process on this profile: wash 6 min, UV cure 12 min — both counted in production time.</p>'; }
     else if(mc.process==='DMLS'){ controls='<div class="field"><label>Layer thickness (mm)</label><select onchange="PRT.layer=Number(this.value);render()"><option value="0.02"'+(PRT.layer===0.02?' selected':'')+'>0.02 — fine</option><option value="0.03"'+(PRT.layer===0.03?' selected':'')+'>0.03 — standard</option><option value="0.05"'+(PRT.layer===0.05?' selected':'')+'>0.05 — draft</option></select></div><div class="field"><label>Metal powder</label><select onchange="assignMat(this.value)"><option value="al6082"'+(proj().material==='al6082'?' selected':'')+'>Aluminium 6082 — £95 / kg</option><option value="ss316"'+(proj().material==='ss316'?' selected':'')+'>Stainless 316L — £120 / kg</option><option value="ti64"'+(proj().material==='ti64'?' selected':'')+'>Ti-6Al-4V — £390 / kg</option></select></div><div class="field"><label>Support strategy</label><select onchange="PRT.dmlsSup=this.value;render()"><option'+(PRT.dmlsSup==='Anchor block'?' selected':'')+'>Anchor block</option><option'+(PRT.dmlsSup==='Lattice anchors'?' selected':'')+'>Lattice anchors</option></select></div><p class="small mut">Metal supports are anchors against distortion, not overhang props — they are machined off after stress relief, and their volume is in the material estimate.</p>'; }
     else { controls='<p class="small" style="color:var(--ink2)">Powder processes need no supports and no infill settings: parts are nested in the chamber and the powder bed supports them. Material is priced on part volume plus the profile\'s refresh allowance; cool-down is elapsed time, not billed machine time.</p><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+' (measured footprint)</dd><dt>Cool-down</dt><dd>'+fmtDur(E.coolMins)+' per build — elapsed</dd></dl>'; }
-    center=(hasM?'':'<div class="card menucard" style="margin-bottom:12px">'+modelEmptyState('PF3DPrint','slice and prepare it')+'</div>')+machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','On edge (Y)','Flipped (top down)','Angled 45° (X)'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'"'+(hasM?'':' disabled')+' onclick="PRT.orient=\''+o+'\';logEvent(\'GeometryUpdated\',\'Print orientation: '+o+'\');render()">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">Intelligent orientation scores every candidate on support volume, build time, bed contact, surface quality and strength direction — recommended: <b style="color:var(--ink)">'+(hasM? prtBestOrient().id+' ('+prtBestOrient().total+'/100)' : '— upload a model first')+'</b>. <button class="small" onclick="setStep(\'print\',\'orient\')">Compare all five</button></p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
+    center=(hasM?'':'<div class="card menucard" style="margin-bottom:12px">'+modelEmptyState('PF3DPrint','slice and prepare it')+'</div>')+machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','On edge (Y)','Flipped (top down)','Angled 45° (X)'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'"'+(hasM?'':' disabled')+' onclick="prtOrientApply(\''+o+'\')">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">Intelligent orientation scores every candidate on support volume, build time, bed contact, surface quality and strength direction — recommended: <b style="color:var(--ink)">'+(hasM? prtBestOrient().id+' ('+prtBestOrient().total+'/100)' : '— upload a model first')+'</b>. <button class="small" onclick="setStep(\'print\',\'orient\')">Compare all five</button></p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
     insp=(mc.process==='FDM'? prtCuraPanel(E) : '')+estInsp; }
   else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+prtValidityCard()+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — the loaded model nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p>'+(hasM?'<div class="row" style="margin-top:10px"><button class="primary" onclick="prtPrintPopup()">Print\u2026</button></div>':'')+'</div>'; }
     else { var _sl=PRT_SLICE.result;
@@ -10096,10 +10954,32 @@ RENDER.print=function(app){
       +'<p class="small mut" style="margin-top:10px">Every rate is stated: machine £/h from the validated profile, energy at £0.24/kWh, operator time at £18/h, material at the library or profile price. Change any input — layer height, infill, supports, machine, quantity — and the whole estimate recomputes. Multi-process orders and customer quotes are built in PF3DManufacture, not here.</p>';
     insp=estInsp+inspSection('Model per process','<p class="small mut">FDM: shell fraction from walls + infill over the solid volume. MSLA: solid volume + support fraction, time from layer count × exposure/lift cycle. SLS/MJF: chamber build time shared across the packed build, powder with refresh. DMLS: scan time from layer count, supports as anchors, stress relief in post.</p>'); }
   else if(step==='orient'){ var rows=prtOrientData(), best=prtBestOrient(); if(!hasM){ center='<div class="card menucard">'+modelEmptyState('PF3DPrint','measure orientations for it')+'</div>'; insp=estInsp; } else {
+    var isResin=mc.process==='MSLA', isFdm=mc.process==='FDM';
+    var ao=PRT.autoOrient;
+    var aoCard='<div class="card" style="margin-bottom:12px"><h3>Auto orientate</h3>'
+      +(isFdm
+        ? '<div class="row"><button class="primary" onclick="prtAutoOrient()"'+(prtAOSearching?' disabled':'')+'>'+(prtAOSearching?'Searching…':'Auto orientate')+'</button>'
+          +'<span class="field" style="margin:0"><label>Priority</label><select onchange="PRT.autoOrient.priority=this.value;render()">'+['Balanced','Strength','Speed','Minimal supports'].map(function(p){ return '<option'+(ao.priority===p?' selected':'')+'>'+p+'</option>'; }).join('')+'</select></span>'
+          +(ao.priority==='Strength'? '<span class="field" style="margin:0"><label>Strength direction</label><select onchange="PRT.autoOrient.strengthDir=this.value;render()">'+['X','Y','Z'].map(function(d){ return '<option'+(ao.strengthDir===d?' selected':'')+'>'+d+'</option>'; }).join('')+'</select></span>' : '')
+          +'</div><p class="small mut" style="margin-top:8px">Searches 300+ orientations on the loaded model and applies the best for the chosen priority. Strength scores the load direction against the layer plane — pick the axis the part is loaded along.</p>'
+        : isResin
+        ? '<div class="row"><button class="primary" onclick="prtAutoOrient()"'+(prtAOSearching?' disabled':'')+'>'+(prtAOSearching?'Searching…':'Auto orientate — best orientation to not fail')+'</button></div><p class="small mut" style="margin-top:8px">Resin scores failure risk — peel force (largest layer), flat-down suction, cupping, supports and bed contact. There is no priority choice for resin: the best orientation is the one least likely to fail.</p>'
+        : '<p class="small mut">Auto orientation is built for FDM and resin (MSLA) profiles — '+mc.process+' uses the preset orientations below.</p>');
+    if(ao.results.length){ aoCard+='<h3 style="margin-top:12px">Auto results — top 3 ('+esc(ao.process)+' · '+esc(ao.priority)+(ao.process==='FDM'&&ao.priority==='Strength'?' · load '+esc(ao.strengthDir):'')+(ao.ranAt?' · '+esc(ao.ranAt.slice(0,19).replace('T',' ')):'')+')</h3><table><thead><tr><th>Orientation</th><th>Score</th><th>Height</th><th>Supports</th><th>Overhang</th><th>Why</th><th></th></tr></thead><tbody>'
+      +ao.results.slice(0,3).map(function(r){ function deg(v){ return Math.round(v*180/Math.PI); }
+          return '<tr'+(PRT.orient==='Auto orient'&&PRT.orientRx===r.rx&&PRT.orientRy===r.ry?' class="sel"':'')+'><td><b>'+deg(r.rx)+'° X · '+deg(r.ry)+'° Y</b></td><td><div class="bar" style="width:90px"><i style="width:'+r.score+'%" class="'+(r.score>=70?'ok':r.score>=45?'warn':'bad')+'"></i></div><span class="mono small">'+r.score+'/100</span></td><td class="mono">'+r.h+' mm</td><td class="mono">'+fmt(r.sup,1)+' cm³</td><td class="mono">'+r.overhang.toLocaleString()+' mm²</td><td class="small mut">'+esc(r.reason)+'</td><td><button class="small" onclick="prtAutoOrientApply('+r.rx+','+r.ry+')">Apply</button></td></tr>'; }).join('')
+      +'</tbody></table>'; }
+    aoCard+='</div>';
+    var weightsNote = isResin
+      ? 'Resin score: peel force 45% · flat-down suction 20% · supports 20% · bed contact 15% — small bed contact scores high for resin, the opposite of FDM. Height, overhang and bed contact are measured from the loaded model\'s triangles (overhang = downward-facing area beyond 45°); support volume is an estimate from the overhang area, not the slicer\'s figure.'
+      : 'Weights ('+ao.priority+'): '+({Balanced:'supports 30% · build time 25% · bed contact 25% · strength 20%',Strength:'strength 50% · supports 20% · build time 15% · bed contact 15%',Speed:'build time 50% · supports 20% · bed contact 15% · strength 15%','Minimal supports':'supports 55% · build time 20% · bed contact 15% · strength 10%'})[ao.priority]+'; surface quality is reported alongside, not inside the score. Height, overhang and bed contact are measured from the loaded model\'s triangles (overhang = downward-facing area beyond 45°); support volume is an estimate from the overhang area, not the slicer\'s figure.';
     center='<h2 style="font-size:17px;margin-bottom:6px">Intelligent orientation</h2><p class="small" style="color:var(--ink2);max-width:780px">Every candidate orientation is scored on the brief §4 objectives — support volume, build time (height), bed contact, surface quality and strength direction — with the trade-offs in the open. The recommendation is a score, not an instruction: you decide, and the estimate, failure risks and G-code all follow the choice.</p>'
-    +'<div class="card"><table><thead><tr><th>Orientation</th><th>Score</th><th>Height</th><th>Supports</th><th>Overhang</th><th>Bed contact</th><th>Strength direction</th><th></th></tr></thead><tbody>'
-    +rows.map(function(r){ return '<tr'+(PRT.orient===r.id?' class="sel"':'')+'><td><b>'+r.id+'</b>'+(r.id===best.id?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Recommended</span>':'')+'<div class="small mut">'+r.note+'</div></td><td><div class="bar" style="width:90px"><i style="width:'+r.total+'%" class="'+(r.total>=70?'ok':r.total>=45?'warn':'bad')+'"></i></div><span class="mono small">'+r.total+'/100</span></td><td class="mono">'+r.h+' mm</td><td class="mono">'+fmt(r.sup,1)+' cm³</td><td class="mono">'+r.overhang.toLocaleString()+' mm²</td><td class="mono">'+r.contact.toLocaleString()+' mm²</td><td class="mono">'+r.str+'/100</td><td>'+(PRT.orient===r.id?'<span class="small ok">Active</span>':'<button class="small" onclick="prtOrientApply(\''+r.id+'\')">Apply</button>')+'</td></tr>'; }).join('')
-    +'</tbody></table><p class="small mut" style="margin-top:8px">Weights: supports 30% · build time 25% · bed contact 25% · surface quality 20%; strength direction is reported alongside, not hidden inside the score. Height, overhang and bed contact are measured from the loaded model\'s triangles (overhang = downward-facing area beyond 45°); support volume is estimated from the overhang area on the validated profile model.</p></div>';
+    +aoCard
+    +'<div class="card"><table><thead><tr><th>Orientation</th><th>Score</th><th>Height</th><th>Supports</th><th>Overhang</th><th>Bed contact</th><th>'+(isResin?'Peel resistance':'Strength direction')+'</th><th></th></tr></thead><tbody>'
+    +rows.map(function(r){ return '<tr'+(PRT.orient===r.id?' class="sel"':'')+'><td><b>'+r.id+'</b>'+(r.id===best.id?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Recommended</span>':'')+'<div class="small mut">'+r.note+'</div></td><td><div class="bar" style="width:90px"><i style="width:'+r.total+'%" class="'+(r.total>=70?'ok':r.total>=45?'warn':'bad')+'"></i></div><span class="mono small">'+r.total+'/100</span></td><td class="mono">'+r.h+' mm</td><td class="mono">'+fmt(r.sup,1)+' cm³</td><td class="mono">'+r.overhang.toLocaleString()+' mm²</td><td class="mono">'+r.contact.toLocaleString()+' mm²</td><td class="mono">'+r.str+'/100</td><td>'+(PRT.orient===r.id?'<span class="small ok">Active</span>':(r.id==='Auto orient'?'<button class="small" onclick="prtAutoOrientApply('+r.rx+','+r.ry+')">Apply</button>':'<button class="small" onclick="prtOrientApply(\''+r.id+'\')">Apply</button>'))+'</td></tr>'; }).join('')
+    +'</tbody></table><p class="small mut" style="margin-top:8px">'+weightsNote+'</p>'
+    +(isResin? '<div class="row" style="margin-top:10px"><button onclick="prtResinStlDownload()">Download oriented model + supports (STL)</button></div><p class="small mut">STL export only — resin has no slicer in this version, so there is no resin G-code. The file carries the oriented model plus the generated support pillars (when auto supports are on).</p>' : '')
+    +'</div>';
     insp=estInsp+inspSection('Current choice', kv([['Orientation',PRT.orient],['Recommended',best.id+' — '+best.total+'/100'],['Support volume',fmt(E.supCm3,1)+' cm³ ('+PRT.support+')'],['Layers',(E.layers||'—')+' @ '+PRT.layer+' mm']])); } }
   else if(step==='risk'){ var R=prtRisks();
     center='<h2 style="font-size:17px;margin-bottom:6px">Print failure prediction</h2><p class="small" style="color:var(--ink2);max-width:780px">An AI-assisted heuristic model over the actual geometry, orientation, settings and material — each risk shows its evidence and, where the app can fix it, a one-click mitigation. A prediction is not a guarantee (brief §4): it ranks what to fix before you commit material.</p>'
@@ -10161,7 +11041,7 @@ RENDER.print=function(app){
     insp=estInsp+inspSection('Scope','<p class="small mut">Print owns everything up to a released print job on one machine profile. Scheduling that job against other work, routing it through machining or moulding, and quoting it to a customer are PF3DManufacture\'s job — deliberately not duplicated here.</p>'); }
   return wsFrame(app, rail, center, insp);
 };
-function prtJobDownload(){ var E=prtEstimate(); download('print-job-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, machine:E.mc.name, process:E.mc.process, material:E.matLabel, profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?PRT.infill:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?PRT.walls:Number(fmt(E.effWalls,1)), orient:PRT.orient}, paintedInfillZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls==null?PRT.walls:z.walls, wallThicknessMm:Number(fmt((z.walls==null?PRT.walls:z.walls)*0.45,2)), dabs:z.dabs.length};}), qty:PRT.qty, estimates:{gramsPerPart:Math.round(E.grams), usedCm3PerPart:Number(fmt(E.usedCm3,1)), productionMinsPerPart:Math.round(E.prodPer), unitCostGBP:Number(fmt(E.unit,2)), batchCostGBP:Number(fmt(E.batchTotal,2)), builds:E.builds}},null,2),'application/json'); logEvent('AssetRevisionCreated','Print job file downloaded — PJ-2214 ('+E.mc.process+', × '+PRT.qty+')'); }
+function prtJobDownload(){ var E=prtEstimate(); download('print-job-PJ-2214.json', JSON.stringify({job:'PJ-2214', project:proj().name, machine:E.mc.name, process:E.mc.process, material:E.matLabel, profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?PRT.infill:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?PRT.walls:Number(fmt(E.effWalls,1)), orient:PRT.orient, orientation:prtOrientProfileBlock()}, paintedInfillZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls==null?PRT.walls:z.walls, wallThicknessMm:Number(fmt((z.walls==null?PRT.walls:z.walls)*0.45,2)), dabs:z.dabs.length};}), qty:PRT.qty, estimates:{gramsPerPart:Math.round(E.grams), usedCm3PerPart:Number(fmt(E.usedCm3,1)), productionMinsPerPart:Math.round(E.prodPer), unitCostGBP:Number(fmt(E.unit,2)), batchCostGBP:Number(fmt(E.batchTotal,2)), builds:E.builds}},null,2),'application/json'); logEvent('AssetRevisionCreated','Print job file downloaded — PJ-2214 ('+E.mc.process+', × '+PRT.qty+')'); }
 function printRelease(){ if(!modelLoaded()){ toast('No model loaded — upload a model before releasing a job.'); return; } var E=prtEstimate(); prtHistorySeed(); logEvent('AssetRevisionCreated','Print job PJ-2214 approved and released by Paul ('+PRT.qty+' × '+proj().name+', '+E.mc.process+' on '+E.mc.name+')');
   var batch=prtBatchFor(E), grams=Math.round(E.grams*PRT.qty);
   S.printHistory.unshift({id:'PJ-2214', when:'Just now', part:proj().name, rev:proj().rev, machine:E.mc.name, process:E.mc.process, mat:(E.matLabel.split(' (')[0]), batch:batch, grams:grams, outcome:'Released — queued', settings:PRT.infill+'% base · '+(E.effInfill==null?PRT.infill:fmt(E.effInfill,0))+'% eff · '+(E.effWalls==null?PRT.walls:fmt(E.effWalls,1))+' walls eff · '+PRT.zones.length+' painted zones · '+PRT.pattern+' · '+PRT.support+' supports'});
