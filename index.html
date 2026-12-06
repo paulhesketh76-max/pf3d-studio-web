@@ -29,6 +29,10 @@ async function Module(moduleArg={}){var moduleRtn;var Module=moduleArg;var ENVIR
   --ink:#eceef0; --ink2:#b9bec6; --mut:#8b929c;
   --pap:#ff7a1a; --pap2:#ff8f3d; --amb:#ffb03a; --sil:#c9ced4;
   --ok:#3fce7c; --warn:#ffb03a; --bad:#ff5f57; --info:#7fb4c7;
+  /* light work area (6 Dec 2026, Paul: main work area light, menus stay anthracite + papaya) */
+  --work:#f2f3f5; --work2:#ffffff; --workline:#d8dce1; --workline2:#c3c9d1;
+  --workink:#1d1f23; --workink2:#454b53; --workmut:#68707a;
+  --workok:#1e7a44; --workwarn:#8a5a00; --workbad:#b3261e; --workinfo:#2e6b7e; --workamb:#8a5a00; --workpap2:#b34a00;
   --mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --rad:8px;
@@ -111,8 +115,34 @@ body.is-mobile .notifbtn{width:44px;height:44px;min-height:44px}
 .rail button:hover{background:var(--panel2);color:#fff}
 .rail button.on{background:var(--panel3);color:#fff;border-left-color:var(--pap)}
 .rail button .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--mut)}
-.center{overflow:auto;padding:14px;min-width:0;display:flex;flex-direction:column;background:
-  radial-gradient(circle at 88% -10%,rgba(255,122,26,.05),transparent 42%),var(--bg)}
+/* ---------- light work area (suite-wide, 6 Dec 2026) ----------
+   The central work surface is light (#f2f3f5); every surrounding menu stays
+   anthracite + papaya. The remap below re-points the shared tokens ONLY inside
+   .center, so every app's work content (cards, tables, lists, inputs) flips to
+   light with dark text while the top bar, quick dock, rail, inspector, bottom
+   panel and status strip keep the dark tokens. Papaya stays the accent. */
+.center{overflow:auto;padding:14px;min-width:0;display:flex;flex-direction:column;background:var(--work);color:var(--workink);
+  --bg:var(--work); --bg2:var(--work2); --panel:var(--work2); --panel2:#e9ebee; --panel3:#dde1e6;
+  --line:var(--workline); --line2:var(--workline2);
+  --ink:var(--workink); --ink2:var(--workink2); --mut:var(--workmut); --sil:#3c424a;
+  --ok:var(--workok); --warn:var(--workwarn); --bad:var(--workbad); --info:var(--workinfo); --amb:var(--workamb); --pap2:var(--workpap2)}
+/* Dark preview islands inside the light work area keep their dark tokens:
+   the 3D viewport (.vp, THREE clear colour 0x0a0b0d) and the Design sketch
+   canvas (.sketchwrap) are drawing/preview surfaces whose content demands dark. */
+.center .vp,.center .sketchwrap{--bg:#0b0c0e; --bg2:#101215; --panel:#15171b; --panel2:#1b1e23; --panel3:#22262c;
+  --line:#2b2f36; --line2:#3a3f47; --ink:#eceef0; --ink2:#b9bec6; --mut:#8b929c; --sil:#c9ced4;
+  --ok:#3fce7c; --warn:#ffb03a; --bad:#ff5f57; --info:#7fb4c7; --amb:#ffb03a; --pap2:#ff8f3d}
+/* Hardcoded light-on-dark text that the token remap cannot reach. */
+.center button:hover{color:var(--workink)}
+.center button.primary:hover{background:var(--pap);color:#16100a}
+.center .tabs button.on{color:var(--workink)}
+.center .rtabs button:hover,.center .rtabs button.on{color:var(--workink)}
+.center .tool:hover,.center .tool.on{color:var(--workink)}
+.center .doctabs button.on{color:var(--workink)}
+.center .cfgrow button.on{color:var(--workink)}
+.center .note{color:#7a4a16}
+.center .note.blue{color:#1f4e5f}
+.center .log div{border-bottom-color:#d8dce1}
 .center>.vp{flex:1 0 auto}
 .split{position:relative;touch-action:none;z-index:5}
 .split-v{cursor:col-resize}
@@ -839,7 +869,7 @@ function fmt(n,d){ return Number(n).toFixed(d==null?2:d); }
    it, the top-bar badge reads it and the Studio home badge reads it — nothing
    in the UI hard-codes a version string, so a landing can never ship a badge
    that disagrees with About. Bump this one constant per landing. */
-var PF3D_VERSION='5.19';
+var PF3D_VERSION='5.20';
 function syncVerBadge(){ var b=document.getElementById('verBadge'); if(b) b.textContent='v'+PF3D_VERSION; }
 syncVerBadge();
 var MENUS = [
@@ -1300,7 +1330,7 @@ function viewStudio(){
     '<div id="qsResults"></div>'+
     '<div class="secttl">Universal Sync (UPE) — workflow</div><div class="card"><div class="spread"><b>Live Sync '+(S.sync?'<span class="ok">ON</span>':'<span class="warn">OFF</span>')+'</b><span class="small mut">All screens synchronised to the same project · pop-out windows stand in for drag-to-monitor (desktop-only in the brief)</span></div><div class="pipe" style="margin-top:10px">'+[['1 · Scan','PF3DReverse'],['2 · Design','PF3DDesign'],['3 · Mesh','PFMesh'],['4 · Split','PF3DSplit'],['5 · Prepare','PF3DPrint']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+' · <span class="ok">Synced</span></span></div>';}).join('')+'</div></div>'+
     '<div class="secttl">Active project</div><div class="card"><div class="spread"><div><h3>'+esc(p.name)+' <span class="chip">Rev '+p.rev+'</span></h3><p class="small mut" style="margin:4px 0 0">'+p.id+' · '+p.units+' · '+p.frame+' · material '+matById(p.material).name+' · updated '+p.updated+'</p></div><div class="row"><button class="primary" onclick="modelMenuUpload()">Upload model</button><button onclick="openApp(\'design\')"'+(modelLoaded()?'':' disabled')+'>Open in Design</button><button onclick="openApp(\'reverse\')"'+(modelLoaded()?'':' disabled')+'>Open in Reverse</button><button onclick="openApp(\'vault\')">Vault</button></div></div>'+
-    '<div class="grid g3" style="margin-top:12px"><div><div class="small mut">Model volume</div><b class="mono">'+(S.model? fmt(S.model.vol/1000,1)+' cm³':'—')+'</b></div><div><div class="small mut">Mass ('+matById(p.material).name+')</div><b class="mono">'+(S.model? fmt(S.model.vol/1000*matById(p.material).density,0)+' g':'—')+'</b></div><div><div class="small mut">Open tasks</div><a href="javascript:void(0)" onclick="openProjectStep(S.projectIdx,\'tasks\')" title="Open this project\u2019s tasks in PF3DProject" style="color:var(--pap)"><b class="mono">'+projTasks().filter(function(t){return t.st!=='Done';}).length+' of '+projTasks().length+'</b></a></div></div>'+(S.model? '<p class="small mut" style="margin:10px 0 0">Model: <b style="color:var(--ink)">'+esc(S.model.name)+'</b> · '+S.model.nTris.toLocaleString()+' triangles · '+fmt(S.model.dims[0],1)+' × '+fmt(S.model.dims[1],1)+' × '+fmt(S.model.dims[2],1)+' mm — the same model in every app.</p>' : '<p class="small mut" style="margin:10px 0 0">No model uploaded yet for this project.</p>')+'</div>'+
+    '<div class="grid g3" style="margin-top:12px"><div><div class="small mut">Model volume</div><b class="mono">'+(S.model? fmt(S.model.vol/1000,1)+' cm³':'—')+'</b></div><div><div class="small mut">Mass ('+matById(p.material).name+')</div><b class="mono">'+(S.model? fmt(S.model.vol/1000*matById(p.material).density,0)+' g':'—')+'</b></div><div><div class="small mut">Open tasks</div><a href="javascript:void(0)" onclick="openProjectStep(S.projectIdx,\'tasks\')" title="Open this project\u2019s tasks in PF3DProject" style="color:var(--pap2)"><b class="mono">'+projTasks().filter(function(t){return t.st!=='Done';}).length+' of '+projTasks().length+'</b></a></div></div>'+(S.model? '<p class="small mut" style="margin:10px 0 0">Model: <b style="color:var(--ink)">'+esc(S.model.name)+'</b> · '+S.model.nTris.toLocaleString()+' triangles · '+fmt(S.model.dims[0],1)+' × '+fmt(S.model.dims[1],1)+' × '+fmt(S.model.dims[2],1)+' mm — the same model in every app.</p>' : '<p class="small mut" style="margin:10px 0 0">No model uploaded yet for this project.</p>')+'</div>'+
     '<div class="secttl">Favourites</div><div class="grid g3">'+customerApps().filter(function(a){return S.favs[a.id];}).map(appCard).join('')+'</div>'+
     '<div class="secttl">Suite pipeline</div><div class="pipe">'+[['Set up','Studio · Project · Vault'],['Create / recover','Design · Generate · Reverse'],['Prepare','Mesh · Repair · Split · Convert'],['Define','Materials · Texture · Stress · Optimise'],['Make','Manufacture · Print · CNC · Mold'],['Verify & release','Inspect · Vault']].map(function(s){return '<div class="step"><b>'+s[0]+'</b><span>'+s[1]+'</span></div>';}).join('')+'</div>' + studioRecentOutputsHTML();
     insp=inspSection('Project context', kv([['Project',esc(p.name)],['ID',p.id],['Revision',p.rev],['Units',p.units],['Frame',p.frame],['Material',matById(p.material).name]]))+
@@ -6770,7 +6800,7 @@ RENDER.split=function(app){
     center=modeBar+isoBar+'<div class="vp" data-vp="split" style="height:330px"><div class="vphint">'+(isoPc? 'Viewing '+isoPc.partNo+' · '+isoPc.name+' alone — click “Show all pieces” to restore the exploded view' : 'Exploded view — separation '+SPL.explode+' mm · click any piece to inspect it alone')+'</div></div>'
     +'<div class="field" style="margin-top:10px;max-width:420px"><label>Explode distance (mm)</label><input type="range" min="0" max="80" value="'+SPL.explode+'" oninput="SPL.explode=Number(this.value);render()"></div>'
     +'<div class="grid g2" style="margin-top:6px"><div class="card"><h3>Animated assembly sequence</h3><div class="row"><button class="primary" onclick="splAsmPlay()">'+(SPL.asmTimer?'Pause':'Play sequence')+'</button><span class="small mut">Step '+Math.min(SPL.asmStep+1, seq.length)+' of '+seq.length+'</span></div>'
-    +'<ol class="small" style="line-height:1.9;margin:8px 0">'+seq.map(function(s,i){ return '<li style="'+(i===SPL.asmStep?'color:var(--pap);font-weight:600':'')+'">'+s+'</li>'; }).join('')+'</ol>'
+    +'<ol class="small" style="line-height:1.9;margin:8px 0">'+seq.map(function(s,i){ return '<li style="'+(i===SPL.asmStep?'color:var(--pap2);font-weight:600':'')+'">'+s+'</li>'; }).join('')+'</ol>'
     +'<h3 style="margin-top:12px">Verification mode</h3>'+(SPL.pieces? SPL.pieces.map(function(pc){ var done=!!SPL.verified[pc.name];
         return '<div class="row" style="justify-content:space-between;margin:3px 0"><span class="small">'+(done?'✓ ':'')+(pc.partNo? '<span class="partno">'+pc.partNo+'</span> ':'')+pc.name+' fitted & verified</span><span><button class="small" onclick="splIsolate('+SPL.pieces.indexOf(pc)+')">Inspect alone</button> <button class="small" onclick="SPL.verified[\''+pc.name+'\']=!SPL.verified[\''+pc.name+'\'];render()">'+(done?'Verified ✓':'Mark fitted')+'</button></span></div>'; }).join('') : '<p class="small mut">Solve the split to verify pieces.</p>')+'</div>'
     +'<div class="card"><h3>Numbered joints & hardware BOM</h3><p class="small mut">'+(SPL.connOn? 'Joint numbers J1–J'+splConnCount()+' ('+SPL.conn.type+') match on both mating faces and in the guide. Part numbers P1… identify every piece.' : 'Connectors are off — plain butt seams. Part numbers P1… still identify every piece in the guide and labels.')+'</p><table style="margin-top:8px"><thead><tr><th>Item</th><th>Qty</th></tr></thead><tbody>'+splBOM().map(function(b){ return '<tr><td>'+b[0]+'</td><td class="mono">'+b[1]+'</td></tr>'; }).join('')+'</tbody></table>'
