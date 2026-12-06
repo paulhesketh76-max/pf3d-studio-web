@@ -238,9 +238,32 @@ function dsnPoint(name){ if(S.design){ var p=designParams(), ins=p.holeInset, to
     var mp={ 'BBox corner (NE top)':[mx[0],mx[1],mx[2]], 'BBox corner (NW top)':[mn[0],mx[1],mx[2]], 'BBox corner (SE top)':[mx[0],mn[1],mx[2]], 'BBox corner (SW top)':[mn[0],mn[1],mx[2]], 'BBox centre (top)':[cx,cy,mx[2]], 'Centroid':[cx,cy,(mn[2]+mx[2])/2], 'Origin':[0,0,0] };
     return mp[name]||[0,0,0]; }
   return [0,0,0]; }
+function dsnKernelSec(){
+  var k=DSN_KERNEL, b='';
+  if(k.state==='idle') b+='<p class="small mut">Not loaded — the kernel loads lazily, only when you use it. Nothing is downloaded until you press Load kernel, and the rest of the suite never touches it.</p>';
+  else if(k.state==='loading') b+='<p class="small" id="dsnKProg">Loading kernel… '+Math.round(k.progress/1048576)+' / 41 MB</p><p class="tiny mut">Fetching the 11 wasm chunks, then compiling. First load only — then cached.</p>';
+  else if(k.state==='ready') b+='<p class="small ok">Ready — OCCT 8.0.1 · libcascade 3.0.2 · single-threaded WASM · 42,691,285 B · fetch '+k.fetchMs+' ms · instantiate '+k.loadMs+' ms</p>';
+  else if(k.state==='error') b+='<p class="small warn">Kernel failed to load: '+esc(k.error||'unknown error')+'</p><p class="tiny mut">The bracket demo above still works — it does not use the kernel. Reload the page and try Load kernel again.</p>';
+  b+='<div class="row" style="margin-top:8px">'
+    +'<button class="primary small" onclick="dsnKernelLoad()"'+(k.state==='loading'||k.state==='ready'?' disabled':'')+'>Load kernel</button>'
+    +'<button class="small" onclick="dsnKernelDemo()"'+(k.state!=='ready'||k.busy?' disabled':'')+'>'+(k.busy==='demo'?'Running demo…':'Run box · fuse · cut demo')+'</button>'
+    +'<button class="small" onclick="dsnKernelStepExport()"'+(k.state!=='ready'||!k.demo||k.busy?' disabled':'')+'>'+(k.busy==='export'?'Exporting…':'Export exact STEP')+'</button>'
+    +'<label class="small" style="display:inline-flex;align-items:center;padding:4px 10px;border:1px solid var(--line2);border-radius:6px;cursor:pointer;color:var(--ink2)">Import STEP…<input type="file" accept=".step,.stp" style="display:none" onchange="dsnKernelStepImport(this)"'+(k.state!=='ready'||k.busy?' disabled':'')+'></label>'
+    +(k.state!=='idle'? '<button class="small" onclick="dsnKernelUnload()">Unload kernel</button>':'')
+    +'</div>';
+  if(k.demo){ var d=k.demo;
+    b+='<p class="small" style="margin:10px 0 2px"><b>Kernel demo — exact volumes (spike numbers, re-run live)</b></p>'+kv([['Box 10 × 20 × 30', d.box.volume+' mm³ · '+d.box.faces+' faces · '+d.box.edges+' edges · '+(d.box.valid?'valid':'INVALID')+' (expected 6000)'],['Fuse + box @ x=5', d.fused.volume+' mm³ · '+d.fused.faces+' faces · '+(d.fused.valid?'valid':'INVALID')+' (expected 9000)'],['Cut — cylinder r=5 h=40', d.cut.volume+' mm³ · '+d.cut.faces+' faces · '+d.cut.edges+' edges · '+(d.cut.valid?'valid':'INVALID')+' (expected 6643.81)'],['Demo time', k.demoMs+' ms']])
+      +'<p class="tiny mut">Volumes are computed by the kernel (BRepGProp), not the bracket maths — the same operations the spike proved, now running in the app.</p>'; }
+  if(k.stepBytes) b+='<p class="small" style="margin-top:8px">Exact STEP exported — '+k.stepBytes.toLocaleString()+' B, CYLINDRICAL_SURFACE + ADVANCED_FACE (exact B-rep, not the faceted export the old STEP button wrote).</p>';
+  if(k.imported){ var im=k.imported;
+    b+='<p class="small" style="margin:10px 0 2px"><b>STEP re-import — round-trip check</b></p>'+kv([['Volume', im.volume+' mm³ (cut solid: 6643.81)'],['Faces', im.faces],['Edges', im.edges],['BRepCheck', im.valid?'Valid':'INVALID']])
+      +'<p class="tiny mut">A matching volume means the STEP file round-tripped as exact geometry — import it back and compare, or open it in another CAD tool.</p>'; }
+  b+='<p class="tiny mut" style="margin-top:8px">First load downloads the full 42.7 MB wasm — GitHub Pages serves the chunks uncompressed — plus a few seconds to compile. Sketcher, constraint solver, drawings and assemblies are later work on top of this kernel; the bracket demo and its analytic volume above are unchanged.</p>';
+  return dsnSec('Exact-shape kernel — OCCT 8.0.1', b);
+}
 function dsnPM(){
   var p=designParams(), sel=DSN.sel, h='', f=dsnFeat(sel);
-  if(!S.design && !modelLoaded()) return '<h3>PropertyManager</h3><p class="small mut">No model loaded — upload a model to design it. A PF3D document (.pf3d.json) restores an editable parametric model; other formats arrive as imported bodies you can select in the tree.</p><div class="row">'+modelUploadBtn('small')+'</div>';
+  if(!S.design && !modelLoaded()) return '<h3>PropertyManager</h3><p class="small mut">No model loaded — upload a model to design it. A PF3D document (.pf3d.json) restores an editable parametric model; other formats arrive as imported bodies you can select in the tree.</p><div class="row">'+modelUploadBtn('small')+'</div>'+dsnKernelSec();
   if(!p) p={w:0,d:0,t:0,holeDia:0,boreDia:0,cboreDia:0,cboreDepth:0,bossDia:0,bossH:0,domeR:0,holeInset:0};
   if(f){ h+='<h3>PropertyManager — '+f.id+'</h3>';
     h+=dsnSec(f.name+' · '+f.type, '<p class="small" style="color:var(--ink2)">'+f.desc+'</p>'
@@ -337,6 +360,7 @@ function dsnPM(){
     h+='<p class="small mut">Select a feature in the tree to edit just its parameters, or a sketch to edit it on its plane. Every value regenerates the solid — the model is parametric, not a static mesh, and edits emit a <span class="mono">GeometryUpdated</span> event.</p>';
   }
   h+=dsnSec('Mass properties — current tree state', kv([['Volume',fmt(designVol()/1000,2)+' cm³'],['Mass ('+matById(proj().material).name+')',fmt(designVol()/1000*matById(proj().material).density,0)+' g'],['Bounding box',p.w+' × '+p.d+' × '+(p.t+(dsnOn(DSN_FEATS[2])?p.bossH:0))+' mm'],['Features in model',dsnActiveCount()+' of '+dsnFeatCount()]]));
+  h+=dsnKernelSec();
   return h;
 }
 RENDER.design=function(app){
