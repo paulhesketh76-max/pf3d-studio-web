@@ -14,7 +14,7 @@ var DETACHED=false;
 var SYNC_STATE_KEY='pf3d-studio-state-v1';
 var syncBC=null, syncLive=false, syncApplying=false, lastSyncHash='';
 var openAppsReg={};
-function syncSnapshot(){ return { projectIdx:S.projectIdx, projects:S.projects, model:(S.model? modelMetaOf(S.model):null), tasks:S.tasks, miles:S.miles, delivs:S.delivs, releases:S.releases, vault:S.vault, events:S.events, seq:S.seq, syncOn:S.sync, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated }; }
+function syncSnapshot(){ return { projectIdx:S.projectIdx, projects:S.projects, model:(S.model? modelMetaOf(S.model):null), tasks:S.tasks, miles:S.miles, delivs:S.delivs, releases:S.releases, vault:S.vault, events:S.events, seq:S.seq, syncOn:S.sync, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, printerTune:(S.profile&&S.profile.printerTune)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated }; }
 function syncHash(snap){ try{ return JSON.stringify(snap); }catch(e){ return ''; } }
 function postState(){ var snap=syncSnapshot(); lastSyncHash=syncHash(snap); try{ if(syncBC) syncBC.postMessage({kind:'state', from:WIN_ID, app:S.route, detached:DETACHED, snap:snap}); }catch(e){} try{ localStorage.setItem(SYNC_STATE_KEY, JSON.stringify({from:WIN_ID, ts:Date.now(), snap:snap})); }catch(e){} }
 function postPresence(){ try{ if(syncBC) syncBC.postMessage({kind:'presence', from:WIN_ID, app:S.route, detached:DETACHED}); }catch(e){} }
@@ -37,7 +37,7 @@ function applySyncSnapshot(snap){ if(!snap) return; var h=syncHash(snap); if(!h 
     if(snap.delivs) S.delivs=snap.delivs;
     if(snap.releases) S.releases=snap.releases;
     if(snap.vault){ S.vault=snap.vault; suiteMigrate(); }
-    if(Array.isArray(snap.printers)||Array.isArray(snap.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(snap.printers)) S.profile.printers=snap.printers; if(snap.printerOverrides) S.profile.printerOverrides=snap.printerOverrides; if(Array.isArray(snap.customPrinters)) S.profile.customPrinters=snap.customPrinters; }
+    if(Array.isArray(snap.printers)||Array.isArray(snap.customPrinters)){ if(!S.profile) S.profile={name:'Paul Hesketh', email:'paulhesketh76@gmail.com'}; if(Array.isArray(snap.printers)) S.profile.printers=snap.printers; if(snap.printerOverrides) S.profile.printerOverrides=snap.printerOverrides; if(snap.printerTune) S.profile.printerTune=snap.printerTune; if(Array.isArray(snap.customPrinters)) S.profile.customPrinters=snap.customPrinters; }
     if(snap.activeMachine && typeof PRT!=='undefined' && snap.activeMachine!==PRT.machine && typeof prtMachine==='function'){ PRT.machine=snap.activeMachine; PRT.layer=prtLayerFor(prtMachine()); }
     if(snap.events) S.events=snap.events;
     if(typeof snap.seq==='number' && snap.seq>S.seq) S.seq=snap.seq;
