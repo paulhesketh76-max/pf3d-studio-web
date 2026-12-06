@@ -5,6 +5,10 @@
   --ink:#eceef0; --ink2:#b9bec6; --mut:#8b929c;
   --pap:#ff7a1a; --pap2:#ff8f3d; --amb:#ffb03a; --sil:#c9ced4;
   --ok:#3fce7c; --warn:#ffb03a; --bad:#ff5f57; --info:#7fb4c7;
+  /* light work area (6 Dec 2026, Paul: main work area light, menus stay anthracite + papaya) */
+  --work:#f2f3f5; --work2:#ffffff; --workline:#d8dce1; --workline2:#c3c9d1;
+  --workink:#1d1f23; --workink2:#454b53; --workmut:#68707a;
+  --workok:#1e7a44; --workwarn:#8a5a00; --workbad:#b3261e; --workinfo:#2e6b7e; --workamb:#8a5a00; --workpap2:#b34a00;
   --mono:ui-monospace,'SF Mono',SFMono-Regular,Menlo,Consolas,monospace;
   --sans:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,'Helvetica Neue',Arial,sans-serif;
   --rad:8px;
@@ -87,8 +91,54 @@ body.is-mobile .notifbtn{width:44px;height:44px;min-height:44px}
 .rail button:hover{background:var(--panel2);color:#fff}
 .rail button.on{background:var(--panel3);color:#fff;border-left-color:var(--pap)}
 .rail button .n{margin-left:auto;font-family:var(--mono);font-size:11px;color:var(--mut)}
-.center{overflow:auto;padding:14px;min-width:0;display:flex;flex-direction:column;background:
-  radial-gradient(circle at 88% -10%,rgba(255,122,26,.05),transparent 42%),var(--bg)}
+/* ---------- light work area (suite-wide, 6 Dec 2026) ----------
+   The central work surface is light (#f2f3f5); every surrounding menu stays
+   anthracite + papaya. The remap below re-points the shared tokens ONLY inside
+   .center, so every app's work content (cards, tables, lists, inputs) flips to
+   light with dark text while the top bar, quick dock, rail, inspector, bottom
+   panel and status strip keep the dark tokens. Papaya stays the accent. */
+.center{overflow:auto;padding:14px;min-width:0;display:flex;flex-direction:column;background:var(--work);color:var(--workink);
+  --bg:var(--work); --bg2:var(--work2); --panel:var(--work2); --panel2:#e9ebee; --panel3:#dde1e6;
+  --line:var(--workline); --line2:var(--workline2);
+  --ink:var(--workink); --ink2:var(--workink2); --mut:var(--workmut); --sil:#3c424a;
+  --ok:var(--workok); --warn:var(--workwarn); --bad:var(--workbad); --info:var(--workinfo); --amb:var(--workamb); --pap2:var(--workpap2)}
+/* The main work window is light (v5.21): the 3D viewport (.vp, THREE clear
+   colour 0xf2f3f5), the Design sketch canvas (.sketchwrap) and the Print paint /
+   layer canvases all sit on the light work surface, so they use the light
+   .center tokens — no dark restore here. Only content-driven dark islands stay
+   dark: generated-image previews (Generate), label canvases showing generated
+   images (Split tags, Texture maps) and the Studio empty hero (.shell-empty,
+   decorative branded backdrop). */
+/* Hardcoded light-on-dark text that the token remap cannot reach. */
+.center button:hover{color:var(--workink)}
+.center button.primary:hover{background:var(--pap);color:#16100a}
+.center .tabs button.on{color:var(--workink)}
+.center .rtabs button:hover,.center .rtabs button.on{color:var(--workink)}
+.center .tool:hover,.center .tool.on{color:var(--workink)}
+.center .doctabs button.on{color:var(--workink)}
+.center .cfgrow button.on{color:var(--workink)}
+.center .note{color:#7a4a16}
+.center .note.blue{color:#1f4e5f}
+.center .log div{border-bottom-color:#d8dce1}
+/* ---------- menu cards inside the light work area (v5.22, Paul 6 Dec 2026) ----------
+   Cards that LIST or MANAGE items are menus, not work content: they stay
+   anthracite + papaya. A .menucard restores the dark token set for its whole
+   subtree, so .card, .chip, .kv, buttons, inputs and .mut inside it render
+   exactly as they do in the surrounding chrome. Cards showing actual work
+   content (slice results, orientation, strength, validity, estimates, paint
+   canvases, reports) keep the light .center tokens. The overrides below
+   cover the .center rules that hardcode light values instead of tokens. */
+.center .menucard{
+  --bg:#0b0c0e; --bg2:#101215; --panel:#15171b; --panel2:#1b1e23; --panel3:#22262c;
+  --line:#2b2f36; --line2:#3a3f47;
+  --ink:#eceef0; --ink2:#b9bec6; --mut:#8b929c; --sil:#c9ced4;
+  --ok:#3fce7c; --warn:#ffb03a; --bad:#ff5f57; --info:#7fb4c7; --amb:#ffb03a; --pap2:#ff8f3d;
+  background:var(--panel); color:var(--ink)}
+.center .menucard button:hover{color:#fff}
+.center .menucard .note{color:#f3d9ae}
+.center .menucard .note.blue{color:#cfe6ee}
+.center .menucard .log div{border-bottom-color:#22262c}
+.center .menucard .chip.tech{border-color:var(--pap);color:var(--pap2)}
 .center>.vp{flex:1 0 auto}
 .split{position:relative;touch-action:none;z-index:5}
 .split-v{cursor:col-resize}
@@ -152,10 +202,10 @@ tbody tr{cursor:default} tbody tr.clickable{cursor:pointer} tbody tr.clickable:h
 .log{font-family:var(--mono);font-size:11.5px;color:var(--ink2)}
 .log div{padding:2px 0;border-bottom:1px dashed #22262c}
 .log .t{color:var(--mut)}
-.vp{position:relative;background:#060708;border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;min-height:320px}
+.vp{position:relative;background:var(--work);border:1px solid var(--line);border-radius:var(--rad);overflow:hidden;min-height:320px}
 .vp canvas{display:block;width:100%;height:100%}
 .vp .vptools{position:absolute;top:8px;left:8px;display:flex;gap:5px;flex-wrap:wrap;z-index:3}
-.vp .vptools button{background:rgba(20,22,26,.88)}
+.vp .vptools button{background:rgba(20,22,26,.88);color:#eceef0}
 .vp .vphint{position:absolute;bottom:8px;left:10px;color:var(--mut);font-size:11px;z-index:3}
 .vp .vpfallback{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:var(--mut);padding:20px;text-align:center}
 .spldims{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:6px 0 4px}
@@ -178,7 +228,7 @@ input[type=range]{width:100%}
 .note.blue{border-color:#2c4a56;background:rgba(127,180,199,.07);color:#cfe6ee}
 .legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11.5px;color:var(--ink2)}
 .legend i{width:22px;height:9px;display:inline-block;border-radius:3px;vertical-align:middle;margin-right:5px}
-.paintcv{width:100%;height:auto;display:block;background:#0a0b0d;border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
+.paintcv{width:100%;height:auto;display:block;background:var(--work);border:1px solid var(--line);border-radius:8px;touch-action:none;cursor:crosshair}
 .zchip{display:inline-flex;align-items:center;gap:6px}
 .zchip .zd{width:10px;height:10px;border-radius:50%;flex:none;display:inline-block}
 
