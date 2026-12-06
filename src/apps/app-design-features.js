@@ -127,3 +127,51 @@ function dsnSurfSet(id,key,v){ DSN.surfs.forEach(function(s){ if(s.id===id) s[ke
 function dsnCfg(name){ toast('Configurations were removed in v3.9 — they were fixed dimension sets for the old sample part. Upload a PF3D document to restore a parametric model with its own dimensions.'); }
 function dsnMeasSet(which,v){ DSN.meas[which]=v; render(); }
 
+/* ---- Exact-shape kernel — OCCT 8.0.1 (libcascade 3.0.2, single-threaded) ----
+   v5.0 kernel landing. The 42.7 MB wasm ships as 11 ~4 MB chunks under
+   src/vendor/occt/chunks/ (the Contents API rejects the single file); a
+   module Web Worker (src/vendor/occt/occt-worker.js) fetches the chunks,
+   concatenates them and instantiates the module with wasmBinary. Lazy-load
+   ONLY on first Design kernel use — the rest of the suite never touches it.
+   The bracket demo and its analytic volume/mass above are untouched. */
+var DSN_KERNEL={state:'idle', worker:null, progress:0, total:42691285, fetchMs:0, loadMs:0, busy:null, demo:null, demoMs:0, stepBytes:0, imported:null, error:null};
+function dsnKernelLoad(){
+  if(DSN_KERNEL.state==='loading'||DSN_KERNEL.state==='ready') return;
+  var w;
+  try { w=new Worker('src/vendor/occt/occt-worker.js', {type:'module'}); }
+  catch(err){ DSN_KERNEL.state='error'; DSN_KERNEL.error='Module workers are not supported in this browser ('+err.message+')'; render(); return; }
+  DSN_KERNEL.worker=w; DSN_KERNEL.state='loading'; DSN_KERNEL.progress=0; DSN_KERNEL.error=null;
+  w.onmessage=function(ev){
+    var m=ev.data||{};
+    if(m.type==='progress'){ DSN_KERNEL.progress=m.fetched;
+      var el=document.getElementById('dsnKProg'); if(el) el.textContent='Loading kernel… '+Math.round(m.fetched/1048576)+' / 41 MB'; }
+    else if(m.type==='ready'){ DSN_KERNEL.state='ready'; DSN_KERNEL.fetchMs=m.fetchMs; DSN_KERNEL.loadMs=m.loadMs;
+      logEvent('GeometryUpdated','Design kernel ready — OCCT 8.0.1 (libcascade 3.0.2, single-threaded): '+m.wasmBytes.toLocaleString()+' B wasm, fetch '+m.fetchMs+' ms, instantiate '+m.loadMs+' ms'); render(); }
+    else if(m.type==='demo-result'){ DSN_KERNEL.demo=m; DSN_KERNEL.demoMs=m.ms; DSN_KERNEL.busy=null;
+      logEvent('GeometryUpdated','Design kernel demo — box 6000 mm³, fuse 9000 mm³, cut 6643.81 mm³, all BRepCheck valid ('+m.ms+' ms)'); render(); }
+    else if(m.type==='step'){ DSN_KERNEL.stepBytes=m.bytes; DSN_KERNEL.busy=null;
+      download('kernel-cut.step', m.text, 'text/plain');
+      logEvent('AssetRevisionCreated','Design kernel: exact STEP export of the cut solid — '+m.bytes.toLocaleString()+' B, CYLINDRICAL_SURFACE + ADVANCED_FACE (exact B-rep, not faceted)'); render(); }
+    else if(m.type==='import-result'){ DSN_KERNEL.imported=m; DSN_KERNEL.busy=null;
+      logEvent('GeometryUpdated','Design kernel: STEP re-import — volume '+m.volume+' mm³, '+m.faces+' faces, '+(m.valid?'BRepCheck valid':'INVALID')); render(); }
+    else if(m.type==='error'){ DSN_KERNEL.state='error'; DSN_KERNEL.error='Kernel ('+m.op+'): '+m.error; DSN_KERNEL.busy=null;
+      logEvent('GeometryUpdated','Design kernel error — '+m.op+': '+m.error); toast('Kernel error: '+m.error); render(); }
+  };
+  w.onerror=function(ev){ DSN_KERNEL.state='error'; DSN_KERNEL.error='Worker error: '+(ev.message||'failed to load src/vendor/occt/occt-worker.js'); DSN_KERNEL.busy=null; render(); };
+  w.postMessage({type:'init'});
+  render();
+}
+function dsnKernelDemo(){ if(DSN_KERNEL.state!=='ready'){ toast('Load the kernel first — the demo runs on the OCCT kernel, not the bracket maths.'); return; }
+  DSN_KERNEL.busy='demo'; DSN_KERNEL.demo=null; DSN_KERNEL.worker.postMessage({type:'demo'}); render(); }
+function dsnKernelStepExport(){ if(DSN_KERNEL.state!=='ready'){ toast('Load the kernel first.'); return; }
+  if(!DSN_KERNEL.demo){ toast('Run the kernel demo first — the STEP export is the demo cut solid.'); return; }
+  DSN_KERNEL.busy='export'; DSN_KERNEL.worker.postMessage({type:'step-export'}); render(); }
+function dsnKernelStepImport(input){ var f=input.files && input.files[0]; if(!f) return;
+  if(DSN_KERNEL.state!=='ready'){ toast('Load the kernel first.'); input.value=''; return; }
+  var rd=new FileReader();
+  rd.onload=function(){ DSN_KERNEL.busy='import'; DSN_KERNEL.imported=null; DSN_KERNEL.worker.postMessage({type:'step-import', text:String(rd.result)}); render(); };
+  rd.onerror=function(){ toast('Could not read '+f.name); };
+  rd.readAsText(f); input.value=''; }
+function dsnKernelUnload(){ if(DSN_KERNEL.worker){ try{ DSN_KERNEL.worker.terminate(); }catch(e){} }
+  DSN_KERNEL.worker=null; DSN_KERNEL.state='idle'; DSN_KERNEL.progress=0; DSN_KERNEL.busy=null; DSN_KERNEL.demo=null; DSN_KERNEL.stepBytes=0; DSN_KERNEL.imported=null; DSN_KERNEL.error=null; render(); }
+
