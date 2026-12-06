@@ -1120,7 +1120,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s beam check — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.4 — Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree is the next slice) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.5 — CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree is the next slice) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -2136,7 +2136,7 @@ function ctlSection(step){
     '<div class="grid g2" style="margin-top:12px"><div class="card clickable" tabindex="0" role="button" onclick="ctlDashGo(\'tokens\')" onkeydown="ctlCardKey(event,\'tokens\')"><h3>Token consumption — last 14 days (from the ledger)<span class="card-go">›</span></h3>'+ctlBarChart(dayVals, labels)+'</div>'+
     '<div class="card clickable" tabindex="0" role="button" onclick="ctlDashGo(\'seats\')" onkeydown="ctlCardKey(event,\'seats\')"><h3>Seats by licence<span class="card-go">›</span></h3>'+CTL.licences.map(function(l){ var u2=ctlSeatsUsed(l.id); return '<div class="ctl-dash-row" style="margin-bottom:10px" onclick="event.stopPropagation();setStep(\'control\',\'seats\')"><div class="spread"><span class="small">'+esc(l.product)+'</span><span class="mono small">'+u2+' / '+l.seats+' <span class="row-go">›</span></span></div><div class="bar" style="margin-top:4px"><i class="'+(u2>=l.seats?'warn':'ok')+'" style="width:'+(l.seats?Math.round(u2/l.seats*100):0)+'%"></i></div></div>'; }).join('')+'<h3 style="margin-top:14px">Users by role</h3>'+Object.keys(CTL_ROLES).map(function(r){ var n=CTL.users.filter(function(x){return x.role===r;}).length; return '<div class="spread ctl-dash-row" style="margin-bottom:4px" onclick="event.stopPropagation();ctlDashRoleGo(\''+r+'\')"><span class="small">'+CTL_ROLES[r]+'</span><span><b class="mono">'+n+'</b> <span class="row-go">›</span></span></div>'; }).join('')+'</div></div>'+
     '<div class="card clickable" style="margin-top:12px" tabindex="0" role="button" onclick="ctlDashGo(\'audit\')" onkeydown="ctlCardKey(event,\'audit\')"><h3>Recent audit activity — five most recent<span class="card-go">›</span></h3><div class="log">'+CTL.audit.slice(0,5).map(function(a,i){ return '<div class="ctl-audit-row" tabindex="0" onclick="event.stopPropagation();ctlAuditDetail('+i+',true)" onkeydown="ctlAuditKey(event,'+i+',true)"><span class="t">'+esc(a.t)+'</span> <b style="color:var(--amb)">'+esc(a.cat)+'</b> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'<span class="row-go">›</span></div>'; }).join('')+'</div><div class="row" style="margin-top:8px"><button class="small" onclick="event.stopPropagation();setStep(\'control\',\'audit\')">Open audit trail</button>'+(openAlerts?'<button class="small" onclick="event.stopPropagation();setStep(\'control\',\'security\')">Review '+openAlerts+' open alert'+(openAlerts>1?'s':'')+'</button>':'')+'</div></div>';
-    insp=inspSection('Console status', kv([['Console','PF3DControl — build v5.4'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. Every figure on this dashboard is computed live from the stored console state. The identity, licensing and token <i>services</i> are not real: there is no server behind this console yet, and it does not pretend otherwise.</p>');
+    insp=inspSection('Console status', kv([['Console','PF3DControl — build v5.5'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. Every figure on this dashboard is computed live from the stored console state. The identity, licensing and token <i>services</i> are not real: there is no server behind this console yet, and it does not pretend otherwise.</p>');
   }
   return {center:center, insp:insp};
 }
@@ -7916,26 +7916,192 @@ function printRelease(){ if(!modelLoaded()){ toast('No model loaded — upload a
   for(var i=0;i<PRT_SPOOLS.length;i++){ if(PRT_SPOOLS[i].id===batch) PRT_SPOOLS[i].left=Math.max(0,PRT_SPOOLS[i].left-grams); }
   var el=document.getElementById('prtOut'); if(el) el.innerHTML='<p class="small ok" style="margin-top:10px">✓ Released by Paul — approval recorded in the event log. Job queued on the '+esc(E.mc.name)+' profile. History record written and a released asset filed in PFVault; batch '+batch+' drawn down by '+grams+' g.</p>'; toast('Print job released — history, Vault asset and material batch updated.'); }
 
-/* ================= PF3DCNC ================= */
-var CNC={op:'Pocket', feed:1200, sim:0, playing:false};
-function cncCycleMins(){ return null; } /* PLANNED: no toolpath engine exists yet — not priced */
-function cncUnitCost(){ return null; } /* PLANNED: Manufacture labels its CNC figure an assumption until this returns a number */
+/* ================= PF3DCNC =================
+   2.5D toolpath engine (sprint week 3, gap 3). Real toolpaths via the
+   CAM engine in src/vendor/cam/cam-engine.js (clipper2-wasm 0.4.0
+   offsets + validated generic 3-axis VMC post). Cycle time and unit
+   cost are computed from the toolpath move ledger — never estimated.
+   3D surfacing is NOT in this slice (stretch, after 2.5D). No tabs on
+   the profile cut yet; no rest machining; no boring. Tool-library
+   feeds/speeds exist for Alu 6082 only — other materials refuse
+   generation with a named message rather than invented feeds. */
+var CNC={op:'Pocket', feed:900, sim:0, playing:false,
+  mat:'Alu 6082', job:null, engineState:'idle', engineError:null, clashTest:null,
+  params:{pocketOn:true, pocketW:40, pocketH:20, pocketR:4, pocketDepth:6, holesOn:true, holeDia:5, holeX:30, holeY:20}};
+
+/* ---- Cycle time / unit cost: real numbers from the toolpath ledger.
+   Manufacture prices CNC from these; null until a fresh job exists, so
+   Manufacture keeps labelling its figure an assumption (correctly). ---- */
+function cncModelKey(){
+  if(!S.model) return '';
+  var d=S.model.dims||[];
+  return (S.model.checksum||'')+'|e'+(S.model.editRev||0)+'|'+d.join('x');
+}
+function cncIsStale(){
+  if(!CNC.job) return true;
+  if(CNC.job.stale) return true;
+  if(CNC.job.modelKey!==cncModelKey()){ CNC.job.stale=true; return true; }
+  return false;
+}
+function cncCycleMins(){
+  if(!CNC.job || cncIsStale()) return null;
+  return CNC.job.cycleMins;
+}
+function cncUnitCost(){
+  var m=cncCycleMins(); if(m==null) return null;
+  /* Machine £42/hr + £6.20 tool wear + £1.80 setup — the same constants
+     Manufacture's CNC assumption uses (app-manufacture.js); the cycle
+     time multiplying them is now computed, not the assumed 30.5 min.
+     Per-tool wear and stock cost arrive with Materials (gap 12). */
+  return m*42/60+6.20+1.80;
+}
+function cncEngine(){ return (typeof window!=='undefined' && window.CAMENGINE) || (typeof CAMENGINE!=='undefined' ? CAMENGINE : null); }
+function cncSetJobForTest(job, key){ CNC.job=job; job.modelKey=key; job.stale=false; return job; } /* harness hook only */
+function cncMarkStale(){ if(CNC.job) CNC.job.stale=true; }
+function cncParam(key, val){ CNC.params[key]=val; cncMarkStale(); render(); }
+
+/* ---- Engine lazy-load (same pattern as Mesh's meshoptimizer loader):
+   vendor files stay separate under src/vendor/cam/, loaded on first
+   Generate only. Assembler must ship cam-engine.js, clipper2z.js and
+   clipper2z.wasm there; nothing is inlined into index.html. ---- */
+var CNC_LIB=null, CNC_LIB_PROMISE=null;
+function cncLoadScript(src){
+  return new Promise(function(res, rej){
+    var s=document.createElement('script'); s.src=src;
+    s.onload=function(){ res(); };
+    s.onerror=function(){ rej(new Error('could not load '+src)); };
+    document.head.appendChild(s);
+  });
+}
+function cncEngineInit(){
+  if(typeof window==='undefined') return Promise.reject(new Error('CAM engine needs a browser window'));
+  if(CNC_LIB) return Promise.resolve(CNC_LIB);
+  if(CNC_LIB_PROMISE) return CNC_LIB_PROMISE;
+  CNC_LIB_PROMISE=(cncEngine()? Promise.resolve() : cncLoadScript('src/vendor/cam/cam-engine.js'))
+    .then(function(){
+      if(!cncEngine()) throw new Error('cam-engine.js loaded but window.CAMENGINE is missing');
+      return (typeof window.Clipper2ZFactory==='function') ? Promise.resolve() : cncLoadScript('src/vendor/cam/clipper2z.js');
+    })
+    .then(function(){
+      if(typeof window.Clipper2ZFactory!=='function') throw new Error('clipper2z.js loaded but window.Clipper2ZFactory is missing');
+      return window.Clipper2ZFactory({locateFile:function(f){ return 'src/vendor/cam/'+f; }});
+    })
+    .then(function(lib){ CNC_LIB=lib; return lib; })
+    .catch(function(e){ CNC_LIB_PROMISE=null; CNC.engineError=String((e&&e.message)||e); throw e; });
+  return CNC_LIB_PROMISE;
+}
+function cncGenerateFromLib(lib){
+  var eng=cncEngine(); if(!eng) throw new Error('CAM engine not loaded');
+  if(!modelLoaded() || !S.model.dims) throw new Error('No model dimensions — upload a model first');
+  var d=S.model.dims, p=CNC.params;
+  var spec={ partW:d[0], partH:d[1], cornerR:Math.min(5, Math.min(d[0], d[1])/4), partThick:d[2], material:CNC.mat,
+    feedOverride:CNC.feed,
+    pocket: p.pocketOn? {w:p.pocketW, h:p.pocketH, r:p.pocketR, depth:p.pocketDepth} : null,
+    holes: p.holesOn? [{x:p.holeX, y:p.holeY, dia:p.holeDia}, {x:-p.holeX, y:p.holeY, dia:p.holeDia}, {x:-p.holeX, y:-p.holeY, dia:p.holeDia}, {x:p.holeX, y:-p.holeY, dia:p.holeDia}] : [] };
+  var job=eng.generateJob(lib, spec);
+  job.modelKey=cncModelKey(); job.stale=false;
+  CNC.job=job; CNC.clashTest=null; CNC.engineState='ready'; CNC.engineError=null;
+  return job;
+}
+function cncGenerate(){
+  CNC.engineState='loading'; CNC.engineError=null; render();
+  cncEngineInit().then(function(lib){
+    try { cncGenerateFromLib(lib); }
+    catch(e){ CNC.engineState='error'; CNC.engineError=String((e&&e.message)||e); }
+    render();
+  }).catch(function(e){ CNC.engineState='error'; CNC.engineError=String((e&&e.message)||e); render(); });
+}
+function cncTestClash(){
+  /* Proof the collision check works: put a toe clamp across the profile
+     path and ask the checker to find it. The real job is untouched. */
+  var eng=cncEngine();
+  if(!CNC.job || !eng){ toast('Generate toolpaths first'); return; }
+  var fixtures=CNC.job.fixtures.concat([{id:'CLAMP-TEST', kind:'hard', x0:38, x1:46, y0:-7, y1:7, z0:-12, z1:-2}]);
+  CNC.clashTest=eng.checkCollisions(CNC.job, fixtures);
+  render();
+}
+function cncSimSvg(){
+  var sim=CNC.job.sim, h=sim.heights, nx=sim.nx, ny=sim.ny;
+  var cols=45, rows=35, cw=10, ch=10, out=['<svg width="'+(cols*cw)+'" height="'+(rows*ch)+'" viewBox="0 0 '+(cols*cw)+' '+(rows*ch)+'" style="max-width:100%;border:1px solid var(--line);display:block">'];
+  function shade(z){
+    if(z<=-11.9) return '#1a1a1a';
+    var t=Math.max(0, Math.min(1, (z+12)/12));
+    var v=Math.round(26+ (216-26)*t);
+    return 'rgb('+v+','+v+','+v+')';
+  }
+  for(var r=0;r<rows;r++) for(var c=0;c<cols;c++){
+    var ix=Math.floor((c+0.5)*nx/cols), iy=Math.floor((r+0.5)*ny/rows);
+    out.push('<rect x="'+(c*cw)+'" y="'+(r*ch)+'" width="'+cw+'" height="'+ch+'" fill="'+shade(h[iy*nx+ix])+'"/>');
+  }
+  out.push('</svg>');
+  return out.join('');
+}
 RENDER.cnc=function(app){
   var step=S.step.cnc, hasM=modelLoaded();
   var rail=[{title:'PF3DCNC',items:[{id:'ops',label:'Operations (2.5D)'},{id:'sim',label:'Simulation'},{id:'post',label:'Post-processing'}]}];
   var center='', insp='';
-  var setupInsp=inspSection('Setup', kv([['Model',hasM? esc(S.model.name):'—'],['Stock','Sized from the loaded model once operations exist'],['Work offset','G54 — front-left-top'],['Machine','3-axis VMC (generic post)'],['Total cycle','Not priced yet — cncCycleMins() is PLANNED']]));
-  if(!hasM){ center='<div class="card">'+modelEmptyState('PF3DCNC','generate 2.5D operations from it')+'<p class="small mut" style="margin-top:8px">The operation list from the sample part is hidden until a model is loaded — and stays empty afterwards until a real toolpath engine exists.</p></div>';
+  var cyc=cncCycleMins(), unit=cncUnitCost();
+  var stockTxt=CNC.job? CNC.job.stock.x+' × '+CNC.job.stock.y+' × '+(CNC.job.stock.zTop-CNC.job.stock.zBot)+' mm (from the part)' : 'Sized from the loaded model on generation';
+  var setupInsp=inspSection('Setup', kv([['Model',hasM? esc(S.model.name):'—'],['Stock',stockTxt],['Work offset','G54 — front-left-top'],['Machine','3-axis VMC (generic post)'],['Total cycle', cyc==null? 'Not priced yet — generate toolpaths' : fmt(cyc,2)+' min (computed from toolpath)'],['Unit cost', unit==null? '—' : '£'+fmt(unit,2)]]));
+  if(!hasM){ center='<div class="card">'+modelEmptyState('PF3DCNC','generate 2.5D operations from it')+'<p class="small mut" style="margin-top:8px">Operations, simulation and posting all need a loaded model.</p></div>';
     insp=setupInsp; }
-  else if(step==='ops'){ center='<h2 style="font-size:17px;margin-bottom:8px">Operations — '+esc(S.model.name)+'</h2><div class="card"><h3>Operation generation is not yet built</h3><p class="small" style="color:var(--ink2)">PF3DCNC has no 2.5D feature-recognition or toolpath engine in this build, so no operations are listed for your model. Listing the sample part\'s operations (facing, pocket, profile, drilling — 30.5 min) against your upload would be wrong, so the table stays empty until the engine exists. The operation vocabulary — Facing / Pocket / Profile / Drilling — and the feed default below are kept as settings.</p><div class="field" style="max-width:260px;margin-top:10px"><label>Feed override — <b class="mono" style="color:var(--ink)">'+CNC.feed+' mm/min</b></label><input type="range" min="400" max="2400" step="100" value="'+CNC.feed+'" oninput="CNC.feed=Number(this.value);render()"></div></div>';
-    insp=setupInsp; }
-  else if(step==='sim'){ center='<h2 style="font-size:17px;margin-bottom:8px">Simulation</h2><div class="card"><p class="small" style="color:var(--ink2)">Nothing to simulate — operation generation from uploaded models is not yet built (see Operations). Simulation returns with the toolpath engine.</p></div>';
-    insp=inspSection('Checks','<p class="small mut">Gouge, collision and holder-clearance checks run against generated toolpaths; none exist yet for the loaded model.</p>'); }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Post-processing</h2><div class="card"><h3>Generic 3-axis post (Mach3-style)</h3><p class="small mut">No operation sheet can be posted — no operations exist for the loaded model, and this build will not export the sample part\'s sheet against your upload.</p><div class="row"><button disabled>Download operation sheet — needs generated operations</button></div></div>';
-    insp=inspSection('Rule','<p class="small mut">Posted code is a manufacturing-critical output: it leaves the app only through an explicit export, with the operation sheet attached — and only once real operations exist.</p>'); }
+  else if(step==='ops'){
+    var p=CNC.params, d=S.model.dims||[];
+    var stale=CNC.job && cncIsStale();
+    var opsHtml='';
+    if(CNC.job){
+      opsHtml='<table style="margin-top:12px"><thead><tr><th>Op</th><th>Tool</th><th>Spindle</th><th>Feed cut</th><th>Feed plunge</th><th>Passes</th><th>Depth</th><th>Notes</th></tr></thead><tbody>'
+        +CNC.job.ops.map(function(o,i){ return '<tr><td><b>OP'+(i+1)+' '+o.type+'</b></td><td class="mono">'+o.tool+'</td><td class="mono">S'+o.spindle+'</td><td class="mono">'+o.feedCut+'</td><td class="mono">'+o.feedPlunge+'</td><td class="mono">'+o.passes+'</td><td class="mono">Z'+o.z+'</td><td class="small">'+esc(o.note)+'</td></tr>'; }).join('')+'</tbody></table>'
+        +'<dl class="kv" style="margin-top:12px"><dt>Cycle time (computed)</dt><dd>'+fmt(CNC.job.cycleMins,2)+' min — cut '+Math.round(CNC.job.ledger.cutLen)+' mm, rapid '+Math.round(CNC.job.ledger.rapidLen)+' mm, plunge '+Math.round(CNC.job.ledger.plungeLen)+' mm, '+CNC.job.ledger.toolChanges+' tool change(s)</dd><dt>G-code</dt><dd>'+CNC.job.lines.length+' lines, post '+(CNC.job.validation.valid? 'VALIDATED' : 'REJECTED')+' for the generic 3-axis VMC</dd><dt>Unit cost</dt><dd>'+(unit==null? '—' : '£'+fmt(unit,2))+'</dd></dl>';
+    }
+    center='<h2 style="font-size:17px;margin-bottom:8px">Operations — '+esc(S.model.name)+'</h2>'
+      +(stale? '<div class="note" style="margin-bottom:10px"><b>Toolpaths stale.</b> The Design model (or the operation settings) changed since these toolpaths were generated — regenerate before simulating or posting.</div>' : '')
+      +(CNC.engineError? '<div class="note" style="margin-bottom:10px"><b>Engine error:</b> '+esc(CNC.engineError)+'</div>' : '')
+      +'<div class="card"><h3>2.5D operation set</h3><p class="small" style="color:var(--ink2)">Stock is sized from the loaded model ('+(d.length? d[0]+' × '+d[1]+' × '+d[2]+' mm' : '—')+', 5 mm margin, 1 mm facing stock). The outline is the model footprint; pocket and hole features are entered below — automatic feature recognition arrives with the Design kernel (gap 2), so these are user-entered, not recognised.</p>'
+      +'<div class="grid g2" style="margin-top:10px">'
+      +'<div class="field"><label>Material — feeds/speeds from the tool library</label><select onchange="CNC.mat=this.value;cncMarkStale();render()"><option'+(CNC.mat==='Alu 6082'?' selected':'')+'>Alu 6082</option></select><p class="tiny mut">Alu 6082 only in this slice — other materials need Materials (gap 12) data; generation refuses rather than inventing feeds.</p></div>'
+      +'<div class="field"><label>Feed override — <b class="mono" style="color:var(--ink)">'+CNC.feed+' mm/min</b> (library: 900)</label><input type="range" min="400" max="2400" step="100" value="'+CNC.feed+'" oninput="CNC.feed=Number(this.value);cncMarkStale();render()"></div>'
+      +'<div class="field"><label><input type="checkbox" '+(p.pocketOn?'checked':'')+' onchange="cncParam(\'pocketOn\',this.checked)"> Pocket</label><div class="row"><input type="number" style="width:70px" value="'+p.pocketW+'" onchange="cncParam(\'pocketW\',Number(this.value))" title="Pocket width mm"> × <input type="number" style="width:70px" value="'+p.pocketH+'" onchange="cncParam(\'pocketH\',Number(this.value))" title="Pocket height mm"> R<input type="number" style="width:60px" value="'+p.pocketR+'" onchange="cncParam(\'pocketR\',Number(this.value))" title="Corner radius mm"> × <input type="number" style="width:60px" value="'+p.pocketDepth+'" onchange="cncParam(\'pocketDepth\',Number(this.value))" title="Depth mm"> deep</div></div>'
+      +'<div class="field"><label><input type="checkbox" '+(p.holesOn?'checked':'')+' onchange="cncParam(\'holesOn\',this.checked)"> Drilled holes (4×, rectangular pattern)</label><div class="row">Ø<input type="number" style="width:60px" value="'+p.holeDia+'" onchange="cncParam(\'holeDia\',Number(this.value))" title="Hole diameter mm"> at ±<input type="number" style="width:60px" value="'+p.holeX+'" onchange="cncParam(\'holeX\',Number(this.value))" title="Half-spacing X mm"> × ±<input type="number" style="width:60px" value="'+p.holeY+'" onchange="cncParam(\'holeY\',Number(this.value))" title="Half-spacing Y mm"></div></div>'
+      +'</div><div class="row" style="margin-top:12px"><button class="primary" onclick="cncGenerate()">'+(CNC.engineState==='loading'? 'Loading CAM engine…' : (CNC.job? 'Regenerate toolpaths' : 'Generate toolpaths'))+'</button>'+(CNC.job? '<span class="small mut">Engine: clipper2-wasm 0.4.0 offsets, generic 3-axis VMC post</span>' : '<span class="small mut">Engine loads on first use (clipper2-wasm, ~95 KB gz)</span>')+'</div>'
+      +opsHtml+'</div>';
+    insp=setupInsp+inspSection('Tool library', '<p class="small">T1 — Ø6 3-flute flat end mill, S12000, F900 cut / F300 plunge.<br>T2 — Ø5 2-flute twist drill, S12000, F150 (G81).<br>Feeds/speeds are per material; Alu 6082 only in this slice.</p>');
+  }
+  else if(step==='sim'){
+    if(!CNC.job){ center='<h2 style="font-size:17px;margin-bottom:8px">Simulation</h2><div class="card"><p class="small" style="color:var(--ink2)">Nothing to simulate yet — generate toolpaths in Operations first.</p></div>'; }
+    else {
+      var sim=CNC.job.sim, col=CNC.job.collisions;
+      center='<h2 style="font-size:17px;margin-bottom:8px">Simulation — remaining stock vs part</h2>'
+        +(cncIsStale()? '<div class="note" style="margin-bottom:10px"><b>Toolpaths stale.</b> Regenerate in Operations — this simulation is for the previous model.</div>' : '')
+        +'<div class="card"><h3>Stock removal (heightfield, '+sim.cellMm+' mm grid)</h3>'+cncSimSvg()
+        +'<p class="small mut" style="margin-top:8px">Dark = cut through to Z−12, mid-grey = pocket floor Z−6, light = faced top Z0. Top view, stock '+CNC.job.stock.x+' × '+CNC.job.stock.y+' mm.</p>'
+        +'<dl class="kv" style="margin-top:10px"><dt>Result</dt><dd><b>'+(sim.pass? 'PASS' : 'FAIL')+'</b> — max deviation '+sim.maxDevMm+' mm vs tolerance '+sim.toleranceMm+' mm over '+sim.cellsChecked.toLocaleString()+' cells</dd><dt>Pocket floor</dt><dd>max deviation '+sim.pocketDevMm+' mm over '+sim.pocketCells+' cells</dd><dt>Material removed</dt><dd>'+sim.removedVolMm3.toLocaleString()+' mm³ of '+sim.stockVolMm3.toLocaleString()+' mm³ stock</dd></dl></div>'
+        +'<div class="card" style="margin-top:12px"><h3>Collision check — tool &amp; holder vs fixtures</h3>'
+        +(col.length===0? '<p class="small"><b>PASS</b> — no tool/fixture clash on the default fixtures (spoil board + vacuum plate).</p>' : '<p class="small"><b>FAIL — '+col.length+' clash(es):</b> '+col.map(function(c){ return esc(c.kind+' vs '+c.fixture+' at ('+c.x+','+c.y+') in '+c.op); }).join('; ')+'</p>')
+        +'<div class="row" style="margin-top:8px"><button onclick="cncTestClash()">Test clash detection (introduce a clamp across the profile path)</button></div>'
+        +(CNC.clashTest? (CNC.clashTest.length? '<p class="small" style="margin-top:8px"><b>Test clash caught:</b> '+CNC.clashTest.length+' clash(es) — first: '+esc(CNC.clashTest[0].kind+' vs '+CNC.clashTest[0].fixture+' at ('+CNC.clashTest[0].x+','+CNC.clashTest[0].y+') in '+CNC.clashTest[0].op)+'. The checker works; the real job is unchanged.</p>' : '<p class="small" style="margin-top:8px"><b>Test clash NOT caught</b> — the checker failed to find the introduced clamp. Do not post this job.</p>') : '')
+        +'</div>';
+    }
+    insp=inspSection('Checks','<p class="small mut">Gouge, collision and holder-clearance checks run against generated toolpaths. '+(CNC.job? (CNC.job.collisions.length===0? 'No clashes on the current job.' : CNC.job.collisions.length+' clash(es) — see Simulation.') : 'No toolpaths yet.')+'</p>');
+  }
+  else {
+    if(!CNC.job){ center='<h2 style="font-size:17px;margin-bottom:8px">Post-processing</h2><div class="card"><h3>Generic 3-axis post (Fanuc-style)</h3><p class="small mut">No operation sheet can be posted — generate toolpaths in Operations first. Machine code leaves the app only through the validated post-processor.</p></div>'; }
+    else {
+      var v=CNC.job.validation;
+      center='<h2 style="font-size:17px;margin-bottom:8px">Post-processing</h2>'
+        +(cncIsStale()? '<div class="note" style="margin-bottom:10px"><b>Toolpaths stale.</b> This NC code is for the previous model — regenerate before posting.</div>' : '')
+        +'<div class="card"><h3>Generic 3-axis VMC post '+(v.valid? '<span class="chip st-Tested">VALIDATED</span>' : '<span class="chip st-Failed">REJECTED</span>')+'</h3>'
+        +(v.valid? '<p class="small">Post validation passed: '+v.lines+' lines, Z '+v.zMin+'…'+v.zMax+', '+v.toolChanges+' tool change(s), G21/G17/G90/G54 present, M30 present, no rapid below safe Z.</p>' : '<p class="small"><b>Validation errors:</b> '+v.errors.map(esc).join('; ')+'</p>')
+        +(v.warnings.length? '<p class="small mut">Warnings: '+v.warnings.map(esc).join('; ')+'</p>' : '')
+        +'<pre style="max-height:220px;overflow:auto;background:var(--bg2);padding:10px;border:1px solid var(--line);border-radius:8px;font-size:11px">'+esc(CNC.job.lines.slice(0,60).join('\n'))+'\n… ('+CNC.job.lines.length+' lines total)</pre>'
+        +'<div class="row" style="margin-top:10px"><button class="primary" '+(v.valid && !cncIsStale()? '' : 'disabled')+' onclick="download(\'bracket.nc\', CNC.job.gcode, \'text/plain\')">Download NC code (.nc)</button><button onclick="download(\'bracket-setup-sheet.txt\', CNC.job.setupSheet, \'text/plain\')">Download setup sheet</button></div>'
+        +(!v.valid? '<p class="small mut" style="margin-top:8px">Download is disabled: the post did not validate.</p>' : '')
+        +'</div><div class="card" style="margin-top:12px"><h3>Setup sheet</h3><pre style="white-space:pre-wrap;font-size:12px">'+esc(CNC.job.setupSheet)+'</pre></div>';
+    }
+    insp=inspSection('Rule','<p class="small mut">Posted code is a manufacturing-critical output: it leaves the app only through an explicit export, with the operation sheet attached — and only once the post validates and the toolpaths are fresh.</p>');
+  }
   return wsFrame(app, rail, center, insp);
 };
-
 /* ================= PF3DManufacture =================
    The wider manufacturing workflow: process routing, manufacturing
    orders, scheduling and quotes across every process the suite can
