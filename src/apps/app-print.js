@@ -359,6 +359,84 @@ function prtDbListHTML(){ var rows=prtBrowseList();
   return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
    +(rows.length? rows.map(prtDbRowHTML).join('') : '<p class="small mut">No printers match — clear the search or filters, or add yours below as a custom printer.</p>'); }
 function prtBrowseRefresh(){ var el=document.getElementById('prtDbList'); if(el) el.innerHTML=prtDbListHTML(); }
+/* ---------- jump-menu picker: Technology -> Manufacturer -> Model -> Variant (Paul, 6 Dec 2026) ----------
+   Every list is derived from PRT_PRINTER_DB — nothing is invented.
+   Technology: the DB's own tech field (FDM 86 / Resin 65).
+   Manufacturer: brands with printers of the chosen technology.
+   Model: the DB's model names for that brand + technology.
+   Variant: DB rows sharing one brand + model. The database carries NO variant
+   field and no (brand, model) occurs twice, so today every model has exactly
+   one row and the Variant step never appears — the flow ends at Model. If a
+   variant field is ever added to the DB, or two rows ever share a brand+model,
+   the Variant step appears for that model automatically (options labelled by
+   row id, the only distinguishing value the DB carries). */
+var PRT_JUMP={tech:'',brand:'',model:'',variant:''};
+function prtJumpTechnologies(){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(out.indexOf(r.tech)<0) out.push(r.tech); }); return out.sort(); }
+function prtJumpManufacturers(tech){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(r.tech===tech&&out.indexOf(r.brand)<0) out.push(r.brand); }); return out.sort(); }
+function prtJumpModels(tech,brand){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(r.tech===tech&&r.brand===brand&&out.indexOf(r.model)<0) out.push(r.model); }); return out.sort(); }
+function prtJumpVariants(tech,brand,model){ return PRT_PRINTER_DB.filter(function(r){ return r.tech===tech&&r.brand===brand&&r.model===model; }); }
+function prtJumpSet(key,val){ var J=PRT_JUMP;
+  if(key==='tech'){ J.tech=val; J.brand=''; J.model=''; J.variant=''; }
+  else if(key==='brand'){ J.brand=val; J.model=''; J.variant=''; }
+  else if(key==='model'){ J.model=val; J.variant=''; }
+  else if(key==='variant'){ J.variant=val; }
+  render(); }
+function prtJumpSelHTML(label, n, key, placeholder, opts, disabled){
+  var h='<div class="field"><label>'+n+' &middot; '+label+'</label><select'+(disabled?' disabled':'')+' onchange="prtJumpSet(\''+key+'\',this.value)"><option value="">'+placeholder+'</option>';
+  h+=opts.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.sel?' selected':'')+'>'+esc(o.l)+'</option>'; }).join('');
+  return h+'</select></div>'; }
+function prtJumpHTML(){ var J=PRT_JUMP;
+  var techs=prtJumpTechnologies();
+  var brands=J.tech? prtJumpManufacturers(J.tech) : [];
+  var models=(J.tech&&J.brand)? prtJumpModels(J.tech,J.brand) : [];
+  var variants=(J.tech&&J.brand&&J.model)? prtJumpVariants(J.tech,J.brand,J.model) : [];
+  var showVariant=variants.length>1;
+  var row=null;
+  if(J.model){ if(showVariant){ if(J.variant) row=prtDbRow(J.variant); } else if(variants.length===1) row=variants[0]; }
+  var h='<div class="card" style="margin-top:12px"><h3>Find a printer &mdash; jump menus</h3><p class="small mut">Pick the technology first, then the manufacturer, then the model. If a model comes in different variants, a fourth menu appears &mdash; otherwise picking the model is the last step.</p><div class="row">'
+   +prtJumpSelHTML('Technology','1','tech','Choose technology...', techs.map(function(t){ return {v:t,l:t,sel:J.tech===t}; }), false)
+   +prtJumpSelHTML('Manufacturer','2','brand','Choose manufacturer...', brands.map(function(b){ return {v:b,l:b,sel:J.brand===b}; }), !J.tech)
+   +prtJumpSelHTML('Model','3','model','Choose model...', models.map(function(m){ return {v:m,l:m,sel:J.model===m}; }), !J.brand);
+  if(showVariant){ h+=prtJumpSelHTML('Variant','4','variant','Choose variant...', variants.map(function(r){ return {v:r.id,l:r.brand+' '+r.model+' ('+r.id+')',sel:J.variant===r.id}; }), false); }
+  h+='</div>';
+  if(row) h+='<div style="margin-top:10px">'+prtDbRowHTML(row)+'</div>';
+  else if(J.model&&showVariant) h+='<p class="small mut" style="margin-top:10px">Choose a variant to see the printer.</p>';
+  else if(J.tech||J.brand||J.model) h+='<p class="small mut" style="margin-top:10px">Keep picking &mdash; the printer appears here when the last menu is chosen.</p>';
+  else h+='<p class="small mut" style="margin-top:10px">'+PRT_PRINTER_DB.length+' printers in the database &mdash; FDM and resin, 2021&ndash;2026.</p>';
+  h+='<div class="row" style="margin-top:8px"><button class="small" onclick="PRT_JUMP={tech:\'\',brand:\'\',model:\'\',variant:\'\'};render()">Start again</button></div></div>';
+  return h; }
+/* ---------- send-to-printer jump menus (same cascade, over installed printers) ---------- */
+var PRT_SEND_JUMP={tech:'',brand:'',model:'',variant:''};
+function prtSendTech(mc){ if(mc.row&&mc.row.tech) return mc.row.tech; return mc.process==='MSLA'? 'Resin' : (mc.process==='FDM'? 'FDM' : mc.process); }
+function prtSendJumpSet(key,val){ var J=PRT_SEND_JUMP;
+  if(key==='tech'){ J.tech=val; J.brand=''; J.model=''; J.variant=''; }
+  else if(key==='brand'){ J.brand=val; J.model=''; J.variant=''; }
+  else if(key==='model'){ J.model=val; J.variant=''; }
+  else if(key==='variant'){ J.variant=val; }
+  prtSendOpen(true); }
+function prtSendJumpHTML(mine){ var J=PRT_SEND_JUMP;
+  function uniq(fn){ var out=[]; mine.forEach(function(mc){ var v=fn(mc); if(v&&out.indexOf(v)<0) out.push(v); }); return out.sort(); }
+  var techs=uniq(function(mc){ return prtSendTech(mc); });
+  if(techs.indexOf(J.tech)<0){ J.tech=''; J.brand=''; J.model=''; J.variant=''; }
+  var brands=J.tech? uniq(function(mc){ return prtSendTech(mc)===J.tech? mc.row.brand : null; }) : [];
+  if(brands.indexOf(J.brand)<0){ J.brand=''; J.model=''; J.variant=''; }
+  var models=(J.tech&&J.brand)? uniq(function(mc){ return (prtSendTech(mc)===J.tech&&mc.row.brand===J.brand)? mc.row.model : null; }) : [];
+  if(models.indexOf(J.model)<0){ J.model=''; J.variant=''; }
+  var variants=(J.tech&&J.brand&&J.model)? mine.filter(function(mc){ return prtSendTech(mc)===J.tech&&mc.row.brand===J.brand&&mc.row.model===J.model; }) : [];
+  var showVariant=variants.length>1;
+  if(showVariant&&variants.map(function(mc){ return mc.id; }).indexOf(J.variant)<0) J.variant='';
+  var h='<div class="card" style="margin-bottom:10px"><p class="small mut" style="margin-bottom:8px">Find an installed printer &mdash; technology first, then manufacturer, then model (and variant, only if the model has more than one installed).</p><div class="row">'
+   +prtJumpSelHTML('Technology','1','tech','All technologies', techs.map(function(t){ return {v:t,l:t,sel:J.tech===t}; }), false)
+   +prtJumpSelHTML('Manufacturer','2','brand','All manufacturers', brands.map(function(b){ return {v:b,l:b,sel:J.brand===b}; }), !J.tech)
+   +prtJumpSelHTML('Model','3','model','All models', models.map(function(m){ return {v:m,l:m,sel:J.model===m}; }), !J.brand);
+  /* prtJumpSelHTML wires prtJumpSet; the send picker needs prtSendJumpSet instead,
+     so re-point the handler on every select built here. */
+  h=h.split("prtJumpSet(").join("prtSendJumpSet(");
+  if(showVariant){ h+=prtJumpSelHTML('Variant','4','variant','Choose variant...', variants.map(function(mc){ return {v:mc.id,l:mc.name,sel:J.variant===mc.id}; }), false).split("prtJumpSet(").join("prtSendJumpSet("); }
+  h+='</div></div>';
+  return h; }
+function prtSendVisible(mine){ var J=PRT_SEND_JUMP;
+  return mine.filter(function(mc){ if(J.tech&&prtSendTech(mc)!==J.tech) return false; if(J.brand&&mc.row.brand!==J.brand) return false; if(J.model&&mc.row.model!==J.model) return false; if(J.variant&&mc.id!==J.variant) return false; return true; }); }
 /* ---------- My printers + browser: the Printers rail step (I1) ---------- */
 function prtMyPrinterCard(mc){ var r=mc.row, active=PRT.machine===mc.id;
   return '<div class="card" style="margin-bottom:10px"><div class="spread"><div><b>'+esc(mc.name)+'</b> <span class="chip">'+(mc.custom?'Custom':prtTechChip(r))+'</span>'+(active?' <span class="chip" style="border-color:var(--pap);color:var(--pap2)">Active machine</span>':'')+'</div>'
@@ -377,11 +455,10 @@ function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="ca
   h+='<div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomSave()">'+(C.editId?'Save changes':'Add to My printers')+'</button><button onclick="PRT_CUST.open=false;render()">Cancel</button></div><p class="small mut" style="margin-top:8px">Only brand, model and build volume are required — everything else can stay blank and shows as “not published”, exactly like a database row.</p></div>';
   return h; }
 function prtPrintersStep(){ var mine=prtInstalledMachines(), B=PRT_BROWSE, hasM=modelLoaded();
-  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM and resin machines from 2021–2026. Installing a printer here makes it available in Print, Split and Manufacture in the same moment; the six PF3D validated profiles below stay available whether or not you install anything.</p>'
+  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM and resin machines from 2021–2026. Installing a printer here makes it available in Print, Split and Manufacture in the same moment; Use the jump menus below to find a printer in the database, or browse the full list.</p>'
    +'<h3 style="font-size:14px;margin:14px 0 8px">My printers</h3>'
    +(mine.length? mine.map(prtMyPrinterCard).join('') : '<div class="card"><p class="small">No printers installed yet — browse the database below.</p></div>')
-   +'<div class="card" style="margin-top:12px"><h3>PF3D validated profiles — always available</h3><p class="small mut">The suite\u2019s own in-house and bureau profiles, with their validated dates. These are not commercial printers and are not in the database.</p><div class="row" style="margin-top:8px">'
-   + PRT_MACHINES.map(function(x){ return '<button class="small'+(PRT.machine===x.id?' primary':'')+'" onclick="prtSetMachine(\''+x.id+'\')">'+esc(x.name)+' — '+x.process+'</button>'; }).join('')+'</div></div>'
+   + prtJumpHTML()
    +'<div class="card" style="margin-top:12px"><h3>Browse database — '+PRT_PRINTER_DB.length+' printers</h3>'
    +'<div class="field"><label>Search by brand or model</label><input type="search" placeholder="e.g. k1, photon, saturn…" value="'+esc(B.q)+'" oninput="PRT_BROWSE.q=this.value;prtBrowseRefresh()"></div>'
    +'<div class="row"><div class="field"><label>Technology</label><select onchange="PRT_BROWSE.tech=this.value;prtBrowseRefresh()"><option'+(B.tech==='All'?' selected':'')+'>All</option><option'+(B.tech==='FDM'?' selected':'')+'>FDM</option><option'+(B.tech==='Resin'?' selected':'')+'>Resin</option></select></div>'
@@ -403,10 +480,10 @@ function prtSendCard(mc, legacy){ var over=modelLoaded()&&!prtVolFits(mc.vol, S.
    +'<label class="small" style="display:flex;align-items:center;gap:7px;min-height:44px"><input type="checkbox" style="width:20px;height:20px" '+(PRT_SEND.sel[mc.id]?'checked':'')+' onchange="PRT_SEND.sel[\''+mc.id+'\']=this.checked"> Queue job</label></div>'
    +'<dl class="kv" style="margin-top:5px"><dt>Build volume</dt><dd>'+prtVolStr(mc.vol)+'</dd><dt>Fit</dt><dd style="font-family:var(--sans)">'+prtFitLine(mc.vol)+(over? ' <button class="small" style="margin-left:6px" onclick="prtSendSplit(\''+mc.id+'\')">Over — split it</button>' : '')+'</dd></dl>'
    +'<div class="row" style="margin-top:8px"><button class="primary small" style="min-height:44px" onclick="prtSendHere(\''+mc.id+'\')">Send here</button></div></div>'; }
-function prtSendOpen(){ PRT_SEND.sel={}; var mine=prtInstalledMachines(); var h='<h2>Send to a printer</h2>';
-  if(mine.length){ h+='<p class="small mut">Pick one printer to make it the active machine for slicing and the estimate, or tick several to queue the job on each of them.</p>'+mine.map(function(mc){ return prtSendCard(mc,false); }).join('')
+function prtSendOpen(keepSel){ if(!keepSel) PRT_SEND.sel={}; var mine=prtInstalledMachines(); var h='<h2>Send to a printer</h2>';
+  if(mine.length){ h+='<p class="small mut">Pick one printer to make it the active machine for slicing and the estimate, or tick several to queue the job on each of them.</p>'+prtSendJumpHTML(mine)+prtSendVisible(mine).map(function(mc){ return prtSendCard(mc,false); }).join('')
     +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="prtSendChecked()">Send to ticked printers</button><button style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Not installed — browse the database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
-  else { h+='<p class="small">Install a printer to send your model. Until then, the PF3D validated profiles can always take the job:</p>'+PRT_MACHINES.map(function(mc){ return prtSendCard(mc,true); }).join('')
+  else { h+='<p class="small">Install a printer to send your model. Browse the database from the Printers stage and install one first.</p>'
     +'<div class="row" style="margin-top:6px"><button class="primary" style="min-height:44px" onclick="closeModal();S.step.print=\'printers\';render()">Browse the printer database</button><button style="min-height:44px" onclick="closeModal()">Cancel</button></div>'; }
   modal(h); }
 function prtSendHere(id){ closeModal(); prtSetMachine(id); var mc=prtMachine(); toast('Model sent to '+mc.name+' — it is now the active machine in Print.'); }
