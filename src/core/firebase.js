@@ -123,7 +123,7 @@ function fbApplyUser(user){
 }
 function fbProfileDoc(){ return FB.db.collection('profiles').doc(FB.user.uid); }
 function fbWriteLocalProfile(email){
-  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerOverrides','printerTune','customPrinters','activeMachine','layouts','onboarded','notifSeen'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
+  try{ var rec={email:email||FB_OWNER_EMAIL, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated}; try{ var _old=JSON.parse(localStorage.getItem(PROFILE_KEY)||'{}'); if(_old){ ['printers','printerUnits','printerOverrides','printerTune','customPrinters','activeMachine','layouts','onboarded','notifSeen'].forEach(function(k){ if(_old[k]!=null) rec[k]=_old[k]; }); } }catch(e){} localStorage.setItem(PROFILE_KEY, JSON.stringify(rec)); localStorage.setItem('pf3d-dock-order', JSON.stringify(QUICK_IDS)); }catch(e){}
   if(typeof S!=='undefined'){ if(!S.profile) S.profile={name:'Paul Hesketh', email:email||FB_OWNER_EMAIL}; S.profile.tileOrder=QUICK_IDS.slice(); S.profile.tileOrderUpdated=profileTileUpdated; }
 }
 function fbLoadCloudProfile(user){
@@ -133,7 +133,7 @@ function fbLoadCloudProfile(user){
       var d=snap.data()||{};
       FB.profileSource='cloud';
       if(d.name && S.profile) S.profile.name=d.name;
-      if(S.profile){ if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(d.printerTune) S.profile.printerTune=d.printerTune; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
+      if(S.profile){ if(Array.isArray(d.printers)) S.profile.printers=d.printers; if(Array.isArray(d.printerUnits)) S.profile.printerUnits=d.printerUnits; /* v5.18: per-printer units */ if(d.printerOverrides) S.profile.printerOverrides=d.printerOverrides; if(d.printerTune) S.profile.printerTune=d.printerTune; if(Array.isArray(d.customPrinters)) S.profile.customPrinters=d.customPrinters; }
       if(Array.isArray(d.layouts)){ S.layouts=sanitiseLayouts(d.layouts); }
       if(d.onboarded===true) S.onboarded=true;
       if(Array.isArray(d.notifSeen)) S.notifSeen=d.notifSeen.slice(0,120);
@@ -174,7 +174,7 @@ function fbSaveCloudProfile(){
   if(fbSaveTimer) clearTimeout(fbSaveTimer);
   fbSaveTimer=setTimeout(function(){
     fbSaveTimer=null;
-    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, printers:(S.profile&&S.profile.printers)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, printerTune:(S.profile&&S.profile.printerTune)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), layouts:(S.layouts||[]).slice(0,12), onboarded:!!S.onboarded, notifSeen:(S.notifSeen||[]).slice(0,120), updatedAt:new Date().toISOString()};
+    var rec={name:(S.profile&&S.profile.name)||'Paul Hesketh', email:FB.user.email, tileOrder:QUICK_IDS.slice(), tileOrderUpdated:profileTileUpdated, printers:(S.profile&&S.profile.printers)||[], printerUnits:(S.profile&&S.profile.printerUnits)||[], printerOverrides:(S.profile&&S.profile.printerOverrides)||{}, printerTune:(S.profile&&S.profile.printerTune)||{}, customPrinters:(S.profile&&S.profile.customPrinters)||[], activeMachine:(typeof PRT!=='undefined'? PRT.machine : null), layouts:(S.layouts||[]).slice(0,12), onboarded:!!S.onboarded, notifSeen:(S.notifSeen||[]).slice(0,120), updatedAt:new Date().toISOString()};
     fbProfileDoc().set(rec,{merge:true}).then(function(){ FB.profileSource='cloud'; }).catch(function(){ /* Firestore queues writes while offline and retries; the local record remains the fallback. */ });
   }, 350);
 }
