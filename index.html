@@ -1120,7 +1120,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s FEA solver (solveBeam) — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.11 — Print now finds printers with jump menus (Technology first, then Manufacturer, Model, and Variant only when a model has variants; the PF3D validated-profiles section is removed from the printer picker) and Reverse now reconstructs recognised shapes into an editable Design feature tree (feature-tree inference with fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip; bracket proof exact to 0.00 mm³; the shipped bevelled bracket now recognises cleanly and reconstructs into the correct 121×81×11 plate (bevel peel, v5.9)) and Optimise now runs real SIMP topology optimisation (density method on the Stress FEA solver; 2D first slice — bracket 49% lighter at SF 4.76, re-solved and verified; candidate goes back to Design as a new branch; the parameter study now runs on solveBeam, not the old beam check) and CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree (feature-tree inference, fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip)) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.12 — Print now offers Specialist printers for commercial/industrial use (a third Technology choice in the jump menus alongside FDM and Resin — SLS, MJF and DMLS/metal machines verified from manufacturer sources, plus bureau profiles clearly marked as slicing-only with no printer to send to) and Print now finds printers with jump menus (Technology first, then Manufacturer, Model, and Variant only when a model has variants; the PF3D validated-profiles section is removed from the printer picker) and Reverse now reconstructs recognised shapes into an editable Design feature tree (feature-tree inference with fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip; bracket proof exact to 0.00 mm³; the shipped bevelled bracket now recognises cleanly and reconstructs into the correct 121×81×11 plate (bevel peel, v5.9)) and Optimise now runs real SIMP topology optimisation (density method on the Stress FEA solver; 2D first slice — bracket 49% lighter at SF 4.76, re-solved and verified; candidate goes back to Design as a new branch; the parameter study now runs on solveBeam, not the old beam check) and CNC now runs a real 2.5D toolpath engine (Clipper2 offsets; facing, pocket, profile and drill; move-ledger cycle time; stock simulation; collision check; validated generic 3-axis VMC post) and Stress now runs real FEA (CalculiX solver + single-threaded Gmsh mesher in a background worker, beam benchmark and convergence study vs theory, von Mises / displacement / factor-of-safety modes, reports with verification evidence; nothing is labelled certified without its evidence attached) and Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree (feature-tree inference, fully constrained sketches, OCCT B-rep fitting, exact STEP round-trip)) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -8077,12 +8077,17 @@ var PRT_MACHINES=[
  {id:'dmls250', name:'DMLS Metal — bureau profile', process:'DMLS', vol:[250,250,325], rate:38.00, power:4.50, mats:'metal', validated:'Bureau profile validated 25 Nov 2026', note:'Anchor supports, stress relief and EDM part-off counted in post time'}
 ];
 /* ================= v4.1 — printer profile database (brief §D) =================
-   PRT_PRINTER_DB is the single list of real FDM + resin printers (2021–2026)
-   every app reads: Print installs from it, Split sizes pieces against it,
-   Manufacture names the active machine from it. n/v figures from the
-   research are null here and display as "Not published" — never guessed.
-   The six legacy profiles in PRT_MACHINES stay exactly as they were (M1–M3);
-   the database extends them, it does not replace them. */
+   PRT_PRINTER_DB is the single list of real printers every app reads: Print
+   installs from it, Split sizes pieces against it, Manufacture names the
+   active machine from it. FDM + resin cover 2021–2026; Specialist covers
+   commercial/industrial machines (SLS, MJF, DMLS metal) — those are older,
+   long-lived industrial systems, so their years run 2014–2023. n/v figures
+   from the research are null here and display as "Not published" — never
+   guessed. The six legacy profiles in PRT_MACHINES stay exactly as they were
+   (M1–M3); the database extends them, it does not replace them.
+   Specialist bureau profiles (SLS/MJF/DMLS with no machine to send to) are
+   NOT database rows — they live in PRT_BUREAU, derived from PRT_MACHINES,
+   and appear in the jump menus only (see the jump-menu section below). */
 var PRT_PRINTER_DB=[
  {id:'ankermake-m5',brand:'AnkerMake',model:'M5',year:2022,tech:'FDM',vol:[235,235,250],nozzle:[0.4],nozzleOpt:[0.2,0.6,0.8],nozzleMax:260,bedMax:100,speedMax:500,src:'ankermake'},
  {id:'ankermake-m5c',brand:'AnkerMake',model:'M5C',year:2023,tech:'FDM',vol:[220,220,250],nozzle:[0.4],nozzleOpt:[0.2],nozzleMax:300,bedMax:100,speedMax:500,src:'ankermake'},
@@ -8166,6 +8171,9 @@ var PRT_PRINTER_DB=[
  {id:'elegoo-saturn-4-ultra',brand:'Elegoo',model:'Saturn 4 Ultra',year:2024,tech:'Resin',sub:'MSLA',vol:[218.88,122.88,220],lcd:"10\" 12K",lcdRes:[11520,5120],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
  {id:'elegoo-saturn-4-ultra-16k',brand:'Elegoo',model:'Saturn 4 Ultra 16K',year:2025,tech:'Resin',sub:'MSLA',vol:[211.68,118.37,220],lcd:"10\" 16K",lcdRes:[15120,6230],layerMin:0.01,layerMax:0.2,speedMax:150,src:'elegoo'},
  {id:'elegoo-saturn-s',brand:'Elegoo',model:'Saturn S',year:2021,tech:'Resin',sub:'MSLA',vol:[192,120,200],lcd:"8.9\" 4K",lcdRes:[3840,2400],layerMin:0.01,layerMax:0.2,speedMax:null,src:'elegoo'},
+ {id:'eos-formiga-p-110-velocis',brand:'EOS',model:'Formiga P 110 Velocis',year:2018,tech:'Specialist',sub:'SLS',vol:[200,250,330],layerMin:0.06,layerMax:0.12,speedMax:null,note:'30 W CO2 laser · PA 12 powders',flags:['year?'],src:'eos'},
+ {id:'eos-m-290',brand:'EOS',model:'M 290',year:2014,tech:'Specialist',sub:'DMLS',vol:[250,250,325],layerMin:0.02,layerMax:0.02,speedMax:null,note:'400 W Yb-fibre laser · metal powders',src:'eos'},
+ {id:'eos-m-400-4',brand:'EOS',model:'M 400-4',year:2016,tech:'Specialist',sub:'DMLS',vol:[400,400,400],layerMin:null,layerMax:null,speedMax:null,note:'4 × 400 W Yb-fibre lasers · metal powders',src:'eos'},
  {id:'flashforge-adventurer-4',brand:'FlashForge',model:'Adventurer 4',year:2021,tech:'FDM',vol:[220,200,250],nozzle:[0.4],nozzleOpt:[0.3,0.6],nozzleMax:265,bedMax:110,speedMax:150,src:'flashforge'},
  {id:'flashforge-adventurer-4-pro',brand:'FlashForge',model:'Adventurer 4 Pro',year:2023,tech:'FDM',vol:[220,200,250],nozzle:[0.4],nozzleOpt:null,nozzleMax:265,bedMax:null,speedMax:300,src:'flashforge'},
  {id:'flashforge-adventurer-5m',brand:'FlashForge',model:'Adventurer 5M',year:2023,tech:'FDM',vol:[220,220,220],nozzle:[0.4],nozzleOpt:[0.25,0.6,0.8],nozzleMax:280,bedMax:100,speedMax:600,src:'flashforge'},
@@ -8184,9 +8192,12 @@ var PRT_PRINTER_DB=[
  {id:'formlabs-form-4b',brand:'Formlabs',model:'Form 4B',year:2024,tech:'Resin',sub:'MSLA',vol:[200,125,210],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:100,note:"MSLA (LFD) · 50 µm pixel",src:'formlabs'},
  {id:'formlabs-form-4bl',brand:'Formlabs',model:'Form 4BL',year:2024,tech:'Resin',sub:'MSLA',vol:[353,196,350],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:80,note:"MSLA (LFD) · 46 µm pixel",flags:['spec?'],src:'formlabs'},
  {id:'formlabs-form-4l',brand:'Formlabs',model:'Form 4L',year:2024,tech:'Resin',sub:'MSLA',vol:[353,196,350],lcd:null,lcdRes:null,layerMin:0.025,layerMax:0.2,speedMax:80,note:"MSLA (LFD) · 46 µm pixel",flags:['spec?'],src:'formlabs'},
+ {id:'formlabs-fuse-1-plus-30w',brand:'Formlabs',model:'Fuse 1+ 30W',year:2022,tech:'Specialist',sub:'SLS',vol:[165,165,300],layerMin:0.11,layerMax:0.11,speedMax:null,note:'30 W ytterbium fibre laser · PA 12 powders',src:'formlabs'},
  {id:'heygears-ultracraft-reflex',brand:'HeyGears',model:'UltraCraft Reflex',year:2022,tech:'Resin',sub:'MSLA',vol:[192,121,220],lcd:"9.25\" 6K",lcdRes:[5760,3600],layerMin:0.03,layerMax:null,speedMax:27,src:'heygears'},
  {id:'heygears-ultracraft-reflex-rs',brand:'HeyGears',model:'UltraCraft Reflex RS',year:2024,tech:'Resin',sub:'MSLA',vol:[222,122,230],lcd:"10.3\" 8K",lcdRes:null,layerMin:0.03,layerMax:0.15,speedMax:null,flags:['spec?'],src:'heygears'},
  {id:'heygears-ultracraft-reflex-rs-turbo',brand:'HeyGears',model:'UltraCraft Reflex RS Turbo',year:2025,tech:'Resin',sub:'MSLA',vol:[222,122,228],lcd:"10.3\" 8K",lcdRes:null,layerMin:0.03,layerMax:0.1,speedMax:null,src:'heygears'},
+ {id:'hp-jet-fusion-5200',brand:'HP',model:'Jet Fusion 5200',year:2019,tech:'Specialist',sub:'MJF',vol:[380,284,380],layerMin:0.08,layerMax:0.08,speedMax:null,note:'1200 dpi · PA 11 / PA 12',src:'hp'},
+ {id:'hp-jet-fusion-5600',brand:'HP',model:'Jet Fusion 5600',year:2023,tech:'Specialist',sub:'MJF',vol:[380,284,380],layerMin:0.09,layerMax:0.09,speedMax:null,note:'1200 dpi · PA 12',src:'hp'},
  {id:'peopoly-phenom-forge',brand:'Peopoly',model:'Phenom Forge',year:2022,tech:'Resin',sub:'MSLA',vol:[288,162,350],lcd:"13.3\" 6K",lcdRes:[5448,3064],layerMin:0.02,layerMax:0.1,speedMax:null,src:'peopoly'},
  {id:'peopoly-phenom-prime',brand:'Peopoly',model:'Phenom Prime',year:2021,tech:'Resin',sub:'MSLA',vol:[276,155,400],lcd:null,lcdRes:[5484,3020],layerMin:null,layerMax:null,speedMax:null,src:'peopoly'},
  {id:'phrozen-sonic-mega-8k',brand:'Phrozen',model:'Sonic Mega 8K',year:2021,tech:'Resin',sub:'MSLA',vol:[330,185,400],lcd:"15\" 8K",lcdRes:[7680,4320],layerMin:0.01,layerMax:0.3,speedMax:null,src:'phrozen'},
@@ -8252,7 +8263,9 @@ var PRT_DB_SRC={
  ankermake:'AnkerMake (ankermake.com)',
  peopoly:'Peopoly launch coverage (3D Printing Industry)',
  uniformation:'Uniformation (uniformation3d.com)',
- heygears:'HeyGears (heygears.com, store.heygears.com)'};
+ heygears:'HeyGears (heygears.com, store.heygears.com)',
+ eos:'EOS (eos.info)',
+ hp:'HP (hp.com)'};
 function prtLayerFor(mc){ if(mc.db&&mc.row&&mc.row.tech==='Resin'){ var L=0.05, lo=mc.row.layerMin, hi=mc.row.layerMax; if(lo!=null&&L<lo)L=lo; if(hi!=null&&L>hi)L=hi; return L; } return mc.process==='MSLA'?0.05 : mc.process==='DMLS'?0.03 : 0.2; }
 /* ---------- installed set: lives in the profile record (brief §D1) ---------- */
 function prtProfile(){ if(typeof S==='undefined') return {printers:[],printerOverrides:{},customPrinters:[]};
@@ -8288,6 +8301,11 @@ function prtKeySpec(r){ if(!r) return '';
     else parts.push((r.layerMin==null?'from —':r.layerMin)+'–'+(r.layerMax==null?'—':r.layerMax)+' mm layers');
     parts.push(r.speedMax==null? 'max speed not published' : r.speedMax+' mm/h max');
     return parts.join(' · '); }
+  if(r.tech==='Specialist'){ var sp2=[r.sub||'Specialist'];
+    if(r.layerMin==null&&r.layerMax==null) sp2.push('layer range not published');
+    else sp2.push((r.layerMin==null?'from —':r.layerMin)+'–'+(r.layerMax==null?'—':r.layerMax)+' mm layers');
+    if(r.note) sp2.push(r.note);
+    return sp2.join(' · '); }
   var p2=[];
   p2.push(r.nozzle? r.nozzle.join('/')+' mm nozzle'+(r.nozzleOpt? ' (opt '+r.nozzleOpt.join('/')+')':'')+(r.nozzles===2?' ×2':'') : 'nozzle not published');
   p2.push(r.nozzleMax==null? 'nozzle temp not published' : r.nozzleMax+' °C');
@@ -8297,18 +8315,28 @@ function prtKeySpec(r){ if(!r) return '';
   if(r.sizes) p2.push('kit sizes '+r.sizes.join(' / ')+' mm');
   return p2.join(' · '); }
 function prtFlagNotes(r){ var out=[]; if(r&&r.flags){ if(r.flags.indexOf('year?')>=0) out.push('Year unconfirmed'); if(r.flags.indexOf('spec?')>=0) out.push('Spec disputed between sources'); } return out; }
-function prtTechChip(r){ return r.tech==='Resin'? 'Resin · '+(r.sub||'MSLA') : 'FDM'; }
+function prtTechChip(r){ if(r.tech==='Resin') return 'Resin · '+(r.sub||'MSLA'); if(r.tech==='Specialist') return 'Specialist · '+(r.sub||''); return 'FDM'; }
 /* ---------- database/custom row -> machine profile (M2 process defaults) ---------- */
-function prtToMachine(row){ var r=prtRow(row.id)||row; var isResin=r.tech==='Resin';
-  return {id:r.id, name:r.brand+' '+r.model, process:isResin?'MSLA':'FDM', sub:isResin?(r.sub||'MSLA'):null,
-    vol:r.vol, rate:(r.rate!=null? r.rate : (isResin?2.40:1.10)), power:(r.power!=null? r.power : (isResin?0.12:0.28)),
-    mats:isResin?'resin':'fdm', validated:null, db:true, custom:!!r.custom, row:r,
+function prtToMachine(row){ var r=prtRow(row.id)||row; var isResin=r.tech==='Resin', isSpec=r.tech==='Specialist';
+  var proc=isResin?'MSLA':(isSpec?(r.sub||'SLS'):'FDM');
+  /* Specialist rate/power defaults are the validated bureau-profile rates for
+     the same process (PRT_MACHINES: SLS £9.50/2.60 kW, MJF £11.00/3.10 kW,
+     DMLS £38.00/4.50 kW) — process defaults, labelled as such, never a
+     measurement for this printer; set your own under "My figures / edit". */
+  var rateDef=isResin?2.40:(isSpec?({SLS:9.50,MJF:11.00,DMLS:38.00}[proc]||9.50):1.10);
+  var powDef=isResin?0.12:(isSpec?({SLS:2.60,MJF:3.10,DMLS:4.50}[proc]||2.60):0.28);
+  return {id:r.id, name:r.brand+' '+r.model, process:proc, sub:isResin?(r.sub||'MSLA'):(isSpec?proc:null),
+    vol:r.vol, rate:(r.rate!=null? r.rate : rateDef), power:(r.power!=null? r.power : powDef),
+    mats:isResin?'resin':(isSpec?(proc==='DMLS'?'metal':'powder'):'fdm'), validated:null, db:true, custom:!!r.custom, row:r,
     note:prtKeySpec(r)+(r.custom?' · your custom profile':' · database profile — specs from '+r.brand)}; }
 function prtInstalledMachines(){ var p=prtProfile(), out=[];
   p.printers.forEach(function(id){ var row=prtRowRaw(id); if(row) out.push(prtToMachine(row)); }); return out; }
 function prtEffectiveMachines(){ return prtInstalledMachines().concat(PRT_MACHINES); }
 /* ---------- install / remove (I2, I3) ---------- */
-function prtInstall(id){ var p=prtProfile(); if(p.printers.indexOf(id)>=0) return; var row=prtRowRaw(id); if(!row) return;
+function prtBureauRow(id){ for(var i=0;i<PRT_BUREAU.length;i++) if(PRT_BUREAU[i].id===id) return PRT_BUREAU[i]; return null; }
+function prtInstall(id){ var p=prtProfile(); if(p.printers.indexOf(id)>=0) return;
+  if(prtBureauRow(id)){ toast('That is a bureau profile — no printer to install. Use it as a slicing profile instead.'); return; }
+  var row=prtRowRaw(id); if(!row) return;
   p.printers.push(id); prtSaveProfile();
   logEvent('PrinterInstalled','Printer installed — '+row.brand+' '+row.model+' added to My printers');
   toast('Installed — '+row.brand+' '+row.model+' added to My printers'); render(); }
@@ -8338,10 +8366,11 @@ function prtEditForm(mc){ var r=mc.row, raw=prtRowRaw(mc.id);
    + prtOvField('Build volume Y (mm)','volY', r.vol? r.vol[1] : '')
    + prtOvField('Build volume Z (mm) — blank or "belt" = no limit','volZ', r.vol? (r.vol[2]==null?'belt':r.vol[2]) : '')+'</div><div class="row">';
   if(r.tech==='Resin'){ h+= prtOvField('Layer min (mm)','layerMin', eff('layerMin')) + prtOvField('Layer max (mm)','layerMax', eff('layerMax')) + prtOvField('Max speed (mm/h)','speedMax', eff('speedMax')); }
+  else if(r.tech==='Specialist'){ h+= prtOvField('Layer min (mm)','layerMin', eff('layerMin')) + prtOvField('Layer max (mm)','layerMax', eff('layerMax')) + prtOvField('Max build speed — as published by the manufacturer','speedMax', eff('speedMax')); }
   else { h+= prtOvField('Nozzle sizes (mm, comma list)','nozzle', r.nozzle? r.nozzle.join(', ') : '') + prtOvField('Max nozzle temp (°C)','nozzleMax', eff('nozzleMax')) + prtOvField('Max bed temp (°C)','bedMax', eff('bedMax')) + prtOvField('Max speed (mm/s)','speedMax', eff('speedMax')); }
   h+='</div><div class="row">'
-   + prtOvField('Machine rate (£/h)','rate', r.rate, 'Process default £'+fmt(mc.process==='MSLA'?2.40:1.10,2)+'/h until you set your own')
-   + prtOvField('Power draw (kW)','power', r.power, 'Process default '+(mc.process==='MSLA'?'0.12':'0.28')+' kW until you set your own')
+   + prtOvField('Machine rate (£/h)','rate', r.rate, 'Process default £'+fmt(mc.process==='MSLA'?2.40:({SLS:9.50,MJF:11.00,DMLS:38.00}[mc.process]||1.10),2)+'/h until you set your own')
+   + prtOvField('Power draw (kW)','power', r.power, 'Process default '+(mc.process==='MSLA'?'0.12':({SLS:2.60,MJF:3.10,DMLS:4.50}[mc.process]||'0.28'))+' kW until you set your own')
    +'</div><div class="row"><button class="primary small" onclick="prtSaveOverrides(\''+mc.id+'\')">Save my figures</button><button class="small" onclick="prtToggleEdit(\''+mc.id+'\')">Close</button></div>'
    +(raw&&raw.custom?'':'<p class="tiny mut" style="margin-top:6px">Published figures for reference: '+esc(prtKeySpec(raw||r))+'</p>')+'</div>';
   return h; }
@@ -8395,25 +8424,42 @@ function prtDbRowHTML(r){ var inst=prtIsInstalled(r.id), flags=prtFlagNotes(r);
    +'</div>'+(inst? '<span class="row" style="gap:6px"><span class="small ok">Installed ✓</span><button class="small" onclick="prtRemove(\''+r.id+'\')">Remove</button></span>' : '<button class="small primary" onclick="prtInstall(\''+r.id+'\')">Install</button>')+'</div>'
    +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Key specs</dt><dd style="font-family:var(--sans)">'+esc(prtKeySpec(r))+'</dd><dt>Source</dt><dd style="font-family:var(--sans)">'+esc(PRT_DB_SRC[r.src]||r.brand)+'</dd></dl></div>'; }
 function prtDbListHTML(){ var rows=prtBrowseList();
-  return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
+  return '<p class="small mut" style="margin-bottom:8px">'+rows.length+' of '+PRT_PRINTER_DB.length+' printers shown — FDM and resin, 2021–2026, plus specialist commercial machines. Figures a manufacturer does not publish are shown as “not published”, never guessed.</p>'
    +(rows.length? rows.map(prtDbRowHTML).join('') : '<p class="small mut">No printers match — clear the search or filters, or add yours below as a custom printer.</p>'); }
 function prtBrowseRefresh(){ var el=document.getElementById('prtDbList'); if(el) el.innerHTML=prtDbListHTML(); }
 /* ---------- jump-menu picker: Technology -> Manufacturer -> Model -> Variant (Paul, 6 Dec 2026) ----------
-   Every list is derived from PRT_PRINTER_DB — nothing is invented.
-   Technology: the DB's own tech field (FDM 86 / Resin 65).
-   Manufacturer: brands with printers of the chosen technology.
+   Every list is derived from PRT_PRINTER_DB plus PRT_BUREAU — nothing is invented.
+   Technology: FDM (86) / Resin (65) from the DB, plus Specialist (6 live
+   commercial machines from the DB + 3 bureau profiles). Specialist covers
+   commercial/industrial printing — SLS, MJF and DMLS/metal.
+   Manufacturer: brands with printers of the chosen technology. For Specialist
+   the bureau profiles sit under manufacturer "PF3D bureau".
    Model: the DB's model names for that brand + technology.
    Variant: DB rows sharing one brand + model. The database carries NO variant
    field and no (brand, model) occurs twice, so today every model has exactly
    one row and the Variant step never appears — the flow ends at Model. If a
    variant field is ever added to the DB, or two rows ever share a brand+model,
    the Variant step appears for that model automatically (options labelled by
-   row id, the only distinguishing value the DB carries). */
+   row id, the only distinguishing value the DB carries).
+   Mapping of the six validated profiles (PRT_MACHINES): the in-house FDM
+   (CoreXY 220, Enclosed FDM 300) and MSLA (MSLA Resin 218 × 123) profiles are
+   consumer-tech machines and already live under FDM / Resin — they are NOT
+   duplicated into Specialist. Specialist's bureau entries are exactly the
+   three commercial/industrial ones: SLS PA12, MJF PA12 and DMLS Metal.
+   Bureau entries are slicing profiles only: no printer to install, no printer
+   to send to. The picker says so and offers "Use as slicing profile" instead
+   of Install — prtInstall refuses bureau ids outright. */
+/* Bureau profiles as jump-menu rows, derived from PRT_MACHINES (single source
+   of truth — volumes, validated dates and notes are not copied here). */
+function prtBureauRowOf(mc){ return {id:mc.id, brand:'PF3D bureau', model:mc.name.replace(' — bureau profile',''), tech:'Specialist', sub:mc.process, vol:mc.vol, layerMin:null, layerMax:null, speedMax:null, note:mc.note, validated:mc.validated, bureau:true, src:'bureau'}; }
+var PRT_BUREAU=PRT_MACHINES.filter(function(m){ return m.process==='SLS'||m.process==='MJF'||m.process==='DMLS'; }).map(prtBureauRowOf);
+function prtJumpRows(){ return PRT_PRINTER_DB.concat(PRT_BUREAU); }
+function prtJumpRow(id){ var rows=prtJumpRows(); for(var i=0;i<rows.length;i++) if(rows[i].id===id) return rows[i]; return null; }
 var PRT_JUMP={tech:'',brand:'',model:'',variant:''};
-function prtJumpTechnologies(){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(out.indexOf(r.tech)<0) out.push(r.tech); }); return out.sort(); }
-function prtJumpManufacturers(tech){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(r.tech===tech&&out.indexOf(r.brand)<0) out.push(r.brand); }); return out.sort(); }
-function prtJumpModels(tech,brand){ var out=[]; PRT_PRINTER_DB.forEach(function(r){ if(r.tech===tech&&r.brand===brand&&out.indexOf(r.model)<0) out.push(r.model); }); return out.sort(); }
-function prtJumpVariants(tech,brand,model){ return PRT_PRINTER_DB.filter(function(r){ return r.tech===tech&&r.brand===brand&&r.model===model; }); }
+function prtJumpTechnologies(){ var out=[]; prtJumpRows().forEach(function(r){ if(out.indexOf(r.tech)<0) out.push(r.tech); }); return out.sort(); }
+function prtJumpManufacturers(tech){ var out=[]; prtJumpRows().forEach(function(r){ if(r.tech===tech&&out.indexOf(r.brand)<0) out.push(r.brand); }); return out.sort(); }
+function prtJumpModels(tech,brand){ var out=[]; prtJumpRows().forEach(function(r){ if(r.tech===tech&&r.brand===brand&&out.indexOf(r.model)<0) out.push(r.model); }); return out.sort(); }
+function prtJumpVariants(tech,brand,model){ return prtJumpRows().filter(function(r){ return r.tech===tech&&r.brand===brand&&r.model===model; }); }
 function prtJumpSet(key,val){ var J=PRT_JUMP;
   if(key==='tech'){ J.tech=val; J.brand=''; J.model=''; J.variant=''; }
   else if(key==='brand'){ J.brand=val; J.model=''; J.variant=''; }
@@ -8424,6 +8470,11 @@ function prtJumpSelHTML(label, n, key, placeholder, opts, disabled){
   var h='<div class="field"><label>'+n+' &middot; '+label+'</label><select'+(disabled?' disabled':'')+' onchange="prtJumpSet(\''+key+'\',this.value)"><option value="">'+placeholder+'</option>';
   h+=opts.map(function(o){ return '<option value="'+esc(o.v)+'"'+(o.sel?' selected':'')+'>'+esc(o.l)+'</option>'; }).join('');
   return h+'</select></div>'; }
+function prtBureauRowHTML(r){ var mc=null; PRT_MACHINES.forEach(function(m){ if(m.id===r.id) mc=m; });
+  return '<div class="card" style="margin-bottom:8px;padding:12px 14px"><div class="spread"><div><b>PF3D bureau &mdash; '+esc(r.model)+'</b> <span class="chip">Specialist · '+esc(r.sub)+'</span> <span class="chip">Bureau profile</span></div></div>'
+   +'<dl class="kv" style="margin-top:6px"><dt>Build volume</dt><dd>'+prtVolStr(r.vol)+'</dd><dt>Profile</dt><dd style="font-family:var(--sans)">'+esc(mc? mc.validated : '')+' — '+esc(mc? mc.note : '')+'</dd></dl>'
+   +'<p class="small mut" style="margin-top:8px"><b>Bureau profile — no printer to send to; slicing profile only.</b> There is no machine to install and no printer a job can be sent to. Use it as the active slicing profile for the estimate, or route the job to a bureau in PF3DManufacture.</p>'
+   +'<div class="row" style="margin-top:8px"><button class="small primary" onclick="prtSetMachine(\''+r.id+'\')">Use as slicing profile</button></div></div>'; }
 function prtJumpHTML(){ var J=PRT_JUMP;
   var techs=prtJumpTechnologies();
   var brands=J.tech? prtJumpManufacturers(J.tech) : [];
@@ -8431,17 +8482,18 @@ function prtJumpHTML(){ var J=PRT_JUMP;
   var variants=(J.tech&&J.brand&&J.model)? prtJumpVariants(J.tech,J.brand,J.model) : [];
   var showVariant=variants.length>1;
   var row=null;
-  if(J.model){ if(showVariant){ if(J.variant) row=prtDbRow(J.variant); } else if(variants.length===1) row=variants[0]; }
-  var h='<div class="card" style="margin-top:12px"><h3>Find a printer &mdash; jump menus</h3><p class="small mut">Pick the technology first, then the manufacturer, then the model. If a model comes in different variants, a fourth menu appears &mdash; otherwise picking the model is the last step.</p><div class="row">'
+  if(J.model){ if(showVariant){ if(J.variant) row=prtJumpRow(J.variant); } else if(variants.length===1) row=variants[0]; }
+  var specN=PRT_PRINTER_DB.filter(function(r){ return r.tech==='Specialist'; }).length;
+  var h='<div class="card" style="margin-top:12px"><h3>Find a printer &mdash; jump menus</h3><p class="small mut">Pick the technology first, then the manufacturer, then the model. If a model comes in different variants, a fourth menu appears &mdash; otherwise picking the model is the last step. Specialist covers commercial/industrial printing (SLS, MJF, DMLS metal) — including bureau profiles, which have no printer to send to and are slicing profiles only.</p><div class="row">'
    +prtJumpSelHTML('Technology','1','tech','Choose technology...', techs.map(function(t){ return {v:t,l:t,sel:J.tech===t}; }), false)
    +prtJumpSelHTML('Manufacturer','2','brand','Choose manufacturer...', brands.map(function(b){ return {v:b,l:b,sel:J.brand===b}; }), !J.tech)
    +prtJumpSelHTML('Model','3','model','Choose model...', models.map(function(m){ return {v:m,l:m,sel:J.model===m}; }), !J.brand);
   if(showVariant){ h+=prtJumpSelHTML('Variant','4','variant','Choose variant...', variants.map(function(r){ return {v:r.id,l:r.brand+' '+r.model+' ('+r.id+')',sel:J.variant===r.id}; }), false); }
   h+='</div>';
-  if(row) h+='<div style="margin-top:10px">'+prtDbRowHTML(row)+'</div>';
+  if(row) h+='<div style="margin-top:10px">'+(row.bureau? prtBureauRowHTML(row) : prtDbRowHTML(row))+'</div>';
   else if(J.model&&showVariant) h+='<p class="small mut" style="margin-top:10px">Choose a variant to see the printer.</p>';
   else if(J.tech||J.brand||J.model) h+='<p class="small mut" style="margin-top:10px">Keep picking &mdash; the printer appears here when the last menu is chosen.</p>';
-  else h+='<p class="small mut" style="margin-top:10px">'+PRT_PRINTER_DB.length+' printers in the database &mdash; FDM and resin, 2021&ndash;2026.</p>';
+  else h+='<p class="small mut" style="margin-top:10px">'+PRT_PRINTER_DB.length+' printers in the database &mdash; FDM and resin, 2021&ndash;2026, plus '+specN+' specialist commercial machines &mdash; and '+PRT_BUREAU.length+' bureau profiles.</p>';
   h+='<div class="row" style="margin-top:8px"><button class="small" onclick="PRT_JUMP={tech:\'\',brand:\'\',model:\'\',variant:\'\'};render()">Start again</button></div></div>';
   return h; }
 /* ---------- send-to-printer jump menus (same cascade, over installed printers) ---------- */
@@ -8494,13 +8546,13 @@ function prtCustomFormHTML(){ var C=PRT_CUST; if(!C.open) return '<div class="ca
   h+='<div class="row" style="margin-top:8px"><button class="primary" onclick="prtCustomSave()">'+(C.editId?'Save changes':'Add to My printers')+'</button><button onclick="PRT_CUST.open=false;render()">Cancel</button></div><p class="small mut" style="margin-top:8px">Only brand, model and build volume are required — everything else can stay blank and shows as “not published”, exactly like a database row.</p></div>';
   return h; }
 function prtPrintersStep(){ var mine=prtInstalledMachines(), B=PRT_BROWSE, hasM=modelLoaded();
-  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM and resin machines from 2021–2026. Installing a printer here makes it available in Print, Split and Manufacture in the same moment; Use the jump menus below to find a printer in the database, or browse the full list.</p>'
+  var center='<h2 style="font-size:17px;margin-bottom:6px">Printers</h2><p class="small" style="color:var(--ink2);max-width:780px">Your printers, installed from the PF3D printer database — real FDM, resin and specialist commercial machines (FDM and resin from 2021–2026; specialist machines as listed). Installing a printer here makes it available in Print, Split and Manufacture in the same moment; Use the jump menus below to find a printer in the database, or browse the full list.</p>'
    +'<h3 style="font-size:14px;margin:14px 0 8px">My printers</h3>'
    +(mine.length? mine.map(prtMyPrinterCard).join('') : '<div class="card"><p class="small">No printers installed yet — browse the database below.</p></div>')
    + prtJumpHTML()
    +'<div class="card" style="margin-top:12px"><h3>Browse database — '+PRT_PRINTER_DB.length+' printers</h3>'
    +'<div class="field"><label>Search by brand or model</label><input type="search" placeholder="e.g. k1, photon, saturn…" value="'+esc(B.q)+'" oninput="PRT_BROWSE.q=this.value;prtBrowseRefresh()"></div>'
-   +'<div class="row"><div class="field"><label>Technology</label><select onchange="PRT_BROWSE.tech=this.value;prtBrowseRefresh()"><option'+(B.tech==='All'?' selected':'')+'>All</option><option'+(B.tech==='FDM'?' selected':'')+'>FDM</option><option'+(B.tech==='Resin'?' selected':'')+'>Resin</option></select></div>'
+   +'<div class="row"><div class="field"><label>Technology</label><select onchange="PRT_BROWSE.tech=this.value;prtBrowseRefresh()"><option'+(B.tech==='All'?' selected':'')+'>All</option><option'+(B.tech==='FDM'?' selected':'')+'>FDM</option><option'+(B.tech==='Resin'?' selected':'')+'>Resin</option><option'+(B.tech==='Specialist'?' selected':'')+'>Specialist</option></select></div>'
    +'<div class="field"><label>Sort</label><select onchange="PRT_BROWSE.sort=this.value;prtBrowseRefresh()"><option value="brand"'+(B.sort==='brand'?' selected':'')+'>Brand, then model</option><option value="vol"'+(B.sort==='vol'?' selected':'')+'>Build volume, largest first</option><option value="year"'+(B.sort==='year'?' selected':'')+'>Year, newest first</option></select></div></div>'
    +'<div class="row"><div class="field"><label>Min build X (mm)</label><input type="number" min="0" value="'+esc(B.minX)+'" onchange="PRT_BROWSE.minX=this.value;prtBrowseRefresh()"></div><div class="field"><label>Min build Y (mm)</label><input type="number" min="0" value="'+esc(B.minY)+'" onchange="PRT_BROWSE.minY=this.value;prtBrowseRefresh()"></div><div class="field"><label>Min build Z (mm)</label><input type="number" min="0" value="'+esc(B.minZ)+'" onchange="PRT_BROWSE.minZ=this.value;prtBrowseRefresh()"></div></div>'
    +'<div class="row" style="margin:4px 0 10px"><button class="small'+(B.fits?' primary':'')+'" '+(hasM?'':'disabled')+' onclick="PRT_BROWSE.fits=!PRT_BROWSE.fits;render()">Fits my model '+(B.fits?'— on':'— off')+'</button>'+(hasM? '<span class="small mut">Model: '+esc(S.model.name)+' · '+S.model.dims.map(function(d){ return fmt(d,1); }).join(' × ')+' mm</span>' : '<span class="small mut">Load a model to use the “fits my model” filter.</span>')+'</div>'
@@ -8559,6 +8611,10 @@ function prtSetMachine(id){ if(id==='__browse__'){ S.step.print='printers'; rend
   logEvent('TaskStatusChanged','Print: machine profile changed — '+mc.name+' ('+(mc.db? prtTechChip(mc.row) : mc.process)+')'); render(); }
 function prtCompat(mc){ var m=matById(proj().material);
   if(mc.db){ if(mc.row.tech==='Resin') return null;
+    if(mc.row.tech==='Specialist'){
+      if(mc.row.sub==='DMLS'){ if(m.melt) return 'The project material ('+m.name+') is a polymer — it cannot run on a DMLS metal profile. Use an FDM, resin or powder profile here, or route the job in PF3DManufacture.'; return null; }
+      if(!m.melt) return 'The project material ('+m.name+') is a metal — it cannot run on an SLS/MJF powder profile. Use the DMLS bureau profile here, or route the job in PF3DManufacture.';
+      return null; }
     if(!m.melt) return 'The project material ('+m.name+') is a metal — it cannot run on an FDM profile. Use the DMLS bureau profile here, or route the job in PF3DManufacture.';
     var nm2=mc.row.nozzleMax;
     if(nm2==null) return 'Max nozzle temp not published for this printer — check your printer before printing '+m.name+' (prints at '+m.melt+' °C). No compatibility verdict is given against an unpublished figure; you can set the figure under Printers → My figures.';
