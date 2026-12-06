@@ -1120,7 +1120,7 @@ function aiProposals(){ modal('<h2>AI proposals — human approval required</h2>
   '<div class="card"><b>PF3DOptimise:</b> the parameter study runs on the loaded model through Stress\'s beam check — Pareto points write a section override that Stress reads immediately. Run it in PF3DOptimise.<div class="row" style="margin-top:8px"><button class="primary small" onclick="approveAI(\'Optimise study reviewed\')">Approve & apply</button><button class="small" onclick="closeModal()">Dismiss</button></div></div>'); }
 function approveAI(what){ if(what.indexOf('Boss')===0){ if(!S.model||!S.model.params){ toast('No parametric (PF3D) model loaded — that proposal needs restored dimensions to write to.'); closeModal(); return; } S.model.params.bossDia=33; if(S.design) S.design.bossDia=33; } logEvent('AI.ProposalApproved', what); closeModal(); toast('Approved: '+what); render(); }
 function aiPolicy(){ modal('<h2>AI policy</h2><p>Per the brief: AI output is a <b>proposal</b>. Manufacturing-critical results — released geometry, toolpaths, inspection sign-off — require a human approval step, which is recorded in the event log with author and timestamp.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Understood</button></div>'); }
-function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.2 — Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree is the next slice) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
+function aboutBox(){ modal('<h2>About PF3D Studio — web build</h2><p>One web app containing the suite\'s 21 applications as modules over shared engines (three.js viewport; B-rep and solver WASM engines load on demand) and one shared data model: project UUIDs, explicit units and coordinate frames, stable geometry references, versioned event records.</p><p class="small mut">Web build v5.3 — Print now slices real G-code in the app (CuraEngine in a background worker, per-printer profiles from the 151-printer database, layer preview from the actual sliced layers, estimates from the toolpath; FDM only, resin is a separate job) and Reverse now recognises shapes in a scan (segmentation into planes, cylinders, spheres, cones, holes and fillets, each with a confidence score and a deviation report; reconstruction into an editable Design feature tree is the next slice) and Mesh now runs a dedicated topology-aware engine (manifold-3d + meshoptimizer QEM simplify, voxel remesh, healing, strict validity gate for Print) and Design runs the OCCT 8.0.1 exact-shape kernel (libcascade 3.0.2, single-threaded WASM, lazy-loaded on first Design use): kernel box/fuse/cut with exact STEP export and re-import in the Design PropertyManager, delivered as 11 ~4 MB chunks because the Contents API rejects the single 42.7 MB wasm. v4.9 made Control fully interactive: every dashboard card and every list row opens its detail — users, licences, seats, tokens, devices, security, audit, organisations, roles and products. v4.9 replaces the v4.8 dashboard accordion with collapse-back: tapping a dashboard card opens its section, and the section header carries a collapse chevron that returns to the dashboard — and licence keys are stored in full in this owner-only console, revealed only after a one-time code verifies (sent by text by default, or by email as a backup if the text does not arrive). Upload-first: there are no sample models; every app works on the one model you upload, shared across the suite. v4.0 adds cross-device sync: signed in with Sync on, the shared model and suite state sync through your own cloud account (Firestore metadata + Cloud Storage geometry) so the model follows you between phone and computer; simultaneous edits on two devices do not merge — the newer write wins and the other is kept in the sync panel as a superseded change you can re-apply or discard. v4.1 adds the printer database: 151 real FDM and resin printers from 2021–2026 to browse, install into My printers and send models to — shared by Print, Split and Manufacture, with figures a manufacturer does not publish shown as “not published”, never guessed. v4.5 adds true-CSG embossed part numbers in Split (the number is fused into or cut from the exported mesh with embedded manifold-3d) and finishes the PF3DControl console (licence-gated entitlements, feature gating, live alerts, real token consumption from Generate, organisation management, real sessions, seat integrity, device approval and wider CSV exports). Design\u2019s internal feature-tree state stays on the device that made it in this build. PF3DProject, PF3DConvert and PFVault run their real cores (per-project tasks with sign-off milestones, true file-to-file conversion with measured round-trip reports, and a revision-history Vault with locks, pinned releases and local persistence). PF3DControl is the full admin console (dashboard, users, organisations, roles, products &amp; entitlements, licences, tokens, seats, devices, security, audit, policies) and the suite\u2019s single licensing authority: every app reads its entitlement state from it. The console now runs the full local lifecycle — licence generation and assignment, token issue with usage counters, per-organisation seat pools, user suspension, session and device revocation, and a filterable audit trail with CSV export — all of it a local model in this browser, with no server-side enforcement behind it.</p><p class="small mut">The console now unlocks with real Google sign-in (Firebase Authentication, owner account only), and your profile — including the Quick Launch tile order — syncs to your cloud profile while you are signed in. While you are signed in with Sync on, the shared model (metadata in Firestore, geometry in Cloud Storage, under your account only) and the suite state also sync, so the model follows you between devices; signed out or with Sync off, everything stays on this device. Cloud storage is metered against your tier allowance (5 GB hobbyist, 50 GB small business) in the sync panel. PF3DControl is the owner\'s private admin console and does not appear in the customer launcher.</p><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function limitsBox(){ modal('<h2>Honest limits of this build</h2><ul class="small" style="line-height:1.7;padding-left:18px"><li>Browser memory limits: small/medium models work well; billion-point industrial scans need chunking (later phase).</li><li>CAD import in this build is done by the built-in browser parsers: faceted B-reps and planar/cylindrical faces are tessellated locally, and faces the parser cannot tessellate are counted and reported. No external CAD kernel is loaded.</li><li>PF3DStress is a simplified static analysis with stated assumptions — not certified FEA.</li><li>PF3DControl sign-in is real — Google via Firebase Authentication, owner account only — but the console itself is still a local model: licensing, tokens and seats live in this browser, and the production entitlement authority, MFA, signed offline licences and atomic token accounting are not built yet.</li><li>Multi-screen working uses separate browser windows (not tabs): drag a tile out and it opens as a full-size window with only the top bar, which you drag onto the other monitor. All open windows share one workspace and sync live (BroadcastChannel + local storage). The Muse preview panel blocks pop-up windows entirely, so drag-out only works running top-level in a real browser, e.g. the live site.</li><li>CNC covers 2.5D operations; Mold covers parting/draft/core-cavity guidance; Optimise covers parameter studies — deeper phases are labelled in each app.</li></ul><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function keysBox(){ modal('<h2>Keyboard shortcuts</h2><dl class="kv"><dt>Ctrl/⌘ K</dt><dd>Quick Select</dd><dt>Ctrl/⌘ S</dt><dd>Save checkpoint</dd><dt>Ctrl/⌘ Z / Y</dt><dd>Undo / redo (session)</dd><dt>Esc</dt><dd>Close dialog / menus</dd><dt>Drag in viewport</dt><dd style="font-family:var(--sans)">Orbit · right-drag pan · wheel zoom</dd></dl><div class="row" style="justify-content:flex-end"><button class="primary" onclick="closeModal()">Close</button></div>'); }
 function statusBox(){ modal('<h2>Brief status register</h2><p class="small mut">Status vocabulary from the brief: Planned / Implemented / Tested / Verified — a GUI existing does not make an app complete.</p><table><thead><tr><th>#</th><th>Application</th><th>Wave</th><th>Status</th></tr></thead><tbody>'+APPS.map(function(a){return '<tr><td>'+a.n+'</td><td>'+a.name+(a.ownerOnly?' (owner only)':'')+'</td><td>'+a.wave+'</td><td>'+a.status+'</td></tr>';}).join('')+'</tbody></table><div class="row" style="justify-content:flex-end;margin-top:10px"><button class="primary" onclick="closeModal()">Close</button></div>'); }
@@ -2136,7 +2136,7 @@ function ctlSection(step){
     '<div class="grid g2" style="margin-top:12px"><div class="card clickable" tabindex="0" role="button" onclick="ctlDashGo(\'tokens\')" onkeydown="ctlCardKey(event,\'tokens\')"><h3>Token consumption — last 14 days (from the ledger)<span class="card-go">›</span></h3>'+ctlBarChart(dayVals, labels)+'</div>'+
     '<div class="card clickable" tabindex="0" role="button" onclick="ctlDashGo(\'seats\')" onkeydown="ctlCardKey(event,\'seats\')"><h3>Seats by licence<span class="card-go">›</span></h3>'+CTL.licences.map(function(l){ var u2=ctlSeatsUsed(l.id); return '<div class="ctl-dash-row" style="margin-bottom:10px" onclick="event.stopPropagation();setStep(\'control\',\'seats\')"><div class="spread"><span class="small">'+esc(l.product)+'</span><span class="mono small">'+u2+' / '+l.seats+' <span class="row-go">›</span></span></div><div class="bar" style="margin-top:4px"><i class="'+(u2>=l.seats?'warn':'ok')+'" style="width:'+(l.seats?Math.round(u2/l.seats*100):0)+'%"></i></div></div>'; }).join('')+'<h3 style="margin-top:14px">Users by role</h3>'+Object.keys(CTL_ROLES).map(function(r){ var n=CTL.users.filter(function(x){return x.role===r;}).length; return '<div class="spread ctl-dash-row" style="margin-bottom:4px" onclick="event.stopPropagation();ctlDashRoleGo(\''+r+'\')"><span class="small">'+CTL_ROLES[r]+'</span><span><b class="mono">'+n+'</b> <span class="row-go">›</span></span></div>'; }).join('')+'</div></div>'+
     '<div class="card clickable" style="margin-top:12px" tabindex="0" role="button" onclick="ctlDashGo(\'audit\')" onkeydown="ctlCardKey(event,\'audit\')"><h3>Recent audit activity — five most recent<span class="card-go">›</span></h3><div class="log">'+CTL.audit.slice(0,5).map(function(a,i){ return '<div class="ctl-audit-row" tabindex="0" onclick="event.stopPropagation();ctlAuditDetail('+i+',true)" onkeydown="ctlAuditKey(event,'+i+',true)"><span class="t">'+esc(a.t)+'</span> <b style="color:var(--amb)">'+esc(a.cat)+'</b> <b style="color:var(--sil)">'+esc(a.who)+'</b> — '+esc(a.what)+'<span class="row-go">›</span></div>'; }).join('')+'</div><div class="row" style="margin-top:8px"><button class="small" onclick="event.stopPropagation();setStep(\'control\',\'audit\')">Open audit trail</button>'+(openAlerts?'<button class="small" onclick="event.stopPropagation();setStep(\'control\',\'security\')">Review '+openAlerts+' open alert'+(openAlerts>1?'s':'')+'</button>':'')+'</div></div>';
-    insp=inspSection('Console status', kv([['Console','PF3DControl — build v5.2'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. Every figure on this dashboard is computed live from the stored console state. The identity, licensing and token <i>services</i> are not real: there is no server behind this console yet, and it does not pretend otherwise.</p>');
+    insp=inspSection('Console status', kv([['Console','PF3DControl — build v5.3'],['Mode','Local model (this browser)'],['Licensing authority','This console — sole source'],['Organisation',(ctlOrg('org1')||{}).name||'—'],['Next token renewal',CTL.tokens.renews],['Offline grace',CTL.policies.offlineGraceDays+' days (modelled)']]))+inspSection('What is real here','<p class="small mut">The data, the entitlement wiring and the audit trail are real — they run in this page and drive the other apps. Every figure on this dashboard is computed live from the stored console state. The identity, licensing and token <i>services</i> are not real: there is no server behind this console yet, and it does not pretend otherwise.</p>');
   }
   return {center:center, insp:insp};
 }
@@ -6723,7 +6723,9 @@ function printHint(){ toast('Use the browser Print command — this workspace la
    scheduling, quotes) lives in PF3DManufacture; Print does not
    duplicate it, and Manufacture does not slice. */
 var PRT={layer:0.2, infill:20, walls:3, orient:'Flat (as designed)', layerView:55, machine:'corexy220', qty:12, supLevel:'Medium', dmlsSup:'Anchor block', metal:'ss316',
-  pattern:'Gyroid', speed:50, support:'Standard', adhesion:'Skirt',
+  pattern:'Grid', speed:50, support:'Standard', adhesion:'Skirt', /* Grid is the default pattern: it is the one the slicer spike proved
+     (bore hollow at every height), and CuraEngine 4.6.1's Gyroid fills the bore in the thin boss annulus (409 FILL segments at layer 75)
+     — Gyroid stays selectable, but the default must slice the demo model correctly. */
   /* Paint-on local infill (Print brief §4: local infill / targeted reinforcement,
      worked like the §3 paint-on support blockers/enforcers). A zone is a named
      infill % AND wall count (wall thickness = walls x line width — the brief's
@@ -7188,6 +7190,15 @@ function prtEstimate(){ var mc=prtMachine(), pm=matById(proj().material);
     E.supCm3=vol*supF2; E.usedCm3=vol+E.supCm3; E.grams=E.usedCm3*mm.density;
     E.matCost=E.grams/1000*({'al6082':95,'ss316':120,'ti64':390}[proj().material]||120); E.matLabel=mm.name+' powder';
     E.layers=partH? Math.ceil(partH/PRT.layer):0; E.machineMins=E.layers*0.85+25; E.postMins=145; E.setupMins=20; E.perBuild=12; }
+  /* Sliced result (gap 1): when a fresh slice exists for this exact model
+     revision + machine + settings, the toolpath replaces the model estimate
+     for layers, machine time and material used — so the estimate panel,
+     risks, strength and farm all read the sliced result. The override is
+     keyed, so any settings change falls back to the model estimate until
+     the model is re-sliced. */
+  var _sr=PRT_SLICE.result;
+  if(_sr&&_sr.key===prtSliceKey()&&_sr.est){ E.sliced=true; E.layers=_sr.parsed.layerCount; E.maxZ=_sr.parsed.maxZ;
+    E.usedCm3=_sr.est.usedCm3; E.grams=_sr.est.grams; E.matCost=_sr.est.matCost; E.machineMins=_sr.est.machineMins; E.supCm3=null; }
   E.builds=Math.ceil(PRT.qty/E.perBuild);
   E.machineCostPer=E.builds*E.machineMins/60*mc.rate/PRT.qty;
   E.energyPer=mc.power*(E.builds*E.machineMins/60)*0.24/PRT.qty;
@@ -7292,16 +7303,319 @@ function infBind(){ if(!modelLoaded()) return; var plan=document.getElementById(
     c.addEventListener('pointerup',up); c.addEventListener('pointercancel',up);
     c.addEventListener('pointerleave',function(){ INF_MOUSE=null; if(!INF_DOWN) drawInf(); }); }
   wire(plan, infPlanXY, infPaintPlan, true); wire(sec, infSecXZ, infPaintSec, false); drawInf(); }
-/* ----- G-code export: PLANNED for uploaded models -----
-   v3.7 shipped a small built-in slicer, but it only knew the sample part's
-   outline (plate rectangle, boss circle, bore, four holes). Slicing an
-   arbitrary uploaded mesh — perimeter extraction from sliced triangles,
-   painted-zone classification per segment — is a geometry engine of its own
-   and is PLANNED, not built. Emitting the old toolpaths for an uploaded model
-   would produce wrong G-code, so the slicer was deleted in v3.9 rather than
-   kept as a fallback. Painted zones still drive the estimate (P1). */
+/* ================= Print slicing — CuraEngine (gap 1) =================
+   Real slicing, v5.2: CuraEngine 4.6.1-era via cura-wasm@1.5.2 (pinned;
+   upstream archived Jun 2023), vendored as a separate replaceable module
+   under src/vendor/cura/ (raw 1,256,107-byte .wasm + Emscripten loader +
+   base definitions + this app's slice worker). The engine is AGPL-3.0 —
+   it is never inlined into the app bundle, and Paul's legal decision is
+   still needed before shipping (see src/vendor/cura/README.md).
+   Spike quirks honoured (all evidenced 6 Dec 2026):
+   (Q1) ONE slice per worker — a fresh worker per slice, terminated after;
+   (Q2) the G-code file header is placeholders (;TIME:6666, ;Filament used:
+   0m) — time/filament come ONLY from the metadata callback and from
+   parsing the toolpath, never the header; (Q3) override scoping is strict
+   and silent — global settings unscoped, extruder settings (material_*)
+   with scope 'e0'; (Q4) machine_center_is_zero=false so the model is
+   centred on the bed; (Q5) nested meshes carve, not fill — only the real
+   shared-model solid is exported, behind the Mesh validity gate.
+   FDM ONLY: CuraEngine cannot produce resin/MSLA output — the 65 resin
+   printers need a separate solution, and Print refuses resin slicing
+   rather than faking it. Painted infill/wall zones are honoured as the
+   volume-weighted effective global settings in the toolpath; per-region
+   densities inside the G-code are an open item (raw command string,
+   unproven — not attempted here). */
+var PRT_SLICE={worker:null, busy:false, phase:'', progress:0, result:null, error:'', viewLayer:0, autoDownload:false, _def:null, startedAt:0};
+var PRT_SLICER_DEFS=null; /* cached {printer, extruder} base definition texts */
+var PRT_SLICER_ENGINE='src/vendor/cura/'; /* worker + wasm + defs, relative to the page */
+var PRT_SLICE_FILAMENT_DIA=1.75; /* mm — 1.75 mm filament for every FDM printer in the database; the fdmextruder base def defaults to 2.85, so the slice overrides it (scope e0) */
+var PRT_GCODE_TYPES={'WALL-OUTER':1,'WALL-INNER':2,'SKIN':3,'FILL':4,'SKIRT':5,'SUPPORT':6,'SUPPORT-INTERFACE':6,'PRIME-TOWER':7};
+function prtSliceKey(){ var m=S.model; if(!m) return '';
+  return (m.checksum||'model')+'-e'+(m.editRev||0)+'|'+PRT.machine+'|'+PRT.layer+'|'+PRT.infill+'|'+PRT.walls+'|'+PRT.pattern+'|'+PRT.speed+'|'+PRT.support+'|'+PRT.adhesion+'|'+PRT.orient+'|'+proj().material+'|z'+PRT.zonesVer; }
+function prtOrientAngles(id){ var d={'Flat (as designed)':[0,0],'On edge (X)':[Math.PI/2,0],'On edge (Y)':[0,Math.PI/2],'Flipped (top down)':[Math.PI,0],'Angled 45° (X)':[Math.PI/4,0]}; return d[id]||[0,0]; }
+/* Clip every triangle to the bed plane (z >= 0) in the loaded model's own
+   frame — Sutherland–Hodgman against z=0, fan-triangulating the clipped
+   polygon. This is exactly what CuraEngine does with below-bed geometry
+   (it clips it), done here so the export's bed position is exact: the
+   plate bottom sits at Z=0 and the dome top at its true height, instead
+   of the export floating on the lowest surviving junk vertex (the bracket
+   soup's filler side-wall ring at z=-0.16 lifted the whole export 0.16 mm).
+   Nested solids stay nested, so the engine still carves them (the bracket
+   bore stays hollow); a model entirely below the bed is handed over whole
+   and the engine clips it. */
+function prtClipBed(t){ var out=[];
+  for(var q=0;q<t.length;q+=9){
+    var p=[[t[q],t[q+1],t[q+2]],[t[q+3],t[q+4],t[q+5]],[t[q+6],t[q+7],t[q+8]]], c=[];
+    for(var e=0;e<3;e++){ var a=p[e], b=p[(e+1)%3], aIn=a[2]>=0, bIn=b[2]>=0;
+      if(aIn) c.push(a);
+      if(aIn!==bIn){ var u=a[2]/(a[2]-b[2]); c.push([a[0]+(b[0]-a[0])*u, a[1]+(b[1]-a[1])*u, 0]); } }
+    if(c.length<3) continue;
+    for(var f=1;f<c.length-1;f++) out.push(c[0][0],c[0][1],c[0][2], c[f][0],c[f][1],c[f][2], c[f+1][0],c[f+1][1],c[f+1][2]); }
+  return out; }
+/* Export the shared model as oriented solid geometry: the same Rx-then-Ry
+   rotation prtOrientMeasure scores, centred in X/Y (the engine centres
+   the model on the bed anyway with machine_center_is_zero=false) and
+   translated so the lowest point sits on the bed (min Z = 0), as the
+   estimate and the viewport assume. Below-bed geometry is clipped to the
+   bed plane first (prtClipBed) — never lifted onto the bed, which would
+   make the bracket soup's filler printable and fill its bore. A model
+   floating above the bed (min Z > 0) drops onto it; a model straddling
+   the bed keeps its straddling triangles, clipped, and the engine slices
+   them from the bed up. */
+function prtOrientedTris(){ var m=S.model, t=m.tris;
+  var kept=prtClipBed(t);
+  if(!kept.length) kept=Array.prototype.slice.call(t); /* model entirely below the bed: hand it over whole and let the engine clip */
+  var n=kept.length;
+  var a=prtOrientAngles(PRT.orient), rx=a[0], ry=a[1];
+  var cx=(m.mn[0]+m.mx[0])/2, cy=(m.mn[1]+m.mx[1])/2, cz=(m.mn[2]+m.mx[2])/2;
+  var sx=Math.sin(rx), cxr=Math.cos(rx), sy=Math.sin(ry), cyr=Math.cos(ry);
+  var out=new Float32Array(n), minX=1e18, maxX=-1e18, minY=1e18, maxY=-1e18, minZ=1e18;
+  for(var i=0;i<n;i+=3){ var x=kept[i]-cx, y=kept[i+1]-cy, z=kept[i+2]-cz;
+    var y1=y*cxr-z*sx, z1=y*sx+z*cxr; var x2=x*cyr+z1*sy, z2=-x*sy+z1*cyr;
+    out[i]=x2; out[i+1]=y1; out[i+2]=z2;
+    if(x2<minX)minX=x2; if(x2>maxX)maxX=x2; if(y1<minY)minY=y1; if(y1>maxY)maxY=y1; if(z2<minZ)minZ=z2; }
+  var ox=(minX+maxX)/2, oy=(minY+maxY)/2;
+  for(var j=0;j<n;j+=3){ out[j]-=ox; out[j+1]-=oy; out[j+2]-=minZ; }
+  return out; }
+function prtStlExport(tris){ var n=tris.length/9, buf=new ArrayBuffer(84+n*50), dv=new DataView(buf);
+  var name='PF3D Studio slice'; for(var i=0;i<name.length&&i<80;i++) dv.setUint8(i, name.charCodeAt(i));
+  dv.setUint32(80, n, true);
+  var o=84;
+  for(var t=0;t<n;t++){ var ax=tris[t*9],ay=tris[t*9+1],az=tris[t*9+2], bx=tris[t*9+3],by=tris[t*9+4],bz=tris[t*9+5], cx2=tris[t*9+6],cy2=tris[t*9+7],cz2=tris[t*9+8];
+    var ux=bx-ax,uy=by-ay,uz=bz-az, vx=cx2-ax,vy=cy2-ay,vz=cz2-az;
+    var nx=uy*vz-uz*vy, ny=uz*vx-ux*vz, nz=ux*vy-uy*vx, len=Math.sqrt(nx*nx+ny*ny+nz*nz)||1;
+    dv.setFloat32(o, nx/len, true); dv.setFloat32(o+4, ny/len, true); dv.setFloat32(o+8, nz/len, true);
+    for(var k=0;k<9;k++) dv.setFloat32(o+12+k*4, tris[t*9+k], true);
+    dv.setUint16(o+48, 0, true); o+=50; }
+  return buf; }
+function prtCuraBaseDefs(){ if(PRT_SLICER_DEFS) return Promise.resolve(PRT_SLICER_DEFS);
+  return Promise.all([fetch(PRT_SLICER_ENGINE+'fdmprinter.def.json').then(function(r){ if(!r.ok) throw new Error('fdmprinter.def.json HTTP '+r.status); return r.text(); }),
+    fetch(PRT_SLICER_ENGINE+'fdmextruder.def.json').then(function(r){ if(!r.ok) throw new Error('fdmextruder.def.json HTTP '+r.status); return r.text(); })])
+  .then(function(a){ PRT_SLICER_DEFS={printer:a[0], extruder:a[1]}; return PRT_SLICER_DEFS; }); }
+function prtCuraDefSet(def, key, value){ var cats=def.settings||{}; for(var c in cats){ var ch=cats[c]&&cats[c].children; if(ch&&ch[key]){ ch[key].default_value=value; return true; } } return false; }
+/* Per-printer .def.json, generated from the database row (or the PF3D
+   validated profile): build volume, nozzle, heated bed and centring go in
+   the definition itself — the job settings (layer height, walls, infill,
+   temperatures, supports, adhesion) travel as -s overrides instead. */
+function prtCuraDefFor(mc, basePrinterText, baseExtruderText){
+  var row=mc.db? mc.row : null, vol=mc.vol||[220,220,250], nozzle=0.4;
+  if(row&&row.nozzle&&row.nozzle.length) nozzle=row.nozzle[0];
+  var heated=true; if(row) heated=(row.bedMax!=null&&row.bedMax>0);
+  var brand=row? row.brand : 'PF3D', printer, extruder;
+  try{ printer=JSON.parse(basePrinterText); }catch(e){ return {error:'Base printer definition is not valid JSON: '+e.message}; }
+  try{ extruder=JSON.parse(baseExtruderText); }catch(e){ return {error:'Base extruder definition is not valid JSON: '+e.message}; }
+  printer.name=mc.name; if(!printer.metadata) printer.metadata={}; printer.metadata.manufacturer=brand; printer.metadata.id=mc.id;
+  prtCuraDefSet(printer,'machine_width', vol[0]);
+  prtCuraDefSet(printer,'machine_depth', vol[1]);
+  prtCuraDefSet(printer,'machine_height', (vol[2]==null?1000:vol[2]));
+  prtCuraDefSet(printer,'machine_center_is_zero', false);
+  prtCuraDefSet(printer,'machine_heated_bed', heated);
+  prtCuraDefSet(printer,'machine_nozzle_size', nozzle);
+  prtCuraDefSet(extruder,'machine_nozzle_size', nozzle);
+  prtCuraDefSet(extruder,'material_diameter', PRT_SLICE_FILAMENT_DIA);
+  return {printer:JSON.stringify(printer), extruder:JSON.stringify(extruder), nozzle:nozzle, heated:heated, belt:(vol[2]==null)}; }
+/* Overrides for the slice, with the spike-proven scoping (Q3): global
+   settings unscoped, extruder settings (material_*, nozzle) with scope e0.
+   Infill and walls use the volume-weighted effective values, so painted
+   zones are honoured in the toolpath at their blended density. */
+function prtSliceOverrides(mc){ var pm=matById(proj().material), E=prtEstimate(), def=PRT_SLICE._def||{nozzle:0.4, heated:true};
+  var o=[];
+  function g(k,v){ o.push({key:k, value:String(v)}); }
+  function e(k,v){ o.push({key:k, value:String(v), scope:'e0'}); }
+  var nozzle=def.nozzle||0.4;
+  g('layer_height', PRT.layer); g('layer_height_0', PRT.layer);
+  g('wall_line_count', Math.max(1, Math.round(E.effWalls==null?PRT.walls:E.effWalls)));
+  g('wall_line_width', nozzle);
+  g('infill_sparse_density', Math.max(0, Math.min(100, Math.round(E.effInfill==null?PRT.infill:E.effInfill))));
+  g('infill_pattern', ({Gyroid:'gyroid',Grid:'grid',Triangles:'triangles',Lightning:'lightning',Concentric:'concentric'})[PRT.pattern]||'gyroid');
+  g('top_layers', 4); g('bottom_layers', 4);
+  g('support_enable', PRT.support==='None'?'false':'true');
+  if(PRT.support==='Tree') g('support_structure', 'tree');
+  g('adhesion_type', ({Skirt:'skirt',Brim:'brim',Raft:'raft',None:'none'})[PRT.adhesion]||'skirt');
+  g('speed_print', PRT.speed);
+  e('machine_nozzle_size', nozzle);
+  e('material_diameter', PRT_SLICE_FILAMENT_DIA);
+  e('material_print_temperature', (pm.melt||200));
+  if(def.heated) e('material_bed_temperature', 60);
+  return o; }
+function prtSliceFail(msg){ if(PRT_SLICE.worker){ try{ PRT_SLICE.worker.terminate(); }catch(e){} PRT_SLICE.worker=null; }
+  PRT_SLICE.busy=false; PRT_SLICE.phase=''; PRT_SLICE.error=msg||'Slicing failed.';
+  logEvent('TaskStatusChanged','Print: slice failed — '+PRT_SLICE.error);
+  toast('Slicing failed — '+PRT_SLICE.error); render(); }
+function prtSliceProgressUI(){ var bar=document.getElementById('prtSliceBar'); if(bar) bar.style.width=Math.round(PRT_SLICE.progress*100)+'%';
+  var pc=document.getElementById('prtSlicePct'); if(pc) pc.textContent=Math.round(PRT_SLICE.progress*100)+'%';
+  var ph=document.getElementById('prtSlicePhase'); if(ph) ph.textContent=PRT_SLICE.phase; }
+function prtSliceStart(opts){ opts=opts||{};
+  if(!modelLoaded()){ toast('No model loaded — upload a model before slicing.'); return; }
+  var mc=prtMachine();
+  if(mc.process!=='FDM'){ toast('This profile ('+mc.process+') cannot be sliced in this version — the slicing engine is FDM-only; resin/MSLA output needs a separate solution.'); return; }
+  if(PRT_SLICE.busy){ toast('A slice is already running — cancel it first, or wait for it to finish.'); if(S.step.print!=='slice') setStep('print','slice'); return; }
+  var key=prtSliceKey();
+  if(PRT_SLICE.result&&PRT_SLICE.result.key===key&&!opts.force){ setStep('print','slice'); return; }
+  PRT_SLICE.busy=true; PRT_SLICE.phase='Preparing model…'; PRT_SLICE.progress=0; PRT_SLICE.error=''; PRT_SLICE.result=null; PRT_SLICE.autoDownload=!!opts.autoDownload;
+  if(S.step.print!=='slice') setStep('print','slice'); else render();
+  var stl;
+  try{ stl=prtStlExport(prtOrientedTris()); }catch(e){ prtSliceFail('Could not prepare the model for slicing: '+e.message); return; }
+  prtCuraBaseDefs().then(function(base){
+    var def=prtCuraDefFor(mc, base.printer, base.extruder);
+    if(def.error){ prtSliceFail(def.error); return; }
+    PRT_SLICE._def=def;
+    var worker;
+    try{ worker=new Worker(PRT_SLICER_ENGINE+'cura-worker.js'); }catch(e){ prtSliceFail('Could not start the slicing worker: '+e.message); return; }
+    PRT_SLICE.worker=worker; PRT_SLICE.startedAt=Date.now(); PRT_SLICE.phase='Loading slicing engine…';
+    worker.onmessage=function(ev){ prtSliceOnMessage(ev, mc, key); };
+    worker.onerror=function(ev){ prtSliceFail('Slicing worker failed to load ('+((ev&&ev.message)||'could not load '+PRT_SLICER_ENGINE+'cura-worker.js')+') — the engine files may not have deployed yet.'); };
+    worker.postMessage({type:'slice', stl:stl, printerDef:def.printer, extruderDef:def.extruder, overrides:prtSliceOverrides(mc), verbose:false});
+  }).catch(function(e){ prtSliceFail('Could not load the printer definitions: '+(e&&e.message?e.message:e)); }); }
+function prtSliceCancel(){ if(PRT_SLICE.worker){ try{ PRT_SLICE.worker.terminate(); }catch(e){} PRT_SLICE.worker=null; }
+  PRT_SLICE.busy=false; PRT_SLICE.phase=''; PRT_SLICE.progress=0;
+  logEvent('TaskStatusChanged','Print: slice cancelled by Paul');
+  toast('Slice cancelled — the worker was stopped. Slice again when ready.'); render(); }
+function prtSliceOnMessage(ev, mc, key){ var d=ev.data||{};
+  if(d.type==='status'){ PRT_SLICE.phase=d.text||''; prtSliceProgressUI(); return; }
+  if(d.type==='progress'){ PRT_SLICE.progress=d.value||0; PRT_SLICE.phase='Slicing… '+Math.round((d.value||0)*100)+'%'; prtSliceProgressUI(); return; }
+  if(d.type==='error'){ prtSliceFail(d.message||'The slicing engine reported an error.'); return; }
+  if(d.type!=='done') return;
+  var worker=PRT_SLICE.worker; PRT_SLICE.worker=null;
+  if(worker){ try{ worker.terminate(); }catch(e){} } /* Q1: one slice per worker — this worker is done */
+  var text=''; try{ text=new TextDecoder().decode(d.gcode); }catch(e){ text=''; }
+  if(!text){ prtSliceFail('The slicing engine returned no G-code.'); return; }
+  var parsed=prtGcodeParse(text, PRT_SLICE_FILAMENT_DIA), meta=d.metadata||{};
+  if(!parsed.layerCount){ prtSliceFail('The slicing engine returned G-code with no layers.'); return; }
+  var est=prtSlicedEstimate(meta, parsed, mc);
+  PRT_SLICE.busy=false; PRT_SLICE.progress=1; PRT_SLICE.phase='';
+  PRT_SLICE.result={key:key, gcode:text, gcodeBytes:(d.gcode&&d.gcode.byteLength)||text.length, metadata:meta, parsed:parsed, est:est, machine:mc.name, machineId:mc.id, process:mc.process, material:matById(proj().material).name, revision:proj().rev, modelName:S.model?S.model.name:'', belt:!!(PRT_SLICE._def&&PRT_SLICE._def.belt), hash:prtSliceHash(text), ms:Date.now()-PRT_SLICE.startedAt};
+  PRT_SLICE.viewLayer=0; PRT.layerView=1;
+  logEvent('AssetRevisionCreated','Print: sliced '+PRT_SLICE.result.modelName+' on '+mc.name+' — '+parsed.layerCount+' layers, '+fmt(est.grams,0)+' g, '+fmtDur(est.machineMins)+' (toolpath), £'+fmt(est.unit,2)+' / part');
+  toast('Sliced — '+parsed.layerCount+' layers · '+fmt(est.grams,0)+' g · '+fmtDur(est.machineMins)+' · £'+fmt(est.unit,2)+' / part (from the toolpath).');
+  if(PRT_SLICE.autoDownload){ PRT_SLICE.autoDownload=false; prtGcodeDownload(); }
+  render(); }
+/* Parse the G-code the engine actually emitted: per-layer extrusion
+   segments (for the layer preview), total extruded length, layer count.
+   E is absolute and resets on G92 / retracts without XY, so lastE is
+   updated on every E-bearing move and only a rising E with an XY move
+   counts as extrusion. A layer's Z travel is emitted at the end of the
+   previous layer (under ;MESH:NONMESH), so layer Z is (n+1) x layer
+   height — uniform, because layer_height_0 is set equal to layer_height. */
+function prtGcodeParse(text, filamentDia){ var lines=text.split('\n');
+  var layers=[], cur=null, curType='', x=0, y=0, lastE=0, lastZ=null, totalE=0, types={};
+  var reX=/\bX(-?[\d.]+)/, reY=/\bY(-?[\d.]+)/, reZ=/\bZ(-?[\d.]+)/, reE=/\bE(-?[\d.]+)/;
+  var dia=filamentDia||PRT_SLICE_FILAMENT_DIA, area=Math.PI*Math.pow(dia/2,2);
+  for(var i=0;i<lines.length;i++){ var ln=lines[i], m;
+    if((m=/^;LAYER:(\d+)/.exec(ln))){ cur={n:+m[1], z:(+m[1]+1)*PRT.layer, zSeen:lastZ, segs:[], eLen:0, types:{}}; layers.push(cur); continue; }
+    if((m=/^;TYPE:(\S+)/.exec(ln))){ curType=m[1]; continue; }
+    if(/^G92\b/.test(ln)){ var ge=reE.exec(ln); if(ge) lastE=+ge[1]; continue; }
+    if(/^G[01]\b/.test(ln)){ var xm=reX.exec(ln), ym=reY.exec(ln), zm=reZ.exec(ln), em=reE.exec(ln);
+      if(zm) lastZ=+zm[1];
+      if(xm&&ym){ var nx=+xm[1], ny=+ym[1];
+        if(em&&cur){ var e=+em[1];
+          if(e>lastE&&(nx!==x||ny!==y)){ var code=PRT_GCODE_TYPES[curType]||0; cur.segs.push(x,y,nx,ny,code); cur.eLen+=e-lastE; totalE+=e-lastE; cur.types[curType]=(cur.types[curType]||0)+1; types[curType]=(types[curType]||0)+1; }
+          lastE=e; }
+        x=nx; y=ny; }
+      else if(em){ lastE=+em[1]; } } }
+  var maxZ=layers.length? layers[layers.length-1].z : 0;
+  return {layers:layers, layerCount:layers.length, totalE:totalE, filamentMm3:totalE*area, maxZ:maxZ, types:types, lines:lines.length}; }
+/* Estimates recomputed from the sliced toolpath: filament and print time
+   from the engine metadata callback (never the file header), grams from
+   the filament volume at the project material's density, cost from the
+   same rates prtEstimate uses. The toolpath total already includes
+   supports and skirt, so no separate support split is reported. */
+function prtSlicedEstimate(meta, parsed, mc){ var pm=matById(proj().material);
+  var E=prtEstimate();
+  var filamentMm3=(meta&&meta.filamentUsage!=null)? meta.filamentUsage : parsed.filamentMm3;
+  var printSecs=(meta&&meta.printTime!=null)? meta.printTime : 0;
+  E.sliced=true; E.layers=parsed.layerCount; E.maxZ=parsed.maxZ;
+  E.usedCm3=filamentMm3/1000; E.grams=E.usedCm3*pm.density;
+  E.matCost=E.grams/1000*(pm.price||0);
+  E.machineMins=printSecs/60; E.supCm3=null;
+  E.builds=Math.ceil(PRT.qty/E.perBuild);
+  E.machineCostPer=E.builds*E.machineMins/60*mc.rate/PRT.qty;
+  E.energyPer=mc.power*(E.builds*E.machineMins/60)*0.24/PRT.qty;
+  E.operatorPer=E.builds*(E.setupMins+E.postMins)*18/60/PRT.qty;
+  E.unit=E.matCost+E.machineCostPer+E.energyPer+E.operatorPer;
+  E.batchTotal=E.unit*PRT.qty;
+  E.elapsedBatch=E.builds*(E.machineMins+E.postMins)+E.coolMins;
+  E.prodPer=(E.builds*(E.machineMins+E.postMins))/PRT.qty;
+  E.toolpath={filamentMm3:filamentMm3, eMm:parsed.totalE, printSecs:printSecs, lines:parsed.lines, types:parsed.types};
+  return E; }
+function prtSliceHash(s){ var h1=0x811c9dc5; for(var i=0;i<s.length;i++){ h1^=s.charCodeAt(i); h1=Math.imul(h1,0x01000193)>>>0; } return ('0000000'+h1.toString(16)).slice(-8); }
+function prtFileStem(){ var nm=S.model? S.model.name.replace(/\.[^.]+$/,'') : proj().name; return String(nm).replace(/[^A-Za-z0-9_-]+/g,'-').replace(/^-+|-+$/g,'')||'model'; }
+/* G-code download: serves the sliced result when it matches the current
+   model + settings, otherwise slices first (and downloads on completion).
+   Behind the validity gate — an invalid mesh goes through prtSliceGo's
+   Heal/Override/Cancel modal instead of slicing silently. */
 function prtGcodeDownload(){ var v=prtValidity();
-  toast('G-code export for uploaded models is PLANNED — this build does not slice arbitrary meshes, and will not emit the old sample toolpaths for your model.'+(v? ' Mesh validity: '+prtValiditySummary(v)+'.' : '')); }
+  if(!modelLoaded()){ toast('No model loaded — upload a model before downloading G-code.'); return; }
+  var mc=prtMachine();
+  if(mc.process!=='FDM'){ toast('G-code export needs an FDM profile — '+mc.name+' is '+mc.process+', and resin/MSLA slicing is not built in this version.'); return; }
+  if(v&&!v.valid&&!v.overridden){ prtSliceGo(); return; }
+  var key=prtSliceKey();
+  if(PRT_SLICE.result&&PRT_SLICE.result.key===key){ var r=PRT_SLICE.result;
+    download('PJ-2214-'+prtFileStem()+'-'+mc.id+'.gcode', r.gcode, 'text/plain');
+    logEvent('AssetRevisionCreated','Print: G-code downloaded — '+r.parsed.layerCount+' layers, '+fmt(r.est.grams,0)+' g, '+mc.name+', model Rev '+proj().rev);
+    return; }
+  if(PRT_SLICE.busy){ toast('Slicing in progress — the G-code will download when it finishes.'); PRT_SLICE.autoDownload=true; return; }
+  toast('Slicing first — the G-code downloads when the slice finishes.');
+  prtSliceStart({autoDownload:true}); }
+/* Job package (gap-1 criterion 6): G-code + profile + material +
+   revision in one file, and the same record filed in Vault with the
+   G-code hash for traceability. Vault holds the record; the package file
+   itself is the download (a 2.5 MB G-code cannot live in localStorage). */
+function prtSlicePackageDownload(){ var r=PRT_SLICE.result; if(!r){ toast('Slice first — there is no sliced job package yet.'); return; }
+  var E=prtEstimate();
+  var pkg={job:'PJ-2214', package:'PF3DPrint sliced job', created:new Date().toISOString(),
+    model:{name:r.modelName, revision:proj().rev, checksum:S.model?S.model.checksum:null, editRev:S.model?S.model.editRev:0},
+    machine:{id:r.machineId, name:r.machine, process:r.process},
+    material:{name:r.material, batch:prtBatchFor(E)},
+    profile:{layer:PRT.layer, infill:PRT.infill, effectiveInfill:E.effInfill==null?null:Number(fmt(E.effInfill,1)), walls:PRT.walls, effectiveWalls:E.effWalls==null?null:Number(fmt(E.effWalls,1)), pattern:PRT.pattern, speed:PRT.speed, support:PRT.support, adhesion:PRT.adhesion, orientation:PRT.orient},
+    paintedZones:PRT.zones.map(function(z){return {name:z.name, infillPct:z.pct, walls:z.walls==null?PRT.walls:z.walls};}),
+    slice:{engine:'cura-wasm@1.5.2 (CuraEngine 4.6.1-era)', layers:r.parsed.layerCount, maxZmm:r.parsed.maxZ, gcodeLines:r.parsed.lines, gcodeBytes:r.gcodeBytes, gcodeHash:r.hash, printTimeSecs:r.metadata.printTime, filamentMm3:r.metadata.filamentUsage, sliceMs:r.ms},
+    estimates:{gramsPerPart:Math.round(r.est.grams), usedCm3PerPart:Number(fmt(r.est.usedCm3,1)), machineMinsPerPart:Number(fmt(r.est.machineMins,1)), unitCostGBP:Number(fmt(r.est.unit,2))},
+    gcode:r.gcode};
+  download('print-job-PJ-2214-sliced.json', JSON.stringify(pkg,null,2), 'application/json');
+  logEvent('AssetRevisionCreated','Print: sliced job package downloaded for PJ-2214 (G-code + profile + material + Rev '+proj().rev+')'); }
+function prtSliceSaveToVault(){ var r=PRT_SLICE.result; if(!r){ toast('Slice first — there is no sliced job to file in Vault.'); return; }
+  var name=(S.model? S.model.name.replace(/\.[^.]+$/,'') : proj().name)+' — sliced print job PJ-2214';
+  var note='Sliced G-code · '+r.machine+' ('+r.process+') · '+r.material+' · model Rev '+proj().rev+' · '+r.parsed.layerCount+' layers · '+fmt(r.est.grams,0)+' g · '+fmtDur(r.est.machineMins)+' (toolpath) · G-code '+r.gcodeBytes.toLocaleString()+' B · hash '+r.hash+' · engine cura-wasm@1.5.2';
+  var res=vaultRegisterAsset(name, 'PF3DPrint sliced job', {note:note, st:'Released', fileSum:r.hash});
+  logEvent('AssetRevisionCreated','Print: sliced job filed in Vault — '+name+' ('+(res.created?'new asset':'new revision')+', G-code hash '+r.hash+')');
+  toast('Filed in Vault — '+(res.created?'new asset':'new revision')+' '+name+'. The job package download carries the G-code file itself.');
+  prtSlicePackageDownload(); }
+function prtSliceScrub(v){ var r=PRT_SLICE.result; if(!r) return;
+  PRT_SLICE.viewLayer=Math.max(0,Math.min(r.parsed.layerCount-1, Number(v)||0));
+  PRT.layerView=Math.round((PRT_SLICE.viewLayer+1)/r.parsed.layerCount*100);
+  render(); }
+/* Layer preview: top view of the toolpath on the current layer, parsed
+   from the same G-code text the download serves — so the preview count
+   cannot drift from the G-code layer count. */
+function prtSliceDrawLayer(){ var c=document.getElementById('prtLayerCv'); if(!c) return; var x2=c.getContext('2d'); var r=PRT_SLICE.result;
+  x2.clearRect(0,0,c.width,c.height); x2.fillStyle='#0a0b0d'; x2.fillRect(0,0,c.width,c.height);
+  if(!r) return;
+  var layer=r.parsed.layers[Math.min(PRT_SLICE.viewLayer, r.parsed.layers.length-1)];
+  var mc=prtMachine(), W=mc.vol[0], H=mc.vol[1];
+  var sc=Math.min((c.width-20)/W, (c.height-20)/H);
+  var ox=(c.width-W*sc)/2, oy=(c.height-H*sc)/2;
+  function X(v){ return ox+v*sc; } function Y(v){ return oy+(H-v)*sc; }
+  x2.strokeStyle='#2c2f34'; x2.lineWidth=1; x2.strokeRect(X(0),Y(H),W*sc,H*sc);
+  var cols={1:'#ff7a1a',2:'#ffb03a',3:'#3fce7c',4:'#4da3ff',5:'#8b929c',6:'#ff5f57',7:'#b678f0',0:'#55595f'};
+  var byType={};
+  for(var i=0;i<layer.segs.length;i+=5){ var t=layer.segs[i+4]; (byType[t]=byType[t]||[]).push(i); }
+  for(var t2 in byType){ x2.strokeStyle=cols[t2]||'#888'; x2.lineWidth=(t2==='1'?1.8:1.2); x2.beginPath();
+    var idx=byType[t2]; for(var j=0;j<idx.length;j++){ var k=idx[j]; x2.moveTo(X(layer.segs[k]),Y(layer.segs[k+1])); x2.lineTo(X(layer.segs[k+2]),Y(layer.segs[k+3])); } x2.stroke(); }
+  x2.fillStyle='#8b929c'; x2.font='11px sans-serif';
+  x2.fillText('Layer '+(layer.n+1)+' of '+r.parsed.layerCount+' · Z '+fmt(layer.z,2)+' mm · '+(layer.segs.length/5)+' extrusion moves', 10, 16); }
+function prtSliceResultHTML(){ var r=PRT_SLICE.result; if(!r) return '';
+  var E=r.est, stale=(r.key!==prtSliceKey());
+  var h='<div class="card" style="margin-top:12px"><h3>Sliced result — from the toolpath</h3>'
+   +'<dl class="kv"><dt>Engine</dt><dd style="font-family:var(--sans)">cura-wasm@1.5.2 · CuraEngine 4.6.1-era · '+esc(r.machine)+(r.belt?' · belt printer (Z treated as 1000 mm)':'')+'</dd>'
+   +'<dt>Layers</dt><dd>'+r.parsed.layerCount+' @ '+PRT.layer+' mm · max Z '+fmt(r.parsed.maxZ,1)+' mm · '+r.parsed.lines.toLocaleString()+' G-code lines</dd>'
+   +'<dt>Print time (engine)</dt><dd>'+fmtDur(E.machineMins)+' ('+r.metadata.printTime.toLocaleString()+' s)</dd>'
+   +'<dt>Filament (engine)</dt><dd>'+fmt(r.metadata.filamentUsage,0)+' mm³ · '+fmt(E.grams,0)+' g '+esc(r.material)+'</dd>'
+   +'<dt>Cost / part (toolpath)</dt><dd>£'+fmt(E.unit,2)+' · batch × '+PRT.qty+' £'+fmt(E.batchTotal,2)+'</dd>'
+   +'<dt>G-code</dt><dd style="font-family:var(--sans)">'+r.gcodeBytes.toLocaleString()+' B · hash '+r.hash+' · sliced in '+(r.ms/1000).toFixed(1)+' s</dd></dl>'
+   +(stale? '<p class="small warn" style="margin-top:8px">Settings or the model changed since this slice — these figures are stale. Re-slice to refresh them.</p>' : '<p class="small mut" style="margin-top:8px">The estimate panel, risks and strength figures now read this sliced result (same key: model Rev '+proj().rev+' + current settings).</p>')
+   +'<div class="row" style="margin-top:10px"><button class="primary" onclick="prtGcodeDownload()">Download G-code</button><button onclick="prtSlicePackageDownload()">Download job package (JSON)</button><button onclick="prtSliceSaveToVault()">Save job package to Vault</button><button onclick="prtSliceStart({force:true})">Re-slice</button></div></div>';
+  return h; }
 /* ================= Print validity gate (gap 1 + gap 7) =================
    The slicing gate calls the Mesh engine's STRICT validity verdict
    (meshValidity): boundary = 0 AND non-manifold = 0 AND degenerate = 0
@@ -7338,8 +7652,9 @@ function prtValidityOverride(){ PRT.validityOverride=true; if(PRT._validity) PRT
    exactly as before; invalid models get the warning modal instead of a
    silent slice. */
 function prtSliceGo(){ var v=prtValidity();
-  if(!v || v.valid || v.overridden){ var E=prtEstimate();
-    logEvent('TaskStatusChanged','Print: sliced PJ-2214 — '+fmt(E.grams,0)+' g · '+fmtDur(E.machineMins/E.perBuild)+' · £'+fmt(E.unit,2)+' per part'); setStep('print','slice'); return; }
+  if(!v || v.valid || v.overridden){ var mc=prtMachine();
+    if(mc.process!=='FDM'){ modal('<h2>Slicing is FDM-only in this version</h2><p>The slicing engine (CuraEngine 4.6.1-era) produces FDM G-code only. '+esc(mc.name)+' is a '+esc(mc.process)+' profile, and resin/MSLA slice output needs a separate solution — it is not built yet, so Print will not fake it.</p><p class="small mut">Pick an FDM profile (a database printer or a PF3D validated FDM profile) to slice this model.</p><div class="row" style="margin-top:10px"><button class="primary" onclick="closeModal();prtSetMachine(\'corexy220\')">Switch to CoreXY 220 (FDM)</button><button onclick="closeModal()">Cancel</button></div>'); return; }
+    prtSliceStart({}); return; }
   modal('<h2>Mesh validity — slicing refused</h2><p>The Mesh engine flags this model invalid:</p><p class="small"><b>'+esc(v.reasons.join('; '))+'</b></p><p class="small mut">Slicing an invalid mesh produces wrong toolpaths. Heal it in PFMesh first, or override explicitly — the override is logged against the job.</p><div class="row" style="margin-top:10px"><button class="primary" onclick="closeModal();openApp(\'mesh\')">Open PFMesh to heal</button><button onclick="closeModal();prtValidityOverride();prtSliceGo()">Slice anyway — I accept the risk</button><button onclick="closeModal()">Cancel</button></div>'); }
 /* ================= Print priorities: orientation, risk, strength, farm, traceability =================
    (1) Intelligent orientation — candidates scored on the brief §4 weighted
@@ -7488,11 +7803,29 @@ RENDER.print=function(app){
     center=(hasM?'':'<div class="card" style="margin-bottom:12px">'+modelEmptyState('PF3DPrint','slice and prepare it')+'</div>')+machineCard+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Build volume '+mc.vol[0]+' × '+mc.vol[1]+' mm · '+mc.process+' workflow</div></div><div class="grid g2" style="margin-top:12px"><div class="card"><h3>'+(mc.process==='SLS'||mc.process==='MJF'?'Nesting orientation':'Orientation')+'</h3><div class="row">'+['Flat (as designed)','On edge (X)','On edge (Y)','Flipped (top down)','Angled 45° (X)'].map(function(o){ return '<button class="'+(PRT.orient===o?'primary':'')+'"'+(hasM?'':' disabled')+' onclick="PRT.orient=\''+o+'\';logEvent(\'GeometryUpdated\',\'Print orientation: '+o+'\');render()">'+o+'</button>'; }).join('')+'</div><p class="small mut" style="margin-top:8px">Intelligent orientation scores every candidate on support volume, build time, bed contact, surface quality and strength direction — recommended: <b style="color:var(--ink)">'+(hasM? prtBestOrient().id+' ('+prtBestOrient().total+'/100)' : '— upload a model first')+'</b>. <button class="small" onclick="setStep(\'print\',\'orient\')">Compare all five</button></p></div><div class="card"><h3>'+mc.process+' profile</h3>'+controls+'</div></div>';
     insp=(mc.process==='FDM'? prtCuraPanel(E) : '')+estInsp; }
   else if(step==='slice'){ if(mc.process==='SLS'||mc.process==='MJF'){ center=machineCard+prtValidityCard()+'<div class="vp" data-vp="print" style="height:330px"><div class="vphint">Chamber '+mc.vol[0]+' × '+mc.vol[1]+' × '+mc.vol[2]+' mm — the loaded model nests '+E.perBuild+' per build</div></div><div class="card" style="margin-top:12px"><h3>Build packing — × '+PRT.qty+'</h3><dl class="kv"><dt>Parts per build</dt><dd>'+E.perBuild+'</dd><dt>Builds required</dt><dd>'+E.builds+'</dd><dt>Build time each</dt><dd>'+fmtDur(E.machineMins)+'</dd><dt>Cool-down each</dt><dd>'+fmtDur(E.coolMins)+' (elapsed, unbilled)</dd><dt>Depowder & finish</dt><dd>'+E.postMins+' min operator per build</dd></dl><p class="small mut" style="margin-top:8px">Powder builds are packed, not sliced layer-by-layer in this view; the packing count drives the machine-time share per part in the estimate.</p></div>'; }
-    else { center=prtValidityCard()+'<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers</div></div><div class="field" style="margin-top:12px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">The papaya plane scrubs through the loaded model at the chosen layer height. G-code export for uploaded models is PLANNED in this build — the previous built-in slicer only knew the sample part and was removed rather than emit wrong toolpaths for your model.'+(PRT.zones.length?' Painted zones ('+PRT.zones.length+') are included in the estimate at their own densities and wall counts.':'')+'</p>'; }
+    else { var _sl=PRT_SLICE.result;
+      center=prtValidityCard()+'<div class="vp" data-vp="print" style="height:350px"><div class="vphint">Layer plane at '+fmt(E.partH*PRT.layerView/100,1)+' mm · '+mc.process+' @ '+PRT.layer+' mm layers'+(_sl?' · sliced: '+_sl.parsed.layerCount+' layers':'')+'</div></div>'
+      +(mc.process!=='FDM'
+        ? '<div class="card" style="margin-top:12px"><h3>Slicing — '+esc(mc.process)+' profile</h3><p class="small">The slicing engine is FDM-only in this version (CuraEngine 4.6.1-era produces FDM G-code; resin/MSLA output needs a separate solution). Switch to an FDM profile to slice this model.</p><div class="row" style="margin-top:8px"><button class="primary" onclick="prtSetMachine(\'corexy220\')">Switch to CoreXY 220 (FDM)</button></div></div>'
+        : '<div class="card" style="margin-top:12px"><h3>Slice — '+esc(mc.name)+'</h3>'
+          +'<p class="small mut">Real slicing: CuraEngine 4.6.1-era (cura-wasm@1.5.2) runs in a background worker — the UI never blocks — one fresh worker per slice, cancellable, with the layer preview below scrubbing through the actual sliced layers. Time and filament come from the engine\'s metadata callback, not the G-code file header (which carries placeholders). Painted zones drive the effective infill and wall count in the toolpath; per-region densities inside the G-code are not built yet.</p>'
+          +'<div class="row" style="margin-top:10px">'
+          +(PRT_SLICE.busy
+            ? '<button class="primary" disabled>Slicing… '+Math.round(PRT_SLICE.progress*100)+'%</button><button onclick="prtSliceCancel()">Cancel slice</button>'
+            : '<button class="primary" onclick="prtSliceStart({force:true})">'+(_sl?'Re-slice':'Slice')+'</button>')
+          +(_sl? '<button onclick="prtGcodeDownload()">Download G-code</button><button onclick="prtSliceSaveToVault()">Save job package to Vault</button>' : '')
+          +'</div>'
+          +(PRT_SLICE.busy? '<div class="bar" style="margin-top:10px"><i id="prtSliceBar" style="width:'+Math.round(PRT_SLICE.progress*100)+'%"></i></div><p class="small mut" style="margin-top:6px"><span id="prtSlicePhase">'+esc(PRT_SLICE.phase)+'</span> · <span id="prtSlicePct">'+Math.round(PRT_SLICE.progress*100)+'%</span></p>' : '')
+          +(PRT_SLICE.error? '<p class="small bad" style="margin-top:8px">'+esc(PRT_SLICE.error)+'</p>' : '')
+          +'</div>'
+          +prtSliceResultHTML()
+          +(_sl? '<div class="card" style="margin-top:12px"><h3>Layer preview — actual sliced layers</h3><canvas id="prtLayerCv" width="720" height="420" style="width:100%;max-width:720px;background:#0a0b0d"></canvas><div class="field" style="margin-top:10px"><label>Scrub layers — <b class="mono" style="color:var(--ink)">layer '+(PRT_SLICE.viewLayer+1)+' of '+_sl.parsed.layerCount+'</b> · Z '+fmt(_sl.parsed.layers[PRT_SLICE.viewLayer].z,2)+' mm</label><input type="range" min="0" max="'+(_sl.parsed.layerCount-1)+'" value="'+PRT_SLICE.viewLayer+'" oninput="prtSliceScrub(this.value)"></div><p class="small mut">Top view of the toolpath on this layer, parsed from the same G-code file you download — orange outer wall, pale inner walls, green skin, blue infill, grey skirt, red support. The papaya plane in the viewport above tracks the same layer.</p></div>' : ''))
+      +'<div class="field" style="margin-top:12px"><label>Scrub layers (model plane) — <b class="mono" style="color:var(--ink)">layer '+Math.round((E.layers||0)*PRT.layerView/100)+' of '+(E.layers||'—')+'</b></label><input type="range" min="1" max="100" value="'+PRT.layerView+'" oninput="PRT.layerView=Number(this.value);render()"></div><p class="small mut">The papaya plane scrubs through the loaded model at the chosen layer height.'+(PRT.zones.length?' Painted zones ('+PRT.zones.length+') are included in the estimate at their own densities and wall counts.':'')+'</p>';
+      setTimeout(prtSliceDrawLayer,30); }
     insp=estInsp; }
   else if(step==='estimate'){ center='<h2 style="font-size:17px;margin-bottom:8px">Cost, material & production-time estimate</h2><div class="row" style="margin-bottom:12px"><span class="chip">'+mc.name+'</span><span class="chip">'+mc.process+'</span><span class="chip">'+E.matLabel+'</span></div><div class="field" style="max-width:300px"><label>Batch quantity — <b class="mono" style="color:var(--ink)">'+PRT.qty+'</b></label><input type="range" min="1" max="500" step="1" value="'+PRT.qty+'" oninput="PRT.qty=Number(this.value);render()"></div><div class="grid g2"><div class="card"><h3>Per part</h3><table><tbody>'
       +'<tr><td>Material used</td><td class="mono">'+fmt(E.usedCm3,1)+' cm³ · '+fmt(E.grams,0)+' g</td></tr>'
-      +'<tr><td>of which supports</td><td class="mono">'+(E.supCm3?fmt(E.supCm3,1)+' cm³':'none — powder bed')+'</td></tr>'
+      +'<tr><td>of which supports</td><td class="mono">'+(E.supCm3?fmt(E.supCm3,1)+' cm³':(E.sliced?'in toolpath total':'none — powder bed'))+'</td></tr>'
       +'<tr><td>Material cost</td><td class="mono">£'+fmt(E.matCost,2)+'</td></tr>'
       +'<tr><td>Machine time</td><td class="mono">'+fmtDur(E.machineMins/E.perBuild)+' @ £'+fmt(mc.rate,2)+'/h → £'+fmt(E.machineCostPer,2)+'</td></tr>'
       +'<tr><td>Energy</td><td class="mono">£'+fmt(E.energyPer,2)+' ('+mc.power+' kW @ £0.24/kWh)</td></tr>'
@@ -7541,7 +7874,7 @@ RENDER.print=function(app){
   else if(step==='infill'){ if(!hasM){ center='<div class="card">'+modelEmptyState('PF3DPrint','paint local infill zones on it')+'</div>'; insp=estInsp; } else { var P=PRT.paint, partH2=infPartH(), st2=infStats(), az=infActiveZone();
     var zoneChips=PRT.zones.map(function(z,i){ return '<button class="zchip '+(P.zone===i?'primary':'')+'" onclick="PRT.paint.zone='+i+';render()"><span class="zd" style="background:'+z.color+'"></span>'+esc(z.name)+' · '+z.pct+'% · '+(z.walls==null?PRT.walls:z.walls)+' walls</button>'; }).join('');
     center='<h2 style="font-size:17px;margin-bottom:6px">Paint infill — local density zones</h2>'
-    +'<p class="small" style="color:var(--ink2);max-width:760px">Worked like paint-on supports (brief §3) and delivering the brief §4 local control — local infill and targeted reinforcement. <b>Set the infill % and wall thickness first, then paint the region that gets them:</b> raise infill and thicken walls where the part is weak, drop both where strength is not needed, and the base settings cover everything unpainted. Painting wall thickness per region is the part no mainstream slicer offers — here it is the same brush, the same zones. Painting is not surface-only: switch to the <b>section view</b> or paint directly in the cross-section to place infill <b>inside</b> the part. Painted regions drive the estimate in this build — each zone at its own density and wall count, classified against the loaded model\'s bounding box. G-code export for uploaded models is PLANNED: the previous built-in slicer only knew the sample part and was removed rather than emit wrong toolpaths.</p>'
+    +'<p class="small" style="color:var(--ink2);max-width:760px">Worked like paint-on supports (brief §3) and delivering the brief §4 local control — local infill and targeted reinforcement. <b>Set the infill % and wall thickness first, then paint the region that gets them:</b> raise infill and thicken walls where the part is weak, drop both where strength is not needed, and the base settings cover everything unpainted. Painting wall thickness per region is the part no mainstream slicer offers — here it is the same brush, the same zones. Painting is not surface-only: switch to the <b>section view</b> or paint directly in the cross-section to place infill <b>inside</b> the part. Painted regions drive the estimate in this build — each zone at its own density and wall count, classified against the loaded model\'s bounding box — and the slice honours them as the volume-weighted effective infill and wall count in the toolpath. Per-region densities inside the G-code are not built yet.</p>'
     +(mc.process!=='FDM'?'<div class="note" style="margin:10px 0">Local infill is an FDM slicing control on this build — '+mc.process+' parts are cured solid or powder-supported, so zones are kept with the job and take effect (estimate + G-code) when an FDM profile is selected. <button class="small" style="margin-left:6px" onclick="prtSetMachine(\'corexy220\')">Switch to CoreXY 220 (FDM)</button></div>':'')
     +'<div class="card" style="margin-bottom:12px"><h3>1 · Choose infill % and wall thickness — then paint with them</h3>'
     +'<div class="row" style="margin-bottom:8px">'+zoneChips+'<span class="row" style="gap:6px"><input type="number" min="0" max="100" step="5" value="'+P.newPct+'" style="width:70px" aria-label="New zone infill percent" oninput="PRT.paint.newPct=Math.max(0,Math.min(100,Number(this.value)||0))"><span class="small mut">% infill</span><input type="number" min="1" max="8" step="1" value="'+P.newWalls+'" style="width:56px" aria-label="New zone wall count" oninput="PRT.paint.newWalls=Math.max(1,Math.min(8,Number(this.value)||1))"><span class="small mut">walls ('+fmt(P.newWalls*0.45,2)+' mm)</span><button class="primary small" onclick="infNewZone()">+ New zone with these settings</button></span></div>'
@@ -7560,7 +7893,7 @@ RENDER.print=function(app){
     +'<p class="small mut" style="margin-top:8px">Painted zones are modifier regions on the preparation, never edits to the source model. Zone classification uses the loaded model\'s bounding box in this build.</p></div>'
     +'<div class="card" style="margin-bottom:12px"><h3>Plan view — paint from above</h3><canvas id="infPlan" class="paintcv" width="720" height="500" aria-label="Plan view painting canvas"></canvas><p class="small mut" style="margin-top:6px">Drag on the part to paint the active zone at its % and wall thickness. With “Section band” reach, paint lands only around the section Z; with “Through”, it fills the full height under the brush.</p></div>'
     +'<div class="card"><h3>Section view — paint inside the part</h3><canvas id="infSec" class="paintcv" width="720" height="250" aria-label="Cross-section painting canvas"></canvas><p class="small mut" style="margin-top:6px">Cross-section at Y = 0 through the loaded model. Drag here to place a ball of the active zone’s infill and wall settings at that exact interior position — for cores and mid-height regions no surface painting can reach.</p>'
-    +'<div class="row" style="margin-top:10px"><button disabled title="G-code export for uploaded models is PLANNED">Slice &amp; download G-code — PLANNED</button><button onclick="setStep(\'print\',\'slice\')">Open slice preview</button><button onclick="setStep(\'print\',\'estimate\')">See the cost &amp; time effect</button></div></div>';
+    +'<div class="row" style="margin-top:10px"><button class="primary" onclick="prtGcodeDownload()">Slice &amp; download G-code</button><button onclick="setStep(\'print\',\'slice\')">Open slice preview</button><button onclick="setStep(\'print\',\'estimate\')">See the cost &amp; time effect</button></div></div>';
     insp=estInsp+inspSection('Painted infill — live', kv([
       ['Base settings',PRT.infill+'% · '+PRT.walls+' walls (unpainted volume)'],
       ['Effective infill','<b>'+fmt(st2.eff,1)+'%</b> volume-weighted'],
@@ -7568,9 +7901,9 @@ RENDER.print=function(app){
       ['Painted volume',fmt(st2.paintedFrac,1)+'% of the part'],
       ['Zones',String(PRT.zones.length)]])
       +(PRT.zones.length? '<table style="margin-top:6px"><thead><tr><th>Zone</th><th>Infill</th><th>Walls</th><th>Share</th></tr></thead><tbody>'+PRT.zones.map(function(z,i){ return '<tr'+(P.zone===i?' class="sel"':'')+'><td><span class="zd" style="background:'+z.color+';width:9px;height:9px;border-radius:50%;display:inline-block;margin-right:5px"></span>'+esc(z.name)+'</td><td class="mono">'+z.pct+'%</td><td class="mono">'+(z.walls==null?PRT.walls:z.walls)+' ('+fmt((z.walls==null?PRT.walls:z.walls)*0.45,2)+' mm)</td><td class="mono">'+fmt(st2.cov[i]||0,1)+'%</td></tr>'; }).join('')+'</tbody></table>' : '<p class="small mut">Nothing painted — the whole part slices at the base infill and wall count.</p>')
-      +'<p class="small mut" style="margin-top:8px">The estimate reads the same painted regions, so material and time figures already include them. G-code export for uploaded models is PLANNED. Local density and wall thickness are preparation choices, not certified strength predictions (brief §4).</p>');
+      +'<p class="small mut" style="margin-top:8px">The estimate reads the same painted regions, so material and time figures already include them — and a sliced result recomputes the estimate from the toolpath. Local density and wall thickness are preparation choices, not certified strength predictions (brief §4).</p>');
     setTimeout(infBind,30); } }
-  else { center='<h2 style="font-size:17px;margin-bottom:8px">Production job</h2><div class="card"><h3>Job PJ-2214 — '+esc(S.model? S.model.name : proj().name)+' × '+PRT.qty+'</h3><dl class="kv"><dt>Machine profile</dt><dd style="font-family:var(--sans)">'+mc.name+'</dd><dt>Process</dt><dd>'+mc.process+'</dd><dt>Material</dt><dd style="font-family:var(--sans)">'+E.matLabel+'</dd><dt>Per part</dt><dd>'+fmt(E.grams,0)+' g · '+fmtDur(E.prodPer)+' · £'+fmt(E.unit,2)+'</dd><dt>Batch total</dt><dd>'+fmt(E.grams*PRT.qty/1000,2)+' kg · '+fmtDur(E.elapsedBatch)+' elapsed · £'+fmt(E.batchTotal,2)+'</dd>'+(PRT.zones.length?'<dt>Painted infill zones</dt><dd style="font-family:var(--sans)">'+PRT.zones.map(function(z){return esc(z.name)+' — '+z.pct+'% · '+(z.walls==null?PRT.walls:z.walls)+' walls';}).join(' · ')+' · effective '+fmt(E.effInfill==null?PRT.infill:E.effInfill,0)+'% · '+fmt(E.effWalls==null?PRT.walls:E.effWalls,1)+' walls</dd>':'')+'<dt>Release gate</dt><dd>Human approval required before the job is released</dd></dl><div class="row" style="margin-top:10px"><button class="primary" onclick="printRelease()"'+(hasM?'':' disabled')+'>Approve & release job</button><button disabled title="G-code export for uploaded models is PLANNED">Download G-code — PLANNED</button><button onclick="prtJobDownload()">Download job file (JSON)</button><button onclick="openApp(\'manufacture\')">Multi-process order? PF3DManufacture</button></div><div id="prtOut"></div></div>';
+  else { center='<h2 style="font-size:17px;margin-bottom:8px">Production job</h2><div class="card"><h3>Job PJ-2214 — '+esc(S.model? S.model.name : proj().name)+' × '+PRT.qty+'</h3><dl class="kv"><dt>Machine profile</dt><dd style="font-family:var(--sans)">'+mc.name+'</dd><dt>Process</dt><dd>'+mc.process+'</dd><dt>Material</dt><dd style="font-family:var(--sans)">'+E.matLabel+'</dd><dt>Per part</dt><dd>'+fmt(E.grams,0)+' g · '+fmtDur(E.prodPer)+' · £'+fmt(E.unit,2)+'</dd><dt>Batch total</dt><dd>'+fmt(E.grams*PRT.qty/1000,2)+' kg · '+fmtDur(E.elapsedBatch)+' elapsed · £'+fmt(E.batchTotal,2)+'</dd>'+(PRT.zones.length?'<dt>Painted infill zones</dt><dd style="font-family:var(--sans)">'+PRT.zones.map(function(z){return esc(z.name)+' — '+z.pct+'% · '+(z.walls==null?PRT.walls:z.walls)+' walls';}).join(' · ')+' · effective '+fmt(E.effInfill==null?PRT.infill:E.effInfill,0)+'% · '+fmt(E.effWalls==null?PRT.walls:E.effWalls,1)+' walls</dd>':'')+'<dt>Release gate</dt><dd>Human approval required before the job is released</dd></dl><div class="row" style="margin-top:10px"><button class="primary" onclick="printRelease()"'+(hasM?'':' disabled')+'>Approve & release job</button><button onclick="prtGcodeDownload()"'+(hasM?'':' disabled')+'>Download G-code</button><button onclick="prtJobDownload()">Download job file (JSON)</button><button onclick="openApp(\'manufacture\')">Multi-process order? PF3DManufacture</button></div><div id="prtOut"></div></div>';
     insp=estInsp+inspSection('Scope','<p class="small mut">Print owns everything up to a released print job on one machine profile. Scheduling that job against other work, routing it through machining or moulding, and quoting it to a customer are PF3DManufacture\'s job — deliberately not duplicated here.</p>'); }
   return wsFrame(app, rail, center, insp);
 };
